@@ -35,8 +35,6 @@ WHITE = "#F7F8FC"
 MUTED = "#A9B3D6"
 INK = "#0D1424"
 MUTED_LIGHT = "#5B6B8C"
-OBS_BLUE = "#6EA8FF"
-OBS_BLUE_LIGHT = "#2F6FE4"
 
 PETAL_D = "M100 100 C114 80 136 56 100 32 C64 56 86 80 100 100 Z"
 SPARK_D = (
@@ -229,19 +227,18 @@ def white_or_ink(mono):
 
 
 def stacked(name_color, prefix_color, mono=None):
-    width, icon_size, name_size = 960, 300, 68
-    top, gap, pad = 28, 52, 28
+    width, icon_size, name_size = 640, 168, 46
     cap = extra_bold.cap * name_size / extra_bold.upem
     nx0, _, nx1, _ = extra_bold.ink(NAME, name_size, NAME_TRACK)
     prefix_w = bold.advance(PREFIX, name_size, PREFIX_TRACK)
     text_w = prefix_w + (nx1 - nx0)
 
-    icon_y = top
-    baseline = icon_y + icon_size + gap + cap
+    icon_y = 4
+    baseline = icon_y + icon_size + 34 + cap
     x = (width - text_w) / 2 - nx0
     body, _ = wordmark(name_size, x, baseline, name_color, prefix_color,
                        0.72 if mono else None)
-    height = int(round(baseline + pad))
+    height = int(round(baseline + 16))
     svg = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
         f'viewBox="0 0 {width} {height}" role="img" aria-label="OBS Beauty Filter">',
@@ -319,8 +316,8 @@ FILES = {
     "logo-horizontal-light.svg": horizontal(INK, MUTED_LIGHT),
     "logo-horizontal-mono-white.svg": horizontal("#FFFFFF", "#FFFFFF", mono="#FFFFFF"),
     "logo-horizontal-mono-black.svg": horizontal("#0B1020", "#0B1020", mono="#0B1020"),
-    "logo-stacked-dark.svg": stacked(WHITE, OBS_BLUE),
-    "logo-stacked-light.svg": stacked(INK, OBS_BLUE_LIGHT),
+    "logo-stacked-dark.svg": stacked(WHITE, MUTED),
+    "logo-stacked-light.svg": stacked(INK, MUTED_LIGHT),
     "logo-stacked-mono-white.svg": stacked("#FFFFFF", "#FFFFFF", mono="#FFFFFF"),
     "logo-stacked-mono-black.svg": stacked("#0B1020", "#0B1020", mono="#0B1020"),
     "banner.svg": banner(),
@@ -338,8 +335,8 @@ PNG_EXPORTS = [
     ("logo-horizontal-light.svg", "logo-horizontal-light.png", 1024),
     ("logo-horizontal-mono-white.svg", "logo-horizontal-mono-white.png", 1024),
     ("logo-horizontal-mono-black.svg", "logo-horizontal-mono-black.png", 1024),
-    ("logo-stacked-dark.svg", "logo-stacked-dark.png", 960),
-    ("logo-stacked-light.svg", "logo-stacked-light.png", 960),
+    ("logo-stacked-dark.svg", "logo-stacked-dark.png", 640),
+    ("logo-stacked-light.svg", "logo-stacked-light.png", 640),
     ("banner.svg", "banner.png", 1280),
     ("banner.svg", "social-preview.png", 1280),
 ]

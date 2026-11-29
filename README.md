@@ -1,10 +1,8 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/brand/png/logo-stacked-dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="assets/brand/png/logo-stacked-light.png">
-    <img alt="OBS Beauty Filter" src="assets/brand/png/logo-stacked-dark.png" width="560">
-  </picture>
+  <img src="assets/brand/png/icon-256.png" alt="OBS Beauty Filter" width="140" height="140">
 </p>
+
+<h1 align="center"><a href="https://obsproject.com">OBS</a> Beauty Filter</h1>
 
 <p align="center">
   <a href="README.en.md">English</a> | <strong>Tiếng Việt</strong>
