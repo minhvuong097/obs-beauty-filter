@@ -2,7 +2,11 @@
   <img src="assets/brand/png/icon-256.png" alt="OBS Beauty Filter" width="140" height="140">
 </p>
 
-<h1 align="center"><a href="https://obsproject.com">OBS</a> Beauty Filter</h1>
+<h1 align="center"><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/brand/png/wordmark-obs-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="assets/brand/png/wordmark-obs-light.png">
+  <img alt="OBS" src="assets/brand/png/wordmark-obs-dark.png" width="61" height="23">
+</picture> Beauty Filter</h1>
 
 <p align="center">
   <strong>English</strong> | <a href="README.md">Tiếng Việt</a>

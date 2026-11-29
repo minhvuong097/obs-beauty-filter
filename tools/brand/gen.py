@@ -251,6 +251,20 @@ def stacked(name_color, prefix_color, mono=None):
     return "\n".join(svg)
 
 
+def wordmark_obs(color):
+    """The `OBS` half of the wordmark, tight-cropped for inline README use."""
+    size = 100
+    x0, y0, x1, y1 = bold.ink("OBS", size, PREFIX_TRACK)
+    width = int(round(x1 - x0))
+    height = int(round(y1 - y0))
+    body = bold.draw("OBS", size, -x0, y1, color, PREFIX_TRACK)
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
+        f'viewBox="0 0 {width} {height}" role="img" aria-label="OBS">'
+        + body + "</svg>"
+    )
+
+
 def banner():
     width, height = 1280, 640
     icon_size = 212
@@ -320,6 +334,8 @@ FILES = {
     "logo-stacked-light.svg": stacked(INK, MUTED_LIGHT),
     "logo-stacked-mono-white.svg": stacked("#FFFFFF", "#FFFFFF", mono="#FFFFFF"),
     "logo-stacked-mono-black.svg": stacked("#0B1020", "#0B1020", mono="#0B1020"),
+    "wordmark-obs-dark.svg": wordmark_obs(MUTED),
+    "wordmark-obs-light.svg": wordmark_obs(MUTED_LIGHT),
     "banner.svg": banner(),
 }
 
@@ -337,6 +353,8 @@ PNG_EXPORTS = [
     ("logo-horizontal-mono-black.svg", "logo-horizontal-mono-black.png", 1024),
     ("logo-stacked-dark.svg", "logo-stacked-dark.png", 640),
     ("logo-stacked-light.svg", "logo-stacked-light.png", 640),
+    ("wordmark-obs-dark.svg", "wordmark-obs-dark.png", 398),
+    ("wordmark-obs-light.svg", "wordmark-obs-light.png", 398),
     ("banner.svg", "banner.png", 1280),
     ("banner.svg", "social-preview.png", 1280),
 ]

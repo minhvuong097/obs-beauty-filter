@@ -20,12 +20,14 @@ assets/brand/
 │   ├── logo-horizontal-mono-{white,black}.svg
 │   ├── logo-stacked-{dark,light}.svg
 │   ├── logo-stacked-mono-{white,black}.svg
+│   ├── wordmark-obs-{dark,light}.svg # OBS-only, for the README h1
 │   └── banner.svg                    # 1280×640 hero / social preview
 └── png/                              # convenience exports of the SVGs
     ├── icon-{512,256,128,64,48,32,16}.png
     ├── icon.ico                      # 16–256 px, used by the Windows installer
     ├── logo-horizontal-{dark,light,mono-white,mono-black}.png
     ├── logo-stacked-{dark,light}.png
+    ├── wordmark-obs-{dark,light}.png
     └── banner.png / social-preview.png
 ```
 
@@ -85,8 +87,10 @@ petal colours or flatten the tile gradient outside the mono variants.
 
 Do:
 
-- Use `logo-horizontal-{dark,light}` in README headers, slides and website
-  headers; `logo-stacked-*` where the layout is square or narrow.
+- Use the icon above a semantic `h1` in the root README; `wordmark-obs-*` keeps
+  the muted OBS colour without a link underline. Use `logo-horizontal-*` in wide
+  banners, slides and website headers; `logo-stacked-*` where the layout is
+  square or narrow.
 - Prefer SVG; use PNG only where SVG is not supported.
 - Keep the supplied gap between the tile and the wordmark when composing your
   own layout (the shipped lockups already use the correct spacing).
@@ -136,6 +140,8 @@ ExtraBold màu trắng, cùng cỡ chữ.
   chiều cao cap của icon.
 - Nền tối dùng `logo-horizontal-dark` / `logo-stacked-dark`; nền sáng dùng bản
   `light`; in một màu dùng bản `mono` (bỏ nền tile, hoa vẽ một màu).
+- README gốc dùng icon ở trên và `h1` ở dưới; `OBS` là ảnh `wordmark-obs-*` để
+  giữ đúng màu chữ gốc và không bị gạch chân.
 - Thứ tự cánh hoa theo chiều kim đồng hồ từ trên xuống:
   hồng `#FF7AB8`, cam đào `#FF9A62`, vàng `#FFD36B`, mint `#5EEAD4`,
   xanh `#6EA8FF`, tím `#B14CF2`. Không đổi thứ tự, không thêm màu.
