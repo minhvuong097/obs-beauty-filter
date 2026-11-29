@@ -1,8 +1,8 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/brand/png/logo-horizontal-dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="assets/brand/png/logo-horizontal-light.png">
-    <img alt="OBS Beauty Filter" src="assets/brand/png/logo-horizontal-dark.png" width="420">
+    <source media="(prefers-color-scheme: dark)" srcset="assets/brand/png/logo-stacked-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="assets/brand/png/logo-stacked-light.png">
+    <img alt="OBS Beauty Filter" src="assets/brand/png/logo-stacked-dark.png" width="560">
   </picture>
 </p>
 
