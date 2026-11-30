@@ -16,11 +16,11 @@
   <a href="https://obsproject.com"><img alt="OBS Studio 30.2+" src="https://img.shields.io/badge/OBS%20Studio-30.2%2B-6b46c1?style=flat-square"></a>
   <a href="#cài-đặt-trên-windows"><img alt="Platform: Windows | Linux" src="https://img.shields.io/badge/Windows%20%7C%20Linux-0078d4?style=flat-square"></a>
   <a href="#kiến-trúc-kỹ-thuật"><img alt="Renderer: GPU-only, no AI" src="https://img.shields.io/badge/GPU--only%20%C2%B7%20no%20AI-success?style=flat-square"></a>
-  <img alt="C" src="https://img.shields.io/badge/C-A8B9CC?logo=c&logoColor=white&style=flat-square">
-  <img alt="HLSL" src="https://img.shields.io/badge/HLSL-5C2D91?style=flat-square">
-  <img alt="CMake" src="https://img.shields.io/badge/CMake-064F8C?logo=cmake&logoColor=white&style=flat-square">
-  <img alt="PowerShell" src="https://img.shields.io/badge/PowerShell-5391FE?logo=powershell&logoColor=white&style=flat-square">
-  <img alt="Python" src="https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white&style=flat-square">
+  <a href="https://en.wikipedia.org/wiki/C_(programming_language)"><img alt="C" src="https://img.shields.io/badge/C-A8B9CC?logo=c&logoColor=white&style=flat-square"></a>
+  <a href="https://learn.microsoft.com/en-us/windows/win32/direct3dhlsl/dx-graphics-hlsl"><img alt="HLSL" src="https://img.shields.io/badge/HLSL-5C2D91?style=flat-square"></a>
+  <a href="https://cmake.org"><img alt="CMake" src="https://img.shields.io/badge/CMake-064F8C?logo=cmake&logoColor=white&style=flat-square"></a>
+  <a href="https://microsoft.com/powershell"><img alt="PowerShell" src="https://img.shields.io/badge/PowerShell-5391FE?logo=powershell&logoColor=white&style=flat-square"></a>
+  <a href="https://www.python.org"><img alt="Python" src="https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white&style=flat-square"></a>
 </p>
 
 <p align="center">
