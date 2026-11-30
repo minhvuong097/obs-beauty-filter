@@ -59,7 +59,7 @@ static bool component_to_face(const uint8_t *data, uint32_t linesize, uint32_t w
 	const int comp_h = c->max_y - c->min_y + 1;
 	int band_y0;
 	int band_y1;
-	int band_min_x = width;
+	int band_min_x = (int)width;
 	int band_max_x = -1;
 	int band_count = 0;
 	int x;

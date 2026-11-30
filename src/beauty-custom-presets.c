@@ -254,7 +254,8 @@ bool beauty_custom_preset_name_at(size_t index, char *out, size_t out_size)
 		return false;
 	}
 
-	strcpy(out, name);
+	const size_t length = strlen(name);
+	memcpy(out, name, length + 1);
 	obs_data_release(item);
 	return true;
 }

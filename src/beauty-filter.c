@@ -590,7 +590,7 @@ static void beauty_update_light_balance(struct beauty_filter *filter, const uint
 		const uint8_t *row = pixels + (size_t)y * linesize;
 
 		for (x = 0; x < filter->analysis_width; x++) {
-			const uint8_t *px = row + x * 4;
+			const uint8_t *px = row + (size_t)x * 4;
 			const double luma = (double)px[2] / 255.0;
 			const double skin = (double)px[0] / 255.0;
 
@@ -619,12 +619,12 @@ static void beauty_update_light_balance(struct beauty_filter *filter, const uint
 	}
 
 	if (getenv("BEAUTY_DEBUG_LIGHT"))
-		fprintf(stderr,
-			"[light] frame=%.3f skin=%.3f cov=%.1f%% mean=%.3f "
-			"target=%.2f gain=%.3f\n",
-			frame_mean, skin_weight > 0.0 ? skin_sum / skin_weight : 0.0,
-			100.0 * skin_weight / count, mean, target,
-			target / (mean > 0.004 ? mean : 0.004));
+		(void)fprintf(stderr,
+			      "[light] frame=%.3f skin=%.3f cov=%.1f%% mean=%.3f "
+			      "target=%.2f gain=%.3f\n",
+			      frame_mean, skin_weight > 0.0 ? skin_sum / skin_weight : 0.0,
+			      100.0 * skin_weight / count, mean, target,
+			      target / (mean > 0.004 ? mean : 0.004));
 
 	gain = target / (mean > 0.004 ? mean : 0.004);
 	if (gain < 0.50)
@@ -1123,7 +1123,7 @@ static void beauty_set_status(struct beauty_filter *filter, const char *text)
 		return;
 	}
 
-	snprintf(filter->preset_status, sizeof(filter->preset_status), "%s", text);
+	(void)snprintf(filter->preset_status, sizeof(filter->preset_status), "%s", text);
 }
 
 static void beauty_set_defaults_as_values(obs_data_t *settings)
@@ -1202,11 +1202,11 @@ static bool save_preset_clicked(obs_properties_t *props, obs_property_t *propert
 	} else {
 		char id[sizeof(BEAUTY_CUSTOM_PREFIX) + BEAUTY_CUSTOM_PRESET_MAX_NAME];
 
-		snprintf(id, sizeof(id), "%s%s", BEAUTY_CUSTOM_PREFIX, name);
+		(void)snprintf(id, sizeof(id), "%s%s", BEAUTY_CUSTOM_PREFIX, name);
 		obs_data_set_string(settings, S_PRESET_NAME, name);
 		obs_data_set_string(settings, S_PRESET, id);
-		snprintf(filter->preset_status, sizeof(filter->preset_status),
-			 T_PRESET_STATUS_SAVED, name);
+		(void)snprintf(filter->preset_status, sizeof(filter->preset_status),
+			       T_PRESET_STATUS_SAVED, name);
 		obs_source_update(filter->context, settings);
 	}
 
@@ -1247,8 +1247,8 @@ static bool delete_preset_clicked(obs_properties_t *props, obs_property_t *prope
 		if (beauty_preset_is_custom_id(current) &&
 		    !beauty_custom_preset_exists(beauty_preset_custom_name(current)))
 			obs_data_set_string(settings, S_PRESET, "custom");
-		snprintf(filter->preset_status, sizeof(filter->preset_status),
-			 T_PRESET_STATUS_DELETED, name);
+		(void)snprintf(filter->preset_status, sizeof(filter->preset_status),
+			       T_PRESET_STATUS_DELETED, name);
 		obs_source_update(filter->context, settings);
 	}
 
@@ -1609,7 +1609,7 @@ static obs_properties_t *beauty_properties(void *data)
 		const struct beauty_preset *preset = beauty_preset_at(i);
 		char locale_key[64];
 
-		snprintf(locale_key, sizeof(locale_key), "Preset.%s", preset->id);
+		(void)snprintf(locale_key, sizeof(locale_key), "Preset.%s", preset->id);
 		obs_property_list_add_string(p, obs_module_text(locale_key), preset->id);
 	}
 	for (size_t i = 0; i < beauty_custom_preset_count(); i++) {
@@ -1620,8 +1620,8 @@ static obs_properties_t *beauty_properties(void *data)
 		if (!beauty_custom_preset_name_at(i, name, sizeof(name)))
 			continue;
 
-		snprintf(label, sizeof(label), T_PRESET_CUSTOM_ENTRY, name);
-		snprintf(value, sizeof(value), "%s%s", BEAUTY_CUSTOM_PREFIX, name);
+		(void)snprintf(label, sizeof(label), T_PRESET_CUSTOM_ENTRY, name);
+		(void)snprintf(value, sizeof(value), "%s%s", BEAUTY_CUSTOM_PREFIX, name);
 		obs_property_list_add_string(p, label, value);
 	}
 	obs_property_set_modified_callback(p, preset_modified);
@@ -1720,8 +1720,8 @@ static obs_properties_t *beauty_properties(void *data)
 	{
 		char build_info[96];
 
-		snprintf(build_info, sizeof(build_info), "obs-beauty-filter %s · GPL-2.0-or-later",
-			 BEAUTY_VERSION);
+		(void)snprintf(build_info, sizeof(build_info),
+			       "obs-beauty-filter %s · GPL-2.0-or-later", BEAUTY_VERSION);
 		obs_properties_add_text(props, "build_info", build_info, OBS_TEXT_INFO);
 	}
 

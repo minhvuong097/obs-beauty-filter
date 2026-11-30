@@ -21,14 +21,19 @@ rm -rf build build-sanitize package
 
 # Formatting is checked before compiling so a style failure is reported
 # immediately instead of after several minutes of OBS-dependent work.
-clang-format --dry-run --Werror src/*.c src/*.h tests/*.c
+clang-format --dry-run --Werror src/*.c src/*.h tests/*.c tests/fuzz/*.c
 
 cmake -S . -B build \
   -DCMAKE_BUILD_TYPE=RelWithDebInfo \
   -DBEAUTY_BUILD_TESTS=ON \
-  -DBEAUTY_WERROR=ON
+  -DBEAUTY_WERROR=ON \
+  -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
 
 cmake --build build -j"$(nproc)"
+
+# Static analysis on the production sources.  The .clang-tidy file enables the
+# bugprone/cert/clang-analyzer/performance groups and promotes them to errors.
+clang-tidy -p build src/*.c
 
 ./build/beauty-face-region-test
 ./build/beauty-preset-test
@@ -70,6 +75,14 @@ BEAUTY_MATRIX_GOLDEN=tests/golden/render-matrix.txt \
 xvfb-run -a ./build-sanitize/beauty-render-matrix-test \
   ./build-sanitize/obs-beauty-filter.so \
   ./build-sanitize/rundir/share/obs/obs-plugins/obs-beauty-filter
+
+# Coverage-guided fuzzing of the preset-name parser.  A fixed iteration count
+# keeps the job deterministic and bounded while still exercising new inputs.
+CC=clang cmake -S . -B build-fuzz \
+  -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+  -DBEAUTY_BUILD_FUZZERS=ON
+cmake --build build-fuzz -j"$(nproc)"
+./build-fuzz/beauty-preset-name-fuzz -runs=200000 -max_len=256 -timeout=10
 
 cmake --install build --prefix package
 tar -C package -czf obs-beauty-filter-linux-x86_64.tar.gz .

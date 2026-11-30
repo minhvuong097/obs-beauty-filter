@@ -122,7 +122,8 @@ if(BEAUTY_FILTER_STANDALONE)
     file(GLOB BEAUTY_FORMAT_SOURCES CONFIGURE_DEPENDS
          "${CMAKE_CURRENT_SOURCE_DIR}/src/*.c"
          "${CMAKE_CURRENT_SOURCE_DIR}/src/*.h"
-         "${CMAKE_CURRENT_SOURCE_DIR}/tests/*.c")
+         "${CMAKE_CURRENT_SOURCE_DIR}/tests/*.c"
+         "${CMAKE_CURRENT_SOURCE_DIR}/tests/fuzz/*.c")
     add_custom_target(format
       COMMAND "${BEAUTY_CLANG_FORMAT}" -i ${BEAUTY_FORMAT_SOURCES}
       COMMENT "Formatting C sources with clang-format")
@@ -222,6 +223,38 @@ if(BEAUTY_BUILD_TESTS)
   )
   target_compile_features(beauty-preset-test PRIVATE c_std_99)
   beauty_add_warnings(beauty-preset-test)
+endif()
+
+# Coverage-guided fuzzing for the user-controlled preset name parser.  This is
+# a separate, Clang-only build because libFuzzer supplies its own main().
+option(BEAUTY_BUILD_FUZZERS "Build the libFuzzer harnesses" OFF)
+if(BEAUTY_BUILD_FUZZERS)
+  if(NOT CMAKE_C_COMPILER_ID MATCHES "Clang")
+    message(FATAL_ERROR "BEAUTY_BUILD_FUZZERS requires Clang")
+  endif()
+
+  set(BEAUTY_FUZZ_SANITIZERS "fuzzer,address" CACHE STRING
+      "Sanitizers for the fuzz targets (fuzzer,address or fuzzer)")
+
+  add_executable(
+    beauty-preset-name-fuzz
+    tests/fuzz/preset-name-fuzz.c
+    src/beauty-custom-presets.c
+    src/beauty-presets.c
+  )
+  target_include_directories(beauty-preset-name-fuzz PRIVATE src)
+  target_link_libraries(beauty-preset-name-fuzz PRIVATE OBS::libobs)
+  target_compile_definitions(beauty-preset-name-fuzz PRIVATE
+    BEAUTY_CUSTOM_PRESETS_NO_MODULE_PATH
+  )
+  target_compile_features(beauty-preset-name-fuzz PRIVATE c_std_99)
+  target_compile_options(beauty-preset-name-fuzz PRIVATE
+    -fsanitize=${BEAUTY_FUZZ_SANITIZERS} -fno-omit-frame-pointer
+  )
+  target_link_options(beauty-preset-name-fuzz PRIVATE
+    -fsanitize=${BEAUTY_FUZZ_SANITIZERS}
+  )
+  beauty_add_warnings(beauty-preset-name-fuzz)
 endif()
 
 # In-tree builds use OBS' own layout and helpers (including the core-module
