@@ -40,6 +40,7 @@ download() {
 
 sdk_config() {
     for candidate in \
+        "$OBS_SDK_DIR/Frameworks/libobs.framework/Resources/cmake/libobsConfig.cmake" \
         "$OBS_SDK_DIR/cmake/libobsConfig.cmake" \
         "$OBS_SDK_DIR/lib/cmake/libobs/libobsConfig.cmake"; do
         if [ -f "$candidate" ]; then
@@ -98,15 +99,17 @@ if ! sdk_config >/dev/null; then
         --component Development --prefix "$OBS_SDK_DIR"
 fi
 
-if ! sdk_config >/dev/null; then
+LIBOBS_CONFIG="$(sdk_config)" || {
     echo "libobsConfig.cmake was not installed into $OBS_SDK_DIR" >&2
     exit 1
-fi
+}
+LIBOBS_DIR="$(dirname "$LIBOBS_CONFIG")"
 
 rm -rf "$BUILD_DIR" "$PACKAGE_DIR"
 
 cmake -S "$ROOT_DIR" -B "$BUILD_DIR" \
     "-DCMAKE_PREFIX_PATH=$DEPS_DIR;$OBS_SDK_DIR" \
+    "-Dlibobs_DIR=$LIBOBS_DIR" \
     "-DCMAKE_OSX_ARCHITECTURES=$OBS_ARCH" \
     "-DCMAKE_OSX_DEPLOYMENT_TARGET=$OBS_DEPLOYMENT_TARGET" \
     -DCMAKE_BUILD_TYPE=RelWithDebInfo \
