@@ -36,7 +36,7 @@
   <a href="#giấy-phép">Giấy phép</a>
 </p>
 
-Plugin bộ lọc làm đẹp cho **OBS Studio** trên Windows và Linux (macOS có thể build từ source nhưng chưa được kiểm thử). Phiên bản **1.10.1** chạy hoàn toàn trên GPU, hòa vào pipeline filter tiêu chuẩn của OBS, không cần model AI, không đọc ngược frame full-resolution về CPU và không phụ thuộc runtime bên thứ ba.
+Plugin bộ lọc làm đẹp cho **OBS Studio** trên Windows và Linux (macOS build được từ source và được CI biên dịch/kiểm thử đơn vị, nhưng chưa có gói phát hành và chưa kiểm thử runtime). Phiên bản **1.10.1** chạy hoàn toàn trên GPU, hòa vào pipeline filter tiêu chuẩn của OBS, không cần model AI, không đọc ngược frame full-resolution về CPU và không phụ thuộc runtime bên thứ ba.
 
 Mục tiêu: làn da mịn tự nhiên cho livestream/webcam **và camera độ phân giải cao** mà vẫn giữ chi tiết mắt, lông mày, tóc, lỗ chân lông và viền khuôn mặt; đồng thời xử lý đúng nguồn HDR.
 
@@ -168,7 +168,7 @@ obs-beauty-filter/
 | OBS Studio | 30.2 trở lên, bản 64-bit; layout plugin mới (OBS 33+) được khuyến nghị |
 | Windows | Windows 10/11 x64, GPU hỗ trợ D3D11 |
 | Linux | x86_64, driver OpenGL 3.3, X11 hoặc XWayland |
-| macOS | Build từ source; chưa có gói build sẵn và chưa được kiểm thử |
+| macOS | Build từ source; CI biên dịch + unit test trên `macos-26` arm64, chưa có gói build sẵn và chưa kiểm thử runtime |
 | Runtime | Không cần Python, .NET, ONNX hay model AI — chỉ cần `libobs` của OBS |
 | Build từ source | CMake 3.28, trình biên dịch C99, OBS SDK 30.2+ |
 
@@ -494,7 +494,7 @@ Chi phí chính là fragment shader full-resolution, cộng thêm mask pass nử
 
 ### Không nằm trong kế hoạch (cần trả phí)
 
-Dự án chỉ dùng dịch vụ miễn phí: GitHub Actions, runner Alpine/Windows và phát hành qua GitHub Releases. Các hạng mục sau cần trả phí nên **không** thực hiện:
+Dự án chỉ dùng dịch vụ miễn phí: GitHub Actions, runner Alpine/Windows/macOS và phát hành qua GitHub Releases. Các hạng mục sau cần trả phí nên **không** thực hiện:
 
 - **Ký số Authenticode cho bộ cài Windows** — cần chứng chỉ code-signing trả phí hằng năm. Thay vào đó mỗi bản phát hành có `SHA256SUMS.txt`, artifact do CI công khai tạo, và hướng dẫn kiểm tra trước khi chạy (xem [SECURITY.md](SECURITY.md)).
 - **Notarize cho macOS** — cần Apple Developer Program trả phí. macOS vẫn build từ source được; bản tải về sẽ bị Gatekeeper cảnh báo.
@@ -536,7 +536,7 @@ OK: module loaded, filter created, effect compiled, filter rendered, mask/opacit
 
 Test integration kiểm tra: filter mặc định, skin mask, opacity 0, **cường độ tổng** (`0` trả lại ảnh gốc, `1` xử lý thật), **split position** (vạch chia dời khỏi 0.5), teeth/eye zones (có mặt thủ công), zone preview, **frequency separation trên pattern da có texture** (contrast giảm khi Detail thấp và quay lại khi Detail cao), **cân bằng sáng tự động** (khung sáng bị hạ xuống sau readback tick), HDR Rec.709 extended và scRGB (giữ giá trị > 1, thực sự được xử lý và không bị scale hai lần), và các control preset/lưu/xóa/reset có tồn tại. Render matrix chạy cả 8 preset ở 360p, 720p, 1080p và 1440p (4K tùy chọn), kiểm tra alpha đục, ngõ ra 16F hữu hạn và so golden image dạng lấy mẫu trên Linux. Không được có lỗi shader trong log. Xem [docs/TESTING.md](docs/TESTING.md) cho test matrix đầy đủ và hướng dẫn benchmark i5-1235U.
 
-> **Trạng thái kiểm thử:** GitHub Actions build và chạy test tự động trên hai nền tảng. Linux (Alpine 3.21, OBS 30.2.3, OpenGL/Mesa llvmpipe) chạy đầy đủ `beauty-face-region-test`, `beauty-preset-test`, `beauty-render-matrix-test` (kèm golden image) và `beauty-load-test` (render, mask, texture, HDR), sau đó lặp lại dưới ASan/UBSan. Windows x64 build trực tiếp với source OBS 33.0.3 + `obs-deps`, chạy cùng bộ test trên đường D3D11 thật (render matrix invariant, load module + compile effect), rồi đóng gói theo layout plugin mới, tạo bộ cài `.exe` và chạy smoke test cài/gỡ silent. Vẫn nên xác nhận render/HDR thủ công trong OBS trên phần cứng thật; xem [docs/TESTING.md](docs/TESTING.md) và [ma trận tương thích](docs/COMPATIBILITY.md).
+> **Trạng thái kiểm thử:** GitHub Actions build và chạy test tự động trên ba nền tảng. Linux (Alpine 3.21, OBS 30.2.3, OpenGL/Mesa llvmpipe) chạy đầy đủ `beauty-face-region-test`, `beauty-preset-test`, `beauty-render-matrix-test` (kèm golden image) và `beauty-load-test` (render, mask, texture, HDR), sau đó lặp lại dưới ASan/UBSan. Windows x64 build trực tiếp với source OBS 33.0.3 + `obs-deps`, chạy cùng bộ test trên đường D3D11 thật (render matrix invariant, load module + compile effect), rồi đóng gói theo layout plugin mới, tạo bộ cài `.exe` và chạy smoke test cài/gỡ silent. macOS arm64 build libobs 33.0.3 từ source với `obs-deps`, biên dịch plugin với `-Werror` trên `macos-26`, chạy `beauty-face-region-test` và `beauty-preset-test`, rồi kiểm tra layout cài đặt; job này chưa dựng graphics module nên không chạy render và không tạo gói ký/notarize. Vẫn nên xác nhận render/HDR thủ công trong OBS trên phần cứng thật; xem [docs/TESTING.md](docs/TESTING.md) và [ma trận tương thích](docs/COMPATIBILITY.md).
 
 ## Changelog và tương thích
 

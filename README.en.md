@@ -36,7 +36,7 @@
   <a href="#license">License</a>
 </p>
 
-A GPU beauty filter for **OBS Studio** on Windows and Linux (macOS can be built from source but is not tested). Version **1.10.1** runs entirely on the GPU, plugs into the standard OBS filter pipeline, uses no AI model, never reads a full-resolution frame back to the CPU, and has no third-party runtime dependency.
+A GPU beauty filter for **OBS Studio** on Windows and Linux (macOS builds from source and is compiled/unit-tested in CI, but has no prebuilt package and no runtime test). Version **1.10.1** runs entirely on the GPU, plugs into the standard OBS filter pipeline, uses no AI model, never reads a full-resolution frame back to the CPU, and has no third-party runtime dependency.
 
 Goal: natural-looking skin for livestreams/webcams **and high-resolution cameras** while preserving eyes, eyebrows, hair, pores and the face outline — with correct HDR handling.
 
@@ -168,7 +168,7 @@ obs-beauty-filter/
 | OBS Studio | 30.2 or newer, 64-bit; the new plugin layout (OBS 33+) is recommended |
 | Windows | Windows 10/11 x64 with a D3D11-capable GPU |
 | Linux | x86_64, OpenGL 3.3 driver, X11 or XWayland |
-| macOS | Build from source; no prebuilt package and not tested |
+| macOS | Build from source; CI compiles and unit-tests on `macos-26` arm64, no prebuilt package and no runtime test |
 | Runtime | No Python, .NET, ONNX or AI model — only OBS `libobs` |
 | Building from source | CMake 3.28, a C99 compiler, OBS SDK 30.2+ |
 
@@ -497,9 +497,9 @@ The dominant cost is the full-resolution fragment shader, plus a half-resolution
 
 ### Not planned (requires a paid service)
 
-The project uses free services only: GitHub Actions, Alpine/Windows runners and
-GitHub Releases. These items are **not** planned because they need a paid
-subscription:
+The project uses free services only: GitHub Actions,
+Alpine/Windows/macOS runners and GitHub Releases. These items are **not**
+planned because they need a paid subscription:
 
 - **Authenticode signing for the Windows installer** — needs a yearly
   code-signing certificate. Releases ship `SHA256SUMS.txt` instead, built by
@@ -546,7 +546,7 @@ OK: module loaded, filter created, effect compiled, filter rendered, mask/opacit
 
 The integration test covers: default filter output, skin mask, opacity 0, **master intensity** (`0` restores the source, `1` really processes), **split position** (divider moved off 0.5), teeth/eye zones (with a manual face box), zone preview colours, frequency separation on a textured skin pattern (contrast drops at low Detail and returns at high Detail), automatic light balance (a bright frame is pulled down after the readback tick), Rec.709 extended HDR and scRGB HDR (values above 1.0 are preserved, actually processed, and not double-scaled). It also checks that the preset/save/delete/reset property controls exist. The render matrix runs all 8 presets at 360p, 720p, 1080p and 1440p (opt-in 4K), verifies opaque alpha and finite 16F output, and compares a sampled golden image on Linux. See [docs/TESTING.en.md](docs/TESTING.en.md) for the full test matrix and the i5-1235U benchmark guide.
 
-> **Test status:** GitHub Actions builds and tests on both platforms. Linux (Alpine 3.21, OBS 30.2.3, OpenGL/Mesa llvmpipe) runs the full `beauty-face-region-test`, `beauty-preset-test`, `beauty-render-matrix-test` (with golden image) and `beauty-load-test` suite, then repeats the suite under ASan/UBSan. Windows x64 builds directly against OBS 33.0.3 source plus `obs-deps`, runs the same tests on the real D3D11 path (matrix invariants, module load + effect compilation), packages the new plugin layout, builds the `.exe` installer and silently installs/uninstalls it in a smoke test. A manual in-OBS render/HDR check on real hardware is still recommended; see [docs/TESTING.en.md](docs/TESTING.en.md) and the [compatibility matrix](docs/COMPATIBILITY.en.md).
+> **Test status:** GitHub Actions builds and tests on three platforms. Linux (Alpine 3.21, OBS 30.2.3, OpenGL/Mesa llvmpipe) runs the full `beauty-face-region-test`, `beauty-preset-test`, `beauty-render-matrix-test` (with golden image) and `beauty-load-test` suite, then repeats the suite under ASan/UBSan. Windows x64 builds directly against OBS 33.0.3 source plus `obs-deps`, runs the same tests on the real D3D11 path (matrix invariants, module load + effect compilation), packages the new plugin layout, builds the `.exe` installer and silently installs/uninstalls it in a smoke test. macOS arm64 builds libobs 33.0.3 from source with `obs-deps`, compiles the plugin with `-Werror` on `macos-26`, runs `beauty-face-region-test` and `beauty-preset-test`, and checks the install layout; the job has no graphics module, so it does not render and produces no signed/notarized package. A manual in-OBS render/HDR check on real hardware is still recommended; see [docs/TESTING.en.md](docs/TESTING.en.md) and the [compatibility matrix](docs/COMPATIBILITY.en.md).
 
 ## Changelog and compatibility
 

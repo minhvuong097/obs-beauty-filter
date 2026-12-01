@@ -23,6 +23,9 @@ BUILD_TYPE=RelWithDebInfo ./scripts/build-linux.sh
 
 # Windows (PowerShell)
 .\scripts\build-windows.ps1
+
+# macOS CI recipe: builds libobs from source with obs-deps, then the plugin
+bash .github/scripts/build-macos-ci.sh
 ```
 
 Manual CMake is fine too:

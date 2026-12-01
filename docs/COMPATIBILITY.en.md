@@ -12,10 +12,11 @@ push and tag.
 |---|---|---|---|---|
 | Linux x86_64, Alpine 3.21 | 30.2.3 | OpenGL / Mesa llvmpipe (software) | **CI, full suite** | Render matrix + golden image, load/render/HDR test, ASan/UBSan |
 | Windows x64 (GitHub `windows-2022`) | 33.0.3 (built from source) | D3D11 (WARP/runner GPU) | **CI, full suite** | Effect compilation, load/render test, render-matrix invariants, ZIP packaging and `.exe` installer smoke test |
+| macOS arm64 (GitHub `macos-26`) | 33.0.3 (built from source) | OpenGL (not exercised) | **CI, build + unit tests** | libobs built from source with `obs-deps`, plugin compiled with `-Werror`, face-region and preset tests, install layout checked; no graphics module, package or notarization |
 | Windows 10/11 x64 | 33.0.3 | D3D11, real GPU | Manually tested | Prebuilt package, OBS 33+ plugin layout |
 | Windows 10/11 x64 | 30.2 – 32.x | D3D11, real GPU | Buildable / legacy layout | OBS 33 still loads the legacy layout but marks it Legacy |
 | Linux x86_64 | 30.2 – 33.x | OpenGL, real GPU | Buildable | Package path depends on the distribution |
-| macOS | 30.2+ | OpenGL (deprecated by Apple) | Buildable, untested | No prebuilt package |
+| macOS | 30.2+ | OpenGL (deprecated by Apple) | Buildable, runtime untested | No prebuilt package |
 
 ## OBS Studio versions
 
@@ -74,3 +75,5 @@ claiming support.
   benchmark guide in [TESTING.en.md](TESTING.en.md).
 - The Windows D3D11 path is compiled and smoke-tested in CI; visual quality on
   real cameras still needs a manual review.
+- macOS is compiled and unit-tested in CI, but the OpenGL render path, loading
+  inside a real OBS.app and a signed/notarized package are not tested.

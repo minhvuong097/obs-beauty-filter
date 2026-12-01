@@ -485,3 +485,9 @@ Windows CI needs OBS deps + the libobs package; follow the same approach as
 `obs-deps` and runs `beauty-load-test` on D3D11 (module load + effect
 compilation) before packaging. The full render/mask/HDR matrix still runs on
 Linux/OpenGL; keep the manual matrix in section 7 for GPU-specific validation.
+
+macOS CI (`macos-26` arm64) also builds libobs 33.0.3 from source with
+`obs-deps`, compiles the plugin with `-Werror`, runs `beauty-face-region-test`
+and `beauty-preset-test`, and checks the install layout. The job has no
+graphics module, so it does not run the render/load tests; that remains a
+manual gap to close inside a real OBS.app.
