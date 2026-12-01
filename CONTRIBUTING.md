@@ -128,6 +128,9 @@ invariants hold.
   then English, matching the README default) in that file when the changelog
   entry is English-only. Re-running the job updates an existing release
   instead of failing.
+- The OBS Forums Resource listing, the manual update channel and the
+  crash-report log paths are documented in
+  [docs/DISTRIBUTION.md](docs/DISTRIBUTION.md).
 
 ## Assets
 
