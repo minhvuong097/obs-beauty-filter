@@ -72,6 +72,30 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+  macos:
+    name: macOS arm64 (OBS 33.0.3, source SDK)
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      # OBS ships no header-complete macOS SDK, so the job builds libobs from
+      # the matching source tag with the official prebuilt obs-deps.  This is
+      # an unsigned compile/test check, not a downloadable release artifact.
+      - name: Build and test against source SDK
+        run: bash .github/scripts/build-macos-ci.sh
+
+      - name: Upload CI build for inspection
+        uses: actions/upload-artifact@v7
+        with:
+          name: macos-ci-build
+          path: |
+            package-macos/obs-plugins/obs-beauty-filter.so
+            package-macos/data/obs-plugins/obs-beauty-filter/
+          if-no-files-found: error
+          retention-days: 14
+
   windows:
     name: Windows x64 (OBS 33.0.3)
     runs-on: windows-2022
@@ -107,7 +131,7 @@ jobs:
   release:
     name: Publish GitHub release
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [linux, windows, meta]
+    needs: [linux, macos, windows, meta]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -123,6 +147,9 @@ jobs:
       - name: Download build artifacts
         uses: actions/download-artifact@v8
         with:
+          # Only the user-facing installers belong in the release.  The macOS
+          # job uploads an unsigned CI build under a name that does not match.
+          pattern: obs-beauty-filter-*
           path: artifacts
           merge-multiple: true
 
