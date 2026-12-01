@@ -1627,9 +1627,11 @@ static obs_properties_t *beauty_properties(void *data)
 	obs_property_set_modified_callback(p, preset_modified);
 
 	obs_properties_add_text(props, S_PRESET_NAME, T_PRESET_NAME, OBS_TEXT_DEFAULT);
-	obs_properties_add_button(props, "preset_save", T_PRESET_SAVE, save_preset_clicked);
-	obs_properties_add_button(props, "preset_delete", T_PRESET_DELETE, delete_preset_clicked);
-	obs_properties_add_button(props, "preset_reset", T_PRESET_RESET, reset_settings_clicked);
+	obs_properties_add_button2(props, "preset_save", T_PRESET_SAVE, save_preset_clicked, NULL);
+	obs_properties_add_button2(props, "preset_delete", T_PRESET_DELETE, delete_preset_clicked,
+				   NULL);
+	obs_properties_add_button2(props, "preset_reset", T_PRESET_RESET, reset_settings_clicked,
+				   NULL);
 
 	if (filter && filter->preset_status[0]) {
 		info = obs_properties_add_text(props, "preset_status_info", filter->preset_status,
@@ -1652,7 +1654,8 @@ static obs_properties_t *beauty_properties(void *data)
 	obs_property_set_modified_callback(p, skin_detect_modified);
 	add_float_setting(group, S_SKIN_SENSITIVITY, T_SKIN_SENSITIVITY, 0.0, 1.0, 0.01);
 	add_bool_setting(group, S_MASK_PREVIEW, T_MASK_PREVIEW);
-	obs_properties_add_button(group, "reset_smoothing", T_RESET_GROUP, reset_group_clicked);
+	obs_properties_add_button2(group, "reset_smoothing", T_RESET_GROUP, reset_group_clicked,
+				   NULL);
 	obs_properties_add_group(props, "smoothing_group", T_GROUP_SMOOTHING, OBS_GROUP_NORMAL,
 				 group);
 
@@ -1663,7 +1666,8 @@ static obs_properties_t *beauty_properties(void *data)
 	add_float_setting(group, S_SATURATION, T_SATURATION, -50.0, 50.0, 1.0);
 	add_float_setting(group, S_ROSY, T_ROSY, 0.0, 1.0, 0.01);
 	add_float_setting(group, S_EVEN_TONE, T_EVEN_TONE, 0.0, 1.0, 0.01);
-	obs_properties_add_button(group, "reset_complexion", T_RESET_GROUP, reset_group_clicked);
+	obs_properties_add_button2(group, "reset_complexion", T_RESET_GROUP, reset_group_clicked,
+				   NULL);
 	obs_properties_add_group(props, "complexion_group", T_GROUP_COMPLEXION, OBS_GROUP_NORMAL,
 				 group);
 
@@ -1672,7 +1676,7 @@ static obs_properties_t *beauty_properties(void *data)
 	add_float_setting(group, S_CLARITY, T_CLARITY, 0.0, 1.0, 0.01);
 	add_float_setting(group, S_GLOW, T_GLOW, 0.0, 1.0, 0.01);
 	add_float_setting(group, S_LIGHT_BALANCE, T_LIGHT_BALANCE, 0.0, 1.0, 0.01);
-	obs_properties_add_button(group, "reset_detail", T_RESET_GROUP, reset_group_clicked);
+	obs_properties_add_button2(group, "reset_detail", T_RESET_GROUP, reset_group_clicked, NULL);
 	obs_properties_add_group(props, "detail_group", T_GROUP_DETAIL, OBS_GROUP_NORMAL, group);
 
 	/* --- Face & eyes ---------------------------------------------------- */
@@ -1690,7 +1694,7 @@ static obs_properties_t *beauty_properties(void *data)
 	add_float_setting(group, S_FACE_CY, T_FACE_CY, 0.0, 1.0, 0.005);
 	add_float_setting(group, S_FACE_W, T_FACE_W, 0.05, 1.0, 0.005);
 	add_float_setting(group, S_FACE_H, T_FACE_H, 0.05, 1.0, 0.005);
-	obs_properties_add_button(group, "reset_face", T_RESET_GROUP, reset_group_clicked);
+	obs_properties_add_button2(group, "reset_face", T_RESET_GROUP, reset_group_clicked, NULL);
 	obs_properties_add_group(props, "face_group", T_GROUP_FACE, OBS_GROUP_NORMAL, group);
 
 	/* --- Performance & preview ----------------------------------------- */
@@ -1706,7 +1710,8 @@ static obs_properties_t *beauty_properties(void *data)
 	add_float_setting(group, S_SPLIT_POSITION, T_SPLIT_POSITION, 0.05, 0.95, 0.01);
 	add_float_setting(group, S_OPACITY, T_OPACITY, 0.0, 1.0, 0.01);
 	add_bool_setting(group, S_ANTI_BANDING, T_ANTI_BANDING);
-	obs_properties_add_button(group, "reset_advanced", T_RESET_GROUP, reset_group_clicked);
+	obs_properties_add_button2(group, "reset_advanced", T_RESET_GROUP, reset_group_clicked,
+				   NULL);
 	obs_properties_add_group(props, "advanced_group", T_GROUP_ADVANCED, OBS_GROUP_NORMAL,
 				 group);
 
