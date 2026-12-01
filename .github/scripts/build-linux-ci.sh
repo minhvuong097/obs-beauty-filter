@@ -82,7 +82,10 @@ CC=clang cmake -S . -B build-fuzz \
   -DCMAKE_BUILD_TYPE=RelWithDebInfo \
   -DBEAUTY_BUILD_FUZZERS=ON
 cmake --build build-fuzz -j"$(nproc)"
-./build-fuzz/beauty-preset-name-fuzz -runs=200000 -max_len=256 -timeout=10
+# libobs and the dynamic loader keep process-lifetime allocations that are not
+# owned by the harness, so leak detection is disabled just like the load test.
+ASAN_OPTIONS=detect_leaks=0:abort_on_error=1 \
+  ./build-fuzz/beauty-preset-name-fuzz -runs=200000 -max_len=256 -timeout=10
 
 cmake --install build --prefix package
 tar -C package -czf obs-beauty-filter-linux-x86_64.tar.gz .
