@@ -121,6 +121,11 @@ cmake --build "$BUILD_DIR" --parallel "$(sysctl -n hw.ncpu)"
 # The render/load tests need a graphics module and capture sources that are not
 # part of this SDK build, so only the dependency-free test binaries run here.
 # Windows and Linux already exercise the D3D11/OpenGL render paths.
+#
+# libobs.framework links its ffmpeg dependencies through @rpath, and the SDK
+# install does not copy those dylibs next to the framework.  Point dyld at the
+# obs-deps lib directory for the test process.
+export DYLD_FALLBACK_LIBRARY_PATH="$DEPS_DIR/lib${DYLD_FALLBACK_LIBRARY_PATH:+:$DYLD_FALLBACK_LIBRARY_PATH}"
 "$BUILD_DIR/beauty-face-region-test"
 "$BUILD_DIR/beauty-preset-test"
 
