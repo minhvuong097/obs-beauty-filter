@@ -1,12 +1,14 @@
 version: 2
+
 updates:
+  # Keep the pinned action versions current; a stale action is the most common
+  # supply-chain gap in an otherwise small workflow.
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
       day: monday
-    open-pull-requests-limit: 5
     groups:
-      github-actions:
+      actions:
         patterns:
           - "*"
