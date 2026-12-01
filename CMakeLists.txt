@@ -223,6 +223,16 @@ if(BEAUTY_BUILD_TESTS)
   )
   target_compile_features(beauty-preset-test PRIVATE c_std_99)
   beauty_add_warnings(beauty-preset-test)
+
+  # OBS 33 deprecates obs_add_data_path, but it has no public replacement for
+  # pointing libobs at a build-tree data directory.  The plugin and the unit
+  # tests use current APIs; only these two rendering harnesses need the old
+  # call, so silence the warning just for them on the SDK that deprecates it.
+  if(APPLE AND CMAKE_C_COMPILER_ID MATCHES "Clang")
+    target_compile_options(beauty-load-test PRIVATE -Wno-deprecated-declarations)
+    target_compile_options(beauty-render-matrix-test PRIVATE
+                           -Wno-deprecated-declarations)
+  endif()
 endif()
 
 # Coverage-guided fuzzing for the user-controlled preset name parser.  This is
