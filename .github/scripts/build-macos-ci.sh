@@ -86,10 +86,11 @@ if ! sdk_config >/dev/null; then
         -DENABLE_SCRIPTING=OFF \
         -DENABLE_CORE_MODULES=OFF
 
-    # Only libobs is needed to compile and link a plugin.  This avoids Qt,
-    # browser, encoder and capture modules, which the CI job never exercises.
+    # libobs is what the plugin links against.  obs-frontend-api is not used
+    # by this plugin, but OBS' Development install component references it, so
+    # it must exist before `cmake --install` can produce libobsConfig.cmake.
     cmake --build "$OBS_BUILD_DIR" --config RelWithDebInfo \
-        --target libobs --parallel "$(sysctl -n hw.ncpu)"
+        --target libobs obs-frontend-api --parallel "$(sysctl -n hw.ncpu)"
 
     # Installing the Development component produces the same SDK tree that
     # find_package(libobs) consumes on Linux and Windows.
