@@ -203,7 +203,9 @@ fi
 
 # A binary that still points into the runner workspace would work here and
 # nowhere else, so treat it as a packaging failure instead of shipping it.
-if otool -L "$BUNDLE_BIN" | grep -Fq "$ROOT_DIR"; then
+# Skip the first line: otool -L prints the binary's own path as a header, which
+# is naturally under the workspace and is not a dependency.
+if otool -L "$BUNDLE_BIN" | tail -n +2 | grep -Fq "$ROOT_DIR"; then
     echo "Plugin still references the CI workspace:" >&2
     otool -L "$BUNDLE_BIN" >&2
     exit 1
