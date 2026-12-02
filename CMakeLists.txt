@@ -5,7 +5,7 @@ cmake_minimum_required(VERSION 3.28...3.30)
 #      add_core_module(obs-beauty-filter) to plugins/CMakeLists.txt.
 #   2. Standalone: point CMAKE_PREFIX_PATH at an OBS build/install tree that
 #      provides libobsConfig.cmake.
-set(BEAUTY_FILTER_VERSION "1.10.1")
+set(BEAUTY_FILTER_VERSION "1.11.0")
 
 if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
   project(obs-beauty-filter VERSION ${BEAUTY_FILTER_VERSION} LANGUAGES C)
@@ -139,6 +139,8 @@ target_sources(
   PRIVATE
     src/beauty-custom-presets.c
     src/beauty-custom-presets.h
+    src/beauty-diagnostics.c
+    src/beauty-diagnostics.h
     src/beauty-filter.c
     src/beauty-filter.h
     src/beauty-presets.c
@@ -151,6 +153,12 @@ target_sources(
 
 target_link_libraries(${TARGET_NAME} PRIVATE OBS::libobs)
 target_compile_features(${TARGET_NAME} PRIVATE c_std_99)
+
+# The diagnostics button uses the Win32 clipboard on Windows.  MSVC already
+# links user32 by default, but an in-tree or MinGW build must not rely on it.
+if(WIN32)
+  target_link_libraries(${TARGET_NAME} PRIVATE user32)
+endif()
 
 # The plugin reports this in the OBS log and in the property page, so a user
 # filing a bug can tell which build they are running.  It is deliberately set
@@ -223,6 +231,17 @@ if(BEAUTY_BUILD_TESTS)
   )
   target_compile_features(beauty-preset-test PRIVATE c_std_99)
   beauty_add_warnings(beauty-preset-test)
+
+  add_executable(
+    beauty-diagnostics-test
+    tests/diagnostics-test.c
+    src/beauty-diagnostics.c
+    src/beauty-presets.c
+  )
+  target_include_directories(beauty-diagnostics-test PRIVATE src)
+  target_link_libraries(beauty-diagnostics-test PRIVATE OBS::libobs)
+  target_compile_features(beauty-diagnostics-test PRIVATE c_std_99)
+  beauty_add_warnings(beauty-diagnostics-test)
 
   # OBS 33 deprecates obs_add_data_path, but it has no public replacement for
   # pointing libobs at a build-tree data directory.  The plugin and the unit

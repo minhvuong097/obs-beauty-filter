@@ -14,7 +14,7 @@
   <a href="https://github.com/minhvuong097/obs-beauty-filter/releases"><img alt="Total downloads" src="https://img.shields.io/github/downloads/minhvuong097/obs-beauty-filter/total?style=flat-square"></a>
   <a href="LICENSE"><img alt="License: GPL-2.0-or-later" src="https://img.shields.io/badge/license-GPL--2.0--or--later-blue?style=flat-square"></a>
   <a href="https://obsproject.com"><img alt="OBS Studio 30.2+" src="https://img.shields.io/badge/OBS%20Studio-30.2%2B-6b46c1?style=flat-square"></a>
-  <a href="#cài-đặt-trên-windows"><img alt="Platform: Windows | Linux" src="https://img.shields.io/badge/Windows%20%7C%20Linux-0078d4?style=flat-square"></a>
+  <a href="#cài-đặt"><img alt="Platform: Windows | Linux | macOS" src="https://img.shields.io/badge/Windows%20%7C%20Linux%20%7C%20macOS-0078d4?style=flat-square"></a>
   <a href="#kiến-trúc-kỹ-thuật"><img alt="Renderer: GPU-only, no AI" src="https://img.shields.io/badge/GPU--only%20%C2%B7%20no%20AI-success?style=flat-square"></a>
   <a href="https://en.wikipedia.org/wiki/C_(programming_language)"><img alt="C" src="https://img.shields.io/badge/C-A8B9CC?logo=c&logoColor=white&style=flat-square"></a>
   <a href="https://learn.microsoft.com/en-us/windows/win32/direct3dhlsl/dx-graphics-hlsl"><img alt="HLSL" src="https://img.shields.io/badge/HLSL-5C2D91?style=flat-square"></a>
@@ -26,7 +26,7 @@
 <p align="center">
   <a href="#demo">Demo</a> ·
   <a href="#tính-năng">Tính năng</a> ·
-  <a href="#cài-đặt-trên-windows">Cài đặt</a> ·
+  <a href="#cài-đặt">Cài đặt</a> ·
   <a href="#sử-dụng-nhanh">Sử dụng nhanh</a> ·
   <a href="#thông-số">Thông số</a> ·
   <a href="#kiến-trúc-kỹ-thuật">Kiến trúc</a> ·
@@ -36,7 +36,7 @@
   <a href="#giấy-phép">Giấy phép</a>
 </p>
 
-Plugin bộ lọc làm đẹp cho **OBS Studio** trên Windows và Linux (macOS build được từ source và được CI biên dịch/kiểm thử đơn vị, nhưng chưa có gói phát hành và chưa kiểm thử runtime). Phiên bản **1.10.1** chạy hoàn toàn trên GPU, hòa vào pipeline filter tiêu chuẩn của OBS, không cần model AI, không đọc ngược frame full-resolution về CPU và không phụ thuộc runtime bên thứ ba.
+Plugin bộ lọc làm đẹp cho **OBS Studio** trên Windows, Linux và macOS. Windows/Linux được kiểm thử đầy đủ; gói macOS arm64 được build và đóng gói trong CI, ký ad-hoc nhưng **chưa notarize** và chưa kiểm thử runtime. Phiên bản **1.11.0** chạy hoàn toàn trên GPU, hòa vào pipeline filter tiêu chuẩn của OBS, không cần model AI, không đọc ngược frame full-resolution về CPU và không phụ thuộc runtime bên thứ ba.
 
 Mục tiêu: làn da mịn tự nhiên cho livestream/webcam **và camera độ phân giải cao** mà vẫn giữ chi tiết mắt, lông mày, tóc, lỗ chân lông và viền khuôn mặt; đồng thời xử lý đúng nguồn HDR.
 
@@ -106,6 +106,7 @@ của jonas.svidras; ghi công, miễn trừ và cách tạo lại nằm trong
 - **Song ngữ**: English và Tiếng Việt.
 - **Tooltip đầy đủ**: nhãn ngắn giữ các control thẳng cột, còn hướng dẫn một câu hiện trong tooltip (biểu tượng **?**) cho từng control.
 - **Readback bất đồng bộ**: grid phân tích 64 px được map ở frame kế tiếp, không chặn pass render; scene nặng không còn giật vì CPU chờ GPU.
+- **Chẩn đoán ngoại tuyến**: nút trong nhóm **Chẩn đoán** tạo khối báo lỗi gồm phiên bản plugin/OBS, GPU, chế độ video, preset và thư mục log. Trên Windows báo cáo được sao chép vào clipboard; trên Linux/macOS được ghi thành `obs-beauty-filter-diagnostics.txt` trong thư mục cấu hình OBS. Không gửi dữ liệu qua mạng.
 - **Phiên bản trong OBS**: log và cuối trang thuộc tính ghi rõ bản build, tiện đối chiếu khi báo lỗi.
 
 ## Cấu trúc project
@@ -168,17 +169,19 @@ obs-beauty-filter/
 | OBS Studio | 30.2 trở lên, bản 64-bit; layout plugin mới (OBS 33+) được khuyến nghị |
 | Windows | Windows 10/11 x64, GPU hỗ trợ D3D11 |
 | Linux | x86_64, driver OpenGL 3.3, X11 hoặc XWayland |
-| macOS | Build từ source; CI biên dịch + unit test trên `macos-26` arm64, chưa có gói build sẵn và chưa kiểm thử runtime |
+| macOS | macOS 13+ trên Apple Silicon (arm64), OBS Studio 33+; gói `.plugin` ký ad-hoc, **chưa notarize** và chưa kiểm thử runtime |
 | Runtime | Không cần Python, .NET, ONNX hay model AI — chỉ cần `libobs` của OBS |
 | Build từ source | CMake 3.28, trình biên dịch C99, OBS SDK 30.2+ |
 
 Ma trận đầy đủ theo từng phiên bản OBS và không gian màu: [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).
 
-## Cài đặt trên Windows
+## Cài đặt
 
-### Cách A — bộ cài `.exe` (khuyến nghị)
+### Windows
 
-Tải `obs-beauty-filter-1.10.1-windows-x64-setup.exe` tại
+#### Cách A — bộ cài `.exe` (khuyến nghị)
+
+Tải `obs-beauty-filter-1.11.0-windows-x64-setup.exe` tại
 **[GitHub Releases](https://github.com/minhvuong097/obs-beauty-filter/releases/latest)**
 rồi chạy. Bộ cài sẽ:
 
@@ -207,10 +210,9 @@ Gỡ cài đặt trong **Settings → Apps → Installed apps** (hoặc **Add or
 programs**). Quá trình gỡ chỉ xóa file plugin, không đụng tới scene, profile
 hay custom preset của OBS.
 
-### Cách B — gói ZIP build sẵn (cài thủ công)
+#### Cách B — gói ZIP build sẵn (cài thủ công)
 
-- Windows x64: `obs-beauty-filter-1.10.1-windows-x64.zip`
-- Linux x86_64: `obs-beauty-filter-linux-x86_64.tar.gz`
+- Windows x64: `obs-beauty-filter-1.11.0-windows-x64.zip`
 - Mỗi release có kèm `SHA256SUMS.txt` để kiểm tra tệp tải về.
 
 **OBS Studio 33+ — layout mới:**
@@ -244,7 +246,7 @@ hay custom preset của OBS.
 > Nếu OBS 33 khởi động ở **Safe Mode**, plugin bên thứ ba sẽ không được load.
 > Hãy thoát Safe Mode rồi mở lại OBS.
 
-### Cách C — build từ source (khuyến nghị khi phát triển)
+#### Cách C — build từ source (khuyến nghị khi phát triển)
 
 **Build in-tree** (đơn giản nhất nếu đã build OBS từ source):
 
@@ -319,6 +321,15 @@ cài đặt nằm trong `installer/obs-beauty-filter.iss`.
 
 ### Linux
 
+Gói build sẵn: tải `obs-beauty-filter-linux-x86_64.tar.gz` từ GitHub Releases rồi
+giải nén vào prefix của OBS (thường là `/usr`):
+
+```bash
+sudo tar -C /usr -xzf obs-beauty-filter-linux-x86_64.tar.gz
+```
+
+Hoặc build từ source:
+
 ```bash
 sudo apt install cmake build-essential libobs-dev   # hoặc package tương đương
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
@@ -334,6 +345,45 @@ sudo cmake --install build
 
 Hoặc `./scripts/build-linux.sh` rồi `sudo cmake --install build` (mặc định prefix `/usr`;
 đặt `INSTALL_LIBDIR=...` nếu dùng Debian/Ubuntu multiarch).
+
+### macOS
+
+Gói macOS là bản **arm64** cho Apple Silicon, yêu cầu macOS 13+ và OBS Studio 33+.
+Tải `obs-beauty-filter-1.11.0-macos-arm64.zip` tại
+**[GitHub Releases](https://github.com/minhvuong097/obs-beauty-filter/releases/latest)**,
+đóng OBS rồi giải nén thẳng vào thư mục plugin của người dùng:
+
+```bash
+unzip obs-beauty-filter-1.11.0-macos-arm64.zip \
+  -d "$HOME/Library/Application Support/obs-studio/plugins"
+```
+
+Sau khi giải nén, cây thư mục phải có dạng:
+
+```text
+~/Library/Application Support/obs-studio/plugins/obs-beauty-filter.plugin/
+├── Contents/
+│   ├── Info.plist
+│   ├── MacOS/obs-beauty-filter
+│   └── Resources/locale/
+```
+
+Gói được **ký ad-hoc, chưa notarize** vì dự án không có Apple Developer Program
+trả phí, nên lần đầu Gatekeeper có thể chặn. Chọn một trong hai cách:
+
+1. Mở **System Settings → Privacy & Security**, kéo xuống mục **Security**, bấm
+   **Open Anyway** cho `obs-beauty-filter` rồi xác nhận.
+2. Hoặc chạy một lần trong Terminal để bỏ cờ quarantine:
+
+   ```bash
+   xattr -dr com.apple.quarantine \
+     "$HOME/Library/Application Support/obs-studio/plugins/obs-beauty-filter.plugin"
+   ```
+
+Khởi động lại OBS và thêm **Beauty Filter** vào source camera. Nếu tự build
+trên macOS, chạy `bash .github/scripts/build-macos-ci.sh` để tạo đúng bundle và
+ZIP (script tự tải OBS 33.0.3 + `obs-deps`), hoặc tự đóng gói theo layout
+`.plugin`; xem [docs/TESTING.md](docs/TESTING.md).
 
 ## Sử dụng nhanh
 
@@ -497,7 +547,7 @@ Chi phí chính là fragment shader full-resolution, cộng thêm mask pass nử
 Dự án chỉ dùng dịch vụ miễn phí: GitHub Actions, runner Alpine/Windows/macOS và phát hành qua GitHub Releases. Các hạng mục sau cần trả phí nên **không** thực hiện:
 
 - **Ký số Authenticode cho bộ cài Windows** — cần chứng chỉ code-signing trả phí hằng năm. Thay vào đó mỗi bản phát hành có `SHA256SUMS.txt`, artifact do CI công khai tạo, và hướng dẫn kiểm tra trước khi chạy (xem [SECURITY.md](SECURITY.md)).
-- **Notarize cho macOS** — cần Apple Developer Program trả phí. macOS vẫn build từ source được; bản tải về sẽ bị Gatekeeper cảnh báo.
+- **Notarize cho macOS** — cần Apple Developer Program trả phí. Gói macOS arm64 vẫn được phát hành với chữ ký ad-hoc; Gatekeeper sẽ cảnh báo lần đầu và cần làm theo hướng dẫn cài đặt ở trên.
 - **Suy luận ML trên cloud** — model ONNX/MediaPipe chạy cục bộ vẫn miễn phí và vẫn ở roadmap; dịch vụ trả tiền theo request thì không.
 
 ## Kiểm thử
@@ -506,9 +556,10 @@ Dự án chỉ dùng dịch vụ miễn phí: GitHub Actions, runner Alpine/Wind
 cmake -S . -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo -DBEAUTY_BUILD_TESTS=ON
 cmake --build build -j"$(nproc)"
 
-# Unit test cho face detector, preset và render matrix
+# Unit test cho face detector, preset, chẩn đoán và render matrix
 ./build/beauty-face-region-test
 ./build/beauty-preset-test
+./build/beauty-diagnostics-test
 xvfb-run -a ./build/beauty-render-matrix-test \
   ./build/obs-beauty-filter.so \
   ./build/rundir/share/obs/obs-plugins/obs-beauty-filter
@@ -530,13 +581,14 @@ Kỳ vọng các dòng cuối:
 
 ```text
 OK: built-in and custom presets, lookup, apply, defaults and NULL handling verified
+OK: diagnostics report layout, unknown fields and truncation verified
 OK: render matrix verified 4 resolutions x 8 presets, opaque alpha, 16F range and finite output
 OK: module loaded, filter created, effect compiled, filter rendered, mask/opacity/face zones/texture/even tone/under-eye/light balance/master intensity/split compare/HDR verified
 ```
 
 Test integration kiểm tra: filter mặc định, skin mask, opacity 0, **cường độ tổng** (`0` trả lại ảnh gốc, `1` xử lý thật), **split position** (vạch chia dời khỏi 0.5), teeth/eye zones (có mặt thủ công), zone preview, **frequency separation trên pattern da có texture** (contrast giảm khi Detail thấp và quay lại khi Detail cao), **cân bằng sáng tự động** (khung sáng bị hạ xuống sau readback tick), HDR Rec.709 extended và scRGB (giữ giá trị > 1, thực sự được xử lý và không bị scale hai lần), và các control preset/lưu/xóa/reset có tồn tại. Render matrix chạy cả 8 preset ở 360p, 720p, 1080p và 1440p (4K tùy chọn), kiểm tra alpha đục, ngõ ra 16F hữu hạn và so golden image dạng lấy mẫu trên Linux. Không được có lỗi shader trong log. Xem [docs/TESTING.md](docs/TESTING.md) cho test matrix đầy đủ và hướng dẫn benchmark i5-1235U.
 
-> **Trạng thái kiểm thử:** GitHub Actions build và chạy test tự động trên ba nền tảng. Linux (Alpine 3.21, OBS 30.2.3, OpenGL/Mesa llvmpipe) chạy đầy đủ `beauty-face-region-test`, `beauty-preset-test`, `beauty-render-matrix-test` (kèm golden image) và `beauty-load-test` (render, mask, texture, HDR), sau đó lặp lại dưới ASan/UBSan. Windows x64 build trực tiếp với source OBS 33.0.3 + `obs-deps`, chạy cùng bộ test trên đường D3D11 thật (render matrix invariant, load module + compile effect), rồi đóng gói theo layout plugin mới, tạo bộ cài `.exe` và chạy smoke test cài/gỡ silent. macOS arm64 build libobs 33.0.3 từ source với `obs-deps`, biên dịch plugin với `-Werror` trên `macos-26`, chạy `beauty-face-region-test` và `beauty-preset-test`, rồi kiểm tra layout cài đặt; job này chưa dựng graphics module nên không chạy render và không tạo gói ký/notarize. Vẫn nên xác nhận render/HDR thủ công trong OBS trên phần cứng thật; xem [docs/TESTING.md](docs/TESTING.md) và [ma trận tương thích](docs/COMPATIBILITY.md).
+> **Trạng thái kiểm thử:** GitHub Actions build và chạy test tự động trên ba nền tảng. Linux (Alpine 3.21, OBS 30.2.3, OpenGL/Mesa llvmpipe) chạy đầy đủ `beauty-face-region-test`, `beauty-preset-test`, `beauty-render-matrix-test` (kèm golden image) và `beauty-load-test` (render, mask, texture, HDR), sau đó lặp lại dưới ASan/UBSan. Windows x64 build trực tiếp với source OBS 33.0.3 + `obs-deps`, chạy cùng bộ test trên đường D3D11 thật (render matrix invariant, load module + compile effect), rồi đóng gói theo layout plugin mới, tạo bộ cài `.exe` và chạy smoke test cài/gỡ silent. macOS arm64 build libobs 33.0.3 từ source với `obs-deps`, biên dịch plugin với `-Werror` trên `macos-26`, chạy `beauty-face-region-test`, `beauty-preset-test` và `beauty-diagnostics-test`, rồi đóng gói `.plugin` theo layout OBS 33, ký ad-hoc và tạo ZIP. Job này chưa dựng graphics module nên không chạy render, và gói tải về **chưa notarize** nên Gatekeeper sẽ cảnh báo lần đầu. Vẫn nên xác nhận render/HDR thủ công trong OBS trên phần cứng thật; xem [docs/TESTING.md](docs/TESTING.md) và [ma trận tương thích](docs/COMPATIBILITY.md).
 
 ## Changelog và tương thích
 

@@ -37,6 +37,7 @@ clang-tidy -p build src/*.c
 
 ./build/beauty-face-region-test
 ./build/beauty-preset-test
+./build/beauty-diagnostics-test
 xvfb-run -a ./build/beauty-load-test \
   ./build/obs-beauty-filter.so \
   ./build/rundir/share/obs/obs-plugins/obs-beauty-filter \
@@ -62,6 +63,9 @@ UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 \
 ASAN_OPTIONS=detect_leaks=0:abort_on_error=1 \
 UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 \
 ./build-sanitize/beauty-preset-test
+ASAN_OPTIONS=detect_leaks=0:abort_on_error=1 \
+UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 \
+./build-sanitize/beauty-diagnostics-test
 ASAN_OPTIONS=detect_leaks=0:abort_on_error=1 \
 UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 \
 xvfb-run -a ./build-sanitize/beauty-load-test \

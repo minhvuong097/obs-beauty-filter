@@ -81,18 +81,25 @@ jobs:
         uses: actions/checkout@v7
 
       # OBS ships no header-complete macOS SDK, so the job builds libobs from
-      # the matching source tag with the official prebuilt obs-deps.  This is
-      # an unsigned compile/test check, not a downloadable release artifact.
-      - name: Build and test against source SDK
+      # the matching source tag with the official prebuilt obs-deps.  The
+      # resulting .plugin bundle is ad-hoc signed but not notarized: there is
+      # no paid Apple Developer account, and the release notes say so.
+      - name: Build, test and package
         run: bash .github/scripts/build-macos-ci.sh
+
+      - name: Upload unsigned macOS package
+        uses: actions/upload-artifact@v7
+        with:
+          name: obs-beauty-filter-macos-arm64
+          path: obs-beauty-filter-*-macos-arm64.zip
+          if-no-files-found: error
+          retention-days: 30
 
       - name: Upload CI build for inspection
         uses: actions/upload-artifact@v7
         with:
           name: macos-ci-build
-          path: |
-            package-macos/obs-plugins/obs-beauty-filter.so
-            package-macos/data/obs-plugins/obs-beauty-filter/
+          path: package-macos/obs-beauty-filter.plugin/
           if-no-files-found: error
           retention-days: 14
 
@@ -147,8 +154,8 @@ jobs:
       - name: Download build artifacts
         uses: actions/download-artifact@v8
         with:
-          # Only the user-facing installers belong in the release.  The macOS
-          # job uploads an unsigned CI build under a name that does not match.
+          # Only the user-facing packages belong in the release.  The extra
+          # macos-ci-build artifact is deliberately named outside this glob.
           pattern: obs-beauty-filter-*
           path: artifacts
           merge-multiple: true

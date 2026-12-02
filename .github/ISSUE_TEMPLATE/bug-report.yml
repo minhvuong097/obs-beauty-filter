@@ -7,7 +7,9 @@ body:
     attributes:
       value: |
         Thanks for taking the time to report a problem. Please attach an OBS log
-        and a before/after screenshot when the issue is visual.
+        and a before/after screenshot when the issue is visual. The filter's
+        **Diagnostics** group can produce a report with the versions, GPU and
+        video mode for you; it never sends anything on its own.
 
   - type: textarea
     id: description
@@ -42,7 +44,7 @@ body:
     attributes:
       label: Plugin version
       description: From the release tag, the installer filename or the ZIP filename.
-      placeholder: "1.9.0"
+      placeholder: "1.11.0"
     validations:
       required: true
 
@@ -112,6 +114,18 @@ body:
       render: text
     validations:
       required: true
+
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics report
+      description: |
+        In the filter's **Diagnostics** group, press **Copy diagnostics**
+        (Windows) or **Save diagnostics** (Linux/macOS) and paste the report or
+        its file path here. It contains the plugin/OBS versions, GPU, video
+        mode, preset and log folder; it is generated locally and never sent
+        automatically.
+      render: text
 
   - type: textarea
     id: media

@@ -112,6 +112,8 @@ cmake -S "$ROOT_DIR" -B "$BUILD_DIR" \
     "-Dlibobs_DIR=$LIBOBS_DIR" \
     "-DCMAKE_OSX_ARCHITECTURES=$OBS_ARCH" \
     "-DCMAKE_OSX_DEPLOYMENT_TARGET=$OBS_DEPLOYMENT_TARGET" \
+    "-DCMAKE_INSTALL_RPATH=@executable_path/../Frameworks" \
+    -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON \
     -DCMAKE_BUILD_TYPE=RelWithDebInfo \
     -DBEAUTY_BUILD_TESTS=ON \
     -DBEAUTY_WERROR=ON
@@ -128,15 +130,98 @@ cmake --build "$BUILD_DIR" --parallel "$(sysctl -n hw.ncpu)"
 export DYLD_FALLBACK_LIBRARY_PATH="$DEPS_DIR/lib${DYLD_FALLBACK_LIBRARY_PATH:+:$DYLD_FALLBACK_LIBRARY_PATH}"
 "$BUILD_DIR/beauty-face-region-test"
 "$BUILD_DIR/beauty-preset-test"
+"$BUILD_DIR/beauty-diagnostics-test"
 
 cmake --install "$BUILD_DIR" --prefix "$PACKAGE_DIR"
 
 PLUGIN_FILE="$PACKAGE_DIR/obs-plugins/obs-beauty-filter.so"
+PLUGIN_DATA="$PACKAGE_DIR/data/obs-plugins/obs-beauty-filter"
 if [ ! -f "$PLUGIN_FILE" ]; then
     echo "Installed plugin not found at $PLUGIN_FILE" >&2
     exit 1
 fi
+if [ ! -d "$PLUGIN_DATA" ]; then
+    echo "Installed plugin data not found at $PLUGIN_DATA" >&2
+    exit 1
+fi
 
-file "$PLUGIN_FILE"
-test -d "$PACKAGE_DIR/data/obs-plugins/obs-beauty-filter"
-echo "macOS build and tests passed."
+VERSION="$(sed -n 's/^set(BEAUTY_FILTER_VERSION "\(.*\)")$/\1/p' "$ROOT_DIR/CMakeLists.txt")"
+if [ -z "$VERSION" ]; then
+    echo "Could not read BEAUTY_FILTER_VERSION from CMakeLists.txt" >&2
+    exit 1
+fi
+
+# OBS 33 on macOS loads third-party plugins from
+#   ~/Library/Application Support/obs-studio/plugins/<name>.plugin/
+# with the binary in Contents/MacOS and every data file in
+# Contents/Resources.  Assemble that bundle so the ZIP works when extracted
+# straight into the user plugin directory.
+BUNDLE="$PACKAGE_DIR/obs-beauty-filter.plugin"
+BUNDLE_BIN="$BUNDLE/Contents/MacOS/obs-beauty-filter"
+rm -rf "$BUNDLE"
+mkdir -p "$BUNDLE/Contents/MacOS" "$BUNDLE/Contents/Resources"
+cp "$PLUGIN_FILE" "$BUNDLE_BIN"
+cp -R "$PLUGIN_DATA/." "$BUNDLE/Contents/Resources/"
+
+cat > "$BUNDLE/Contents/Info.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleDevelopmentRegion</key>
+    <string>en</string>
+    <key>CFBundleExecutable</key>
+    <string>obs-beauty-filter</string>
+    <key>CFBundleIdentifier</key>
+    <string>io.github.minhvuong097.obs-beauty-filter</string>
+    <key>CFBundleInfoDictionaryVersion</key>
+    <string>6.0</string>
+    <key>CFBundleName</key>
+    <string>OBS Beauty Filter</string>
+    <key>CFBundlePackageType</key>
+    <string>BNDL</string>
+    <key>CFBundleShortVersionString</key>
+    <string>$VERSION</string>
+    <key>CFBundleVersion</key>
+    <string>$VERSION</string>
+    <key>LSMinimumSystemVersion</key>
+    <string>$OBS_DEPLOYMENT_TARGET</string>
+</dict>
+</plist>
+PLIST
+
+# The SDK build can record an absolute libobs path.  OBS.app ships
+# libobs.framework in Contents/Frameworks, so normalise the dependency to the
+# framework name and make the plugin independent of the CI workspace.
+codesign --remove-signature "$BUNDLE_BIN" 2>/dev/null || true
+LIBOBS_DEP="$(otool -L "$BUNDLE_BIN" | awk '/libobs\.framework/ { print $1; exit }')"
+if [ -n "$LIBOBS_DEP" ] && [ "$LIBOBS_DEP" != "@rpath/libobs.framework/Versions/A/libobs" ]; then
+    install_name_tool -change "$LIBOBS_DEP" \
+        "@rpath/libobs.framework/Versions/A/libobs" "$BUNDLE_BIN"
+fi
+if ! otool -l "$BUNDLE_BIN" | grep -Fq "@executable_path/../Frameworks"; then
+    install_name_tool -add_rpath "@executable_path/../Frameworks" "$BUNDLE_BIN"
+fi
+
+# A binary that still points into the runner workspace would work here and
+# nowhere else, so treat it as a packaging failure instead of shipping it.
+if otool -L "$BUNDLE_BIN" | grep -Fq "$ROOT_DIR"; then
+    echo "Plugin still references the CI workspace:" >&2
+    otool -L "$BUNDLE_BIN" >&2
+    exit 1
+fi
+
+# Ad-hoc signing is free and required on Apple Silicon after install_name_tool
+# invalidates the linker's signature.  It is not notarization.
+codesign --force --sign - --timestamp=none "$BUNDLE_BIN"
+codesign --verify --verbose=2 "$BUNDLE_BIN"
+otool -L "$BUNDLE_BIN"
+
+ZIP="$ROOT_DIR/obs-beauty-filter-$VERSION-macos-arm64.zip"
+rm -f "$ZIP"
+ditto -c -k --sequesterRsrc --keepParent "$BUNDLE" "$ZIP"
+shasum -a 256 "$ZIP"
+
+file "$BUNDLE_BIN"
+test -d "$BUNDLE/Contents/Resources/locale"
+echo "macOS build, tests and unsigned arm64 bundle passed."

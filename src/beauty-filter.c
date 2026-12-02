@@ -10,6 +10,7 @@
  */
 
 #include "beauty-custom-presets.h"
+#include "beauty-diagnostics.h"
 #include "beauty-filter.h"
 #include "beauty-presets.h"
 #include "beauty-settings.h"
@@ -45,6 +46,16 @@
 #define T_PRESET_STATUS_MISSING obs_module_text("Preset.StatusNotFound")
 #define T_PRESET_STATUS_RESET   obs_module_text("Preset.StatusReset")
 #define T_ERROR_INFO            obs_module_text("ErrorInfo")
+
+#define T_GROUP_DIAGNOSTICS     obs_module_text("Group.Diagnostics")
+#if defined(_WIN32)
+#define T_DIAGNOSTICS           obs_module_text("Diagnostics.Copy")
+#else
+#define T_DIAGNOSTICS           obs_module_text("Diagnostics.Save")
+#endif
+#define T_DIAGNOSTICS_COPIED    obs_module_text("Diagnostics.StatusCopied")
+#define T_DIAGNOSTICS_SAVED     obs_module_text("Diagnostics.StatusSaved")
+#define T_DIAGNOSTICS_FAILED    obs_module_text("Diagnostics.StatusFailed")
 
 #define T_GROUP_SMOOTHING       obs_module_text("Group.Smoothing")
 #define T_AMOUNT                obs_module_text("Smoothing.Amount")
@@ -231,6 +242,7 @@ struct beauty_filter {
 	int mask_index;
 	uint32_t frame_counter;
 	char preset_status[192];
+	char diagnostics_status[BEAUTY_DIAGNOSTICS_PATH_MAX + 192];
 
 	struct beauty_face_region auto_face;
 	bool auto_face_valid;
@@ -1179,6 +1191,46 @@ static bool reset_settings_clicked(obs_properties_t *props, obs_property_t *prop
 	return true;
 }
 
+/* Builds the bug-report block and puts it where the user can get it without
+ * the plugin ever opening a socket: the clipboard on Windows, a text file
+ * next to the OBS configuration everywhere else. */
+static bool diagnostics_clicked(obs_properties_t *props, obs_property_t *property, void *data)
+{
+	struct beauty_filter *filter = properties_filter(props, data);
+	char report[BEAUTY_DIAGNOSTICS_MAX];
+	char path[BEAUTY_DIAGNOSTICS_PATH_MAX];
+	size_t length;
+
+	UNUSED_PARAMETER(property);
+
+	if (!filter)
+		return false;
+
+	length = beauty_diagnostics_build(report, sizeof(report), filter->context);
+	if (length == 0) {
+		(void)snprintf(filter->diagnostics_status, sizeof(filter->diagnostics_status), "%s",
+			       T_DIAGNOSTICS_FAILED);
+		blog(LOG_WARNING, "[obs-beauty-filter] could not format the diagnostics report");
+		return true;
+	}
+
+	if (beauty_diagnostics_copy(report)) {
+		(void)snprintf(filter->diagnostics_status, sizeof(filter->diagnostics_status), "%s",
+			       T_DIAGNOSTICS_COPIED);
+		blog(LOG_INFO, "[obs-beauty-filter] diagnostics copied to the clipboard");
+	} else if (beauty_diagnostics_save(report, path, sizeof(path))) {
+		(void)snprintf(filter->diagnostics_status, sizeof(filter->diagnostics_status),
+			       T_DIAGNOSTICS_SAVED, path);
+		blog(LOG_INFO, "[obs-beauty-filter] diagnostics saved to '%s'", path);
+	} else {
+		(void)snprintf(filter->diagnostics_status, sizeof(filter->diagnostics_status), "%s",
+			       T_DIAGNOSTICS_FAILED);
+		blog(LOG_WARNING, "[obs-beauty-filter] could not save the diagnostics report");
+	}
+
+	return true;
+}
+
 static bool save_preset_clicked(obs_properties_t *props, obs_property_t *property, void *data)
 {
 	struct beauty_filter *filter = properties_filter(props, data);
@@ -1534,6 +1586,7 @@ static void add_tooltips(obs_properties_t *props)
 		const char *property;
 		const char *key;
 	} tips[] = {
+		{"copy_diagnostics", "Tooltip.Diagnostics"},
 		{S_PRESET, "Tooltip.Preset"},
 		{S_PRESET_NAME, "Tooltip.PresetName"},
 		{S_AMOUNT, "Tooltip.Amount"},
@@ -1713,6 +1766,19 @@ static obs_properties_t *beauty_properties(void *data)
 	obs_properties_add_button2(group, "reset_advanced", T_RESET_GROUP, reset_group_clicked,
 				   NULL);
 	obs_properties_add_group(props, "advanced_group", T_GROUP_ADVANCED, OBS_GROUP_NORMAL,
+				 group);
+
+	/* --- Diagnostics ---------------------------------------------------- */
+	group = obs_properties_create();
+	obs_properties_add_button2(group, "copy_diagnostics", T_DIAGNOSTICS, diagnostics_clicked,
+				   NULL);
+	if (filter && filter->diagnostics_status[0]) {
+		info = obs_properties_add_text(group, "diagnostics_status_info",
+					       filter->diagnostics_status, OBS_TEXT_INFO);
+		obs_property_text_set_info_type(info, OBS_TEXT_INFO_NORMAL);
+		obs_property_text_set_info_word_wrap(info, true);
+	}
+	obs_properties_add_group(props, "diagnostics_group", T_GROUP_DIAGNOSTICS, OBS_GROUP_NORMAL,
 				 group);
 
 	/* Keep dependent controls consistent with the stored setting. */

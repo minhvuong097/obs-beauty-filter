@@ -4,7 +4,7 @@
 # Usage: check-version.sh [tag]
 #
 # CMakeLists.txt is the single source of truth.  The installer, both READMEs
-# and CHANGELOG.md must match it; when a tag is given (v1.10.1) the tag must
+# and CHANGELOG.md must match it; when a tag is given (v1.11.0) the tag must
 # match as well.  Runs in CI on every push and pull request so a forgotten
 # version bump fails before a release is published.
 set -eu
@@ -44,6 +44,10 @@ check README.md "obs-beauty-filter-$version-windows-x64-setup.exe" \
 	"README download name $version"
 check README.en.md "obs-beauty-filter-$version-windows-x64-setup.exe" \
 	"README.en download name $version"
+check README.md "obs-beauty-filter-$version-macos-arm64.zip" \
+	"README macOS package name $version"
+check README.en.md "obs-beauty-filter-$version-macos-arm64.zip" \
+	"README.en macOS package name $version"
 
 if ! grep -Fq "## [$version]" CHANGELOG.md; then
 	echo "MISSING: CHANGELOG.md: section ## [$version]" >&2

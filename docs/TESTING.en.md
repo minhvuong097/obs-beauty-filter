@@ -104,7 +104,26 @@ the Default preset. A schema 2 round-trip verifies that `light_balance`,
 verifies that old presets still apply with Default values for the new keys. The
 temporary files (`json`, `.tmp`, `.bak`) are removed at the end.
 
-## 4. Load + render integration test
+## 4. Diagnostics unit test
+
+Pure CPU test, no graphics or clipboard required:
+
+```bash
+./build/beauty-diagnostics-test
+```
+
+Expected:
+
+```text
+OK: diagnostics report layout, unknown fields and truncation verified
+```
+
+It checks the report labels and ordering, that empty fields become `unknown`,
+and that an undersized buffer returns 0 instead of writing past the end. It
+does not touch the clipboard or create files; the I/O path is verified manually
+through the **Diagnostics** button in OBS.
+
+## 5. Load + render integration test
 
 The test creates a `beauty_filter`, attaches it to a source and renders through `gs_texrender`. If the effect has a syntax error or data files are missing, OBS may still return a source object with `obs_obj_invalid()` set to true; the test checks this and fails immediately. OBS 30.2 intentionally keeps an invalid source object so user settings are not lost, so a `NULL` pointer check alone is not enough.
 
@@ -211,6 +230,7 @@ luma channel is not being written or read correctly.
 ```powershell
 .\build\RelWithDebInfo\beauty-face-region-test.exe
 .\build\RelWithDebInfo\beauty-preset-test.exe
+.\build\RelWithDebInfo\beauty-diagnostics-test.exe
 
 # OBS 33+ layout (default on Windows)
 .\build\RelWithDebInfo\beauty-load-test.exe `
@@ -273,18 +293,18 @@ so it tolerates GPU rounding while still catching shader/preset regressions.
 Windows CI runs the invariants without the golden comparison because D3D11 and
 OpenGL round differently.
 
-## 5. Pixel-readback orientation note
+## 6. Pixel-readback orientation note
 
 The integration test reads pixels with `gs_stage_texture()` + `gs_stagesurface_map()`. On OpenGL/llvmpipe in the current CI environment, the first mapped row is the **top** row of the image (top-down), so `render_pixel()` uses `row = y` and the pattern draws with a top-based origin (`translate(x, y)`).
 
 If a backend returns bottom-up rows (some drivers/backends may), the `pattern eye/mouth luma` values will be swapped and the zone checks will fail. In that case, verify the backend convention instead of loosening the test thresholds.
 
-## 6. Checking the OBS log
+## 7. Checking the OBS log
 
 Open **Help → Log Files → View Current Log** and look for:
 
 - `Loading module: obs-beauty-filter` — module loaded.
-- `[obs-beauty-filter] version 1.10.1 loaded (GPL-2.0-or-later)` — the build
+- `[obs-beauty-filter] version 1.11.0 loaded (GPL-2.0-or-later)` — the build
   actually running; the same line is shown at the bottom of the properties page,
   so mention it in a bug report.
 - `Failed to load '...beauty_filter.effect'` — must **not** appear.
@@ -300,7 +320,7 @@ Open **Help → Log Files → View Current Log** and look for:
 
 On first use, OBS compiles all six techniques (`MaskPass`, `MaskAnalysis`, `BlurBase`, `DrawFast`, `DrawBalanced`, `DrawHigh`); a failure in any technique makes the effect fail to load.
 
-## 7. Manual test matrix
+## 8. Manual test matrix
 
 | # | Case | Expectation |
 |---|---|---|
@@ -345,8 +365,12 @@ On first use, OBS compiles all six techniques (`MaskPass`, `MaskAnalysis`, `Blur
 | 39 | Even tone = 1 on redness/blotches | Red patches flatten while pores and fine lines remain; no overall desaturation |
 | 40 | Even tone 0 → 1 on already smooth skin | The image is effectively unchanged, confirming the control only moves chroma |
 | 41 | Save a custom preset with Even tone and Under-eye set, restart OBS | Both values are restored from `custom-presets.json` (schema 2) |
+| 42 | Press **Copy diagnostics** on Windows | The status line confirms the copy; pasting into an editor shows the plugin/OBS versions, GPU, video mode, preset and log folder; no network data |
+| 43 | Press **Save diagnostics** on Linux/macOS | The status line shows the path; `obs-beauty-filter-diagnostics.txt` exists in the OBS config directory with the same fields |
+| 44 | Make the config directory read-only, then press again | The status line reports a failure, the OBS log has a warning, and the plugin does not crash |
+| 45 | Install the macOS arm64 package, clear quarantine, open OBS 33 | The plugin loads from `~/Library/Application Support/obs-studio/plugins/obs-beauty-filter.plugin`, the filter runs, and diagnostics write under `~/Library/Application Support/obs-studio/` |
 
-## 8. Benchmark guide — Intel i5-1235U
+## 9. Benchmark guide — Intel i5-1235U
 
 This is the reference low-power machine for the performance targets: Intel
 Core i5-1235U (2 P-cores + 8 E-cores), Iris Xe 80 EU, 16 GB **dual-channel**
@@ -405,7 +429,7 @@ Record the result in your issue report with the preset, Quality, resolution,
 frame times and OBS version. See the compatibility matrix in
 [COMPATIBILITY.en.md](COMPATIBILITY.en.md).
 
-## 9. Performance checks
+## 10. Performance checks
 
 1. Use OBS **Stats** (View → Stats) for FPS and dropped frames.
 2. Compare the three Quality levels on the same scene.
@@ -419,7 +443,7 @@ frame times and OBS version. See the compatibility matrix in
 
 The plugin never reads back a full frame. CPU cost is only the 64×N grid (at most 16 KB) every 6 frames when automatic face-aware detection is on.
 
-## 10. Image-quality checks
+## 11. Image-quality checks
 
 - Capture before/after screenshots with the same lighting and frame.
 - At 100% zoom, inspect eyes, eyebrows, lip line, sideburns and jawline.
@@ -428,7 +452,7 @@ The plugin never reads back a full frame. CPU cost is only the 64×N grid (at mo
 - For multiple skin tones, capture at least three light/dark levels and confirm both mask and face box.
 - For HDR, compare highlights (lights, windows) before/after to confirm they are not clipped.
 
-## 11. Windows-specific testing
+## 12. Windows-specific testing
 
 - Windows 10/11, OBS 30.2+ (64-bit); confirm on OBS 33.0.3 or newer first.
 - Intel iGPU, NVIDIA and AMD GPUs.
@@ -453,7 +477,7 @@ Windows CI compiles `installer/obs-beauty-filter.iss` with Inno Setup 6 after
 packaging and then installs the setup silently into a temporary directory:
 
 ```powershell
-.\obs-beauty-filter-1.10.1-windows-x64-setup.exe /VERYSILENT /SUPPRESSMSGBOXES `
+.\obs-beauty-filter-1.11.0-windows-x64-setup.exe /VERYSILENT /SUPPRESSMSGBOXES `
   /NORESTART /SP- /DIR=C:\temp\beauty-installer-test /LOG=install.log
 ```
 
@@ -468,7 +492,7 @@ portable OBS tree (or a temporary tree containing `bin\64bit\obs64.exe` and
 `<tree>\plugins\obs-beauty-filter`. Running setup without either switch on a
 machine without OBS installs to `%ProgramData%\obs-studio\plugins`.
 
-## 12. Suggested CI
+## 13. Suggested CI
 
 A Linux job can run:
 
@@ -477,6 +501,7 @@ A Linux job can run:
 - cmake --build build -j
 - ./build/beauty-face-region-test
 - ./build/beauty-preset-test
+- ./build/beauty-diagnostics-test
 - xvfb-run -a ./build/beauty-load-test ...
 ```
 
@@ -484,10 +509,14 @@ Windows CI needs OBS deps + the libobs package; follow the same approach as
 `obs-plugintemplate`. This repository's CI builds OBS 33.0.3 from source with
 `obs-deps` and runs `beauty-load-test` on D3D11 (module load + effect
 compilation) before packaging. The full render/mask/HDR matrix still runs on
-Linux/OpenGL; keep the manual matrix in section 7 for GPU-specific validation.
+Linux/OpenGL; keep the manual matrix in section 8 for GPU-specific validation.
 
 macOS CI (`macos-26` arm64) also builds libobs 33.0.3 from source with
-`obs-deps`, compiles the plugin with `-Werror`, runs `beauty-face-region-test`
-and `beauty-preset-test`, and checks the install layout. The job has no
-graphics module, so it does not run the render/load tests; that remains a
-manual gap to close inside a real OBS.app.
+`obs-deps`, compiles the plugin with `-Werror`, runs
+`beauty-face-region-test`, `beauty-preset-test` and
+`beauty-diagnostics-test`, then assembles the `obs-beauty-filter.plugin` bundle
+(`Contents/MacOS` + `Contents/Resources`), normalises the `libobs` dependency to
+`@rpath/libobs.framework/Versions/A/libobs`, ad-hoc signs it and writes
+`obs-beauty-filter-<version>-macos-arm64.zip`. The job has no graphics module,
+so it does not run the render/load tests; the package is also not notarized, so
+loading inside a real OBS.app remains a manual gap.

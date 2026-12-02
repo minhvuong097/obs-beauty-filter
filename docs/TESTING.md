@@ -102,7 +102,25 @@ qua save/load; một file schema 1 viết tay xác nhận preset cũ vẫn áp d
 với giá trị Default cho các khóa mới. Các file tạm (`json`, `.tmp`, `.bak`) được
 dọn ở cuối.
 
-## 4. Load + render integration test
+## 4. Diagnostics unit test
+
+Test thuần CPU, không cần graphics hay clipboard:
+
+```bash
+./build/beauty-diagnostics-test
+```
+
+Kỳ vọng:
+
+```text
+OK: diagnostics report layout, unknown fields and truncation verified
+```
+
+Test kiểm tra nhãn và thứ tự các trường, việc thay trường trống bằng `unknown`,
+và việc trả về 0 khi buffer quá nhỏ thay vì ghi tràn. Nó không gọi clipboard hay
+tạo file; phần I/O được kiểm tra thủ công bằng nút **Chẩn đoán** trong OBS.
+
+## 5. Load + render integration test
 
 Test tạo filter `beauty_filter`, gắn vào source và render qua `gs_texrender`. Nếu effect sai cú pháp hoặc thiếu file data, OBS có thể vẫn trả về một source object nhưng `obs_obj_invalid()` là true; test kiểm tra điều này và fail ngay. OBS 30.2 cố ý giữ source object không hợp lệ để không làm mất settings của người dùng, nên không thể chỉ kiểm tra con trỏ `NULL`.
 
@@ -204,6 +222,7 @@ kéo về target và `gain` là giá trị đã kẹp trước khi làm mượt.
 ```powershell
 .\build\RelWithDebInfo\beauty-face-region-test.exe
 .\build\RelWithDebInfo\beauty-preset-test.exe
+.\build\RelWithDebInfo\beauty-diagnostics-test.exe
 
 # Layout OBS 33+ (mặc định trên Windows)
 .\build\RelWithDebInfo\beauty-load-test.exe `
@@ -265,18 +284,18 @@ Golden lưu màu trung bình của lưới 8×6, không lưu frame byte-exact, n
 `BEAUTY_MATRIX_TOLERANCE` đặt sai lệch tối đa mỗi kênh (mặc định 20). CI Windows
 chạy invariant mà không so golden vì D3D11 và OpenGL làm tròn khác nhau.
 
-## 5. Ghi chú orientation khi đọc pixel
+## 6. Ghi chú orientation khi đọc pixel
 
 Test integration dùng `gs_stage_texture()` + `gs_stagesurface_map()` để đọc pixel. Trên OpenGL/llvmpipe trong môi trường CI hiện tại, hàng đầu tiên map ra là **hàng trên** của ảnh (top-down), nên `render_pixel()` dùng `row = y` và pattern vẽ với gốc toạ độ top-based (`translate(x, y)`).
 
 Nếu chạy trên backend trả về bottom-up (một số driver/backend có thể khác), các giá trị `pattern eye/mouth luma` sẽ lệch và test sẽ fail ở bước zone. Khi đó cần kiểm tra lại quy ước của backend thay vì sửa ngưỡng test.
 
-## 6. Kiểm tra log OBS
+## 7. Kiểm tra log OBS
 
 Mở **Help → Log Files → View Current Log** và tìm:
 
 - `Loading module: obs-beauty-filter` — module được load.
-- `[obs-beauty-filter] version 1.10.1 loaded (GPL-2.0-or-later)` — đúng phiên bản
+- `[obs-beauty-filter] version 1.11.0 loaded (GPL-2.0-or-later)` — đúng phiên bản
   đang chạy; dòng này cũng hiện ở cuối trang thuộc tính, dùng khi báo lỗi.
 - `Failed to load '...beauty_filter.effect'` — **không** được xuất hiện.
 - `Compiler warnings/errors for ...beauty_filter.effect` — **không** được xuất hiện.
@@ -291,7 +310,7 @@ Mở **Help → Log Files → View Current Log** và tìm:
 
 Khi thêm filter lần đầu, OBS sẽ compile cả 6 technique (`MaskPass`, `MaskAnalysis`, `BlurBase`, `DrawFast`, `DrawBalanced`, `DrawHigh`); lỗi ở bất kỳ technique nào cũng làm effect load fail.
 
-## 7. Test matrix thủ công
+## 8. Test matrix thủ công
 
 | # | Trường hợp | Kỳ vọng |
 |---|---|---|
@@ -336,8 +355,12 @@ Khi thêm filter lần đầu, OBS sẽ compile cả 6 technique (`MaskPass`, `M
 | 39 | Đều màu da = 1 trên vùng đỏ/loang | Mảng đỏ phẳng hơn nhưng lỗ chân lông và nếp nhăn còn; da không bị nhợt toàn cục |
 | 40 | Đều màu da 0 → 1 trên da vốn đã đều | Ảnh gần như không đổi, xác nhận control chỉ dịch chroma |
 | 41 | Lưu custom preset có Đều màu da và Giảm quầng mắt, khởi động lại OBS | Cả hai giá trị được khôi phục từ `custom-presets.json` (schema 2) |
+| 42 | Bấm **Sao chép chẩn đoán** trên Windows | Dòng trạng thái báo đã sao chép; dán vào editor thấy phiên bản plugin/OBS, GPU, video mode, preset và thư mục log; không có dữ liệu mạng |
+| 43 | Bấm **Lưu chẩn đoán** trên Linux/macOS | Dòng trạng thái hiện đường dẫn; `obs-beauty-filter-diagnostics.txt` tồn tại trong thư mục cấu hình OBS với cùng nội dung |
+| 44 | Thu hồi quyền ghi thư mục cấu hình rồi bấm lại | Dòng trạng thái báo lỗi, OBS log có warning, plugin không crash |
+| 45 | Cài gói macOS arm64, bỏ quarantine rồi mở OBS 33 | Plugin nạp từ `~/Library/Application Support/obs-studio/plugins/obs-beauty-filter.plugin`, filter chạy và nút chẩn đoán ghi file trong `~/Library/Application Support/obs-studio/` |
 
-## 8. Hướng dẫn benchmark — Intel i5-1235U
+## 9. Hướng dẫn benchmark — Intel i5-1235U
 
 Đây là máy tham chiếu cho các ngưỡng hiệu năng: Intel Core i5-1235U (2 P-core
 + 8 E-core), Iris Xe 80 EU, 16 GB DDR4/DDR5 **dual-channel**, Windows 11,
@@ -392,7 +415,7 @@ xuống dưới mức scene cần.
 Ghi kết quả vào issue kèm preset, Quality, độ phân giải, frame time và phiên
 bản OBS. Xem ma trận tương thích tại [COMPATIBILITY.md](COMPATIBILITY.md).
 
-## 9. Kiểm tra hiệu năng
+## 10. Kiểm tra hiệu năng
 
 1. Dùng **Stats** của OBS (View → Stats) để xem FPS và dropped frames.
 2. So sánh 3 mức Quality với cùng scene.
@@ -406,7 +429,7 @@ bản OBS. Xem ma trận tương thích tại [COMPATIBILITY.md](COMPATIBILITY.m
 
 Không có CPU readback full-frame trong plugin. Chi phí CPU chỉ là grid 64×N (tối đa 16 KB) mỗi 6 frame khi auto face-aware bật.
 
-## 10. Kiểm tra chất lượng hình ảnh
+## 11. Kiểm tra chất lượng hình ảnh
 
 - Chụp screenshot trước/sau với cùng ánh sáng, cùng frame.
 - Kiểm tra ở 100% zoom các vùng: mắt, lông mày, viền môi, tóc mai, đường viền hàm.
@@ -415,7 +438,7 @@ Không có CPU readback full-frame trong plugin. Chi phí CPU chỉ là grid 64�
 - Với nhiều tông da, chụp ít nhất 3 mức sáng/tối khác nhau và xác nhận mask + face box.
 - Với HDR, kiểm tra highlight (đèn, cửa sổ) trước/sau để chắc không bị clip.
 
-## 11. Test trên Windows cụ thể
+## 12. Test trên Windows cụ thể
 
 - Windows 10/11, OBS 30.2+ (64-bit); ưu tiên xác nhận trên OBS 33.0.3 trở lên.
 - GPU Intel iGPU, NVIDIA, AMD.
@@ -440,7 +463,7 @@ CI Windows biên dịch `installer/obs-beauty-filter.iss` bằng Inno Setup 6 sa
 bước đóng gói, rồi cài silent vào thư mục tạm:
 
 ```powershell
-.\obs-beauty-filter-1.10.1-windows-x64-setup.exe /VERYSILENT /SUPPRESSMSGBOXES `
+.\obs-beauty-filter-1.11.0-windows-x64-setup.exe /VERYSILENT /SUPPRESSMSGBOXES `
   /NORESTART /SP- /DIR=C:\temp\beauty-installer-test /LOG=install.log
 ```
 
@@ -454,7 +477,7 @@ rỗng. Để thử nhận diện portable, dùng một cây OBS portable thật
 setup phải cài vào `<cây-đó>\plugins\obs-beauty-filter`. Chạy setup không kèm
 tham số trên máy không có OBS sẽ cài vào `%ProgramData%\obs-studio\plugins`.
 
-## 12. CI gợi ý
+## 13. CI gợi ý
 
 Có thể chạy job Linux:
 
@@ -463,6 +486,7 @@ Có thể chạy job Linux:
 - cmake --build build -j
 - ./build/beauty-face-region-test
 - ./build/beauty-preset-test
+- ./build/beauty-diagnostics-test
 - xvfb-run -a ./build/beauty-load-test ...
 ```
 
@@ -470,10 +494,13 @@ Windows CI cần OBS deps + libobs package; dùng cùng quy trình với
 `obs-plugintemplate`. CI của repo này build OBS 33.0.3 từ source với
 `obs-deps` và chạy `beauty-load-test` trên D3D11 (load module + compile effect)
 trước khi đóng gói. Matrix render/mask/HDR đầy đủ vẫn chạy trên Linux/OpenGL;
-giữ matrix thủ công ở mục 7 để xác nhận theo từng GPU.
+giữ matrix thủ công ở mục 8 để xác nhận theo từng GPU.
 
 macOS CI (`macos-26` arm64) cũng build libobs 33.0.3 từ source với `obs-deps`,
-sau đó biên dịch plugin với `-Werror`, chạy `beauty-face-region-test` và
-`beauty-preset-test`, và kiểm tra layout cài đặt. Job này không dựng graphics
-module nên không chạy render/load test; đó vẫn là khoảng trống cần kiểm thử
-thủ công trên OBS.app thật.
+sau đó biên dịch plugin với `-Werror`, chạy `beauty-face-region-test`,
+`beauty-preset-test` và `beauty-diagnostics-test`, rồi dựng bundle
+`obs-beauty-filter.plugin` (`Contents/MacOS` + `Contents/Resources`), chuẩn hoá
+đường dẫn `libobs` thành `@rpath/libobs.framework/Versions/A/libobs`, ký ad-hoc
+và tạo `obs-beauty-filter-<version>-macos-arm64.zip`. Job này không dựng
+graphics module nên không chạy render/load test; gói cũng chưa notarize nên
+việc nạp trong OBS.app thật vẫn là khoảng trống cần kiểm thử thủ công.

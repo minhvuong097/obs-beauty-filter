@@ -13,10 +13,16 @@ GitHub Releases là nguồn duy nhất. Mỗi tag `v*` chạy toàn bộ matrix 
 - `obs-beauty-filter-<version>-windows-x64-setup.exe`
 - `obs-beauty-filter-<version>-windows-x64.zip`
 - `obs-beauty-filter-linux-x86_64.tar.gz`
+- `obs-beauty-filter-<version>-macos-arm64.zip` (ký ad-hoc, chưa notarize)
 - `SHA256SUMS.txt` + Sigstore build provenance
 
 Không upload binary thủ công. Quy trình tag nằm trong
 [CONTRIBUTING.md](../CONTRIBUTING.md#versioning-and-releases).
+
+Gói macOS arm64 được CI dựng thành bundle `obs-beauty-filter.plugin` và ký
+ad-hoc, **không notarize** vì cần Apple Developer Program trả phí. Khi công bố,
+luôn kèm hướng dẫn Gatekeeper (`Open Anyway` hoặc `xattr -dr
+com.apple.quarantine`) và ghi rõ đây là chữ ký ad-hoc.
 
 ## 2. Đưa lên OBS Plugin Directory
 
@@ -38,7 +44,7 @@ dung dưới đây để dán.
 | Source | <https://github.com/minhvuong097/obs-beauty-filter> |
 | Download | <https://github.com/minhvuong097/obs-beauty-filter/releases/latest> |
 | OBS version | 30.2+ (tested 33.0.3) |
-| Platforms | Windows x64, Linux x86_64 |
+| Platforms | Windows x64, Linux x86_64, macOS arm64 (chưa notarize) |
 | Tagline | Natural GPU skin smoothing for OBS Studio, with HDR support. |
 
 Mô tả tiếng Anh để dán:
@@ -47,9 +53,9 @@ Mô tả tiếng Anh để dán:
 > smooths skin while preserving eyes, eyebrows, hair, pores and the face
 > outline, with HDR-safe processing and a split-compare preview. Eight starting
 > presets cover natural, cinema, studio, soft, beard, dark skin and HDR looks;
-> custom presets are saved per user. Windows x64 and Linux x86_64 builds are
-> provided, and macOS can be built from source. GPL-2.0-or-later, no AI model,
-> no telemetry and no third-party runtime.
+> custom presets are saved per user. Windows x64, Linux x86_64 and macOS arm64
+> builds are provided; the macOS bundle is ad-hoc signed and not notarized.
+> GPL-2.0-or-later, no AI model, no telemetry and no third-party runtime.
 
 ### 2.2. Ảnh và tệp đính kèm
 
@@ -70,7 +76,8 @@ Mô tả tiếng Anh để dán:
 1. Đăng nhập OBS Forums và mở **Resources → Add resource**.
 2. Chọn category **Plugins**, dán title/tagline/mô tả ở trên.
 3. Tải lên installer hoặc ZIP của release mới nhất.
-4. Ghi rõ yêu cầu: OBS 30.2+, Windows 10/11 hoặc Linux, GPU hỗ trợ D3D11/OpenGL 3.3+.
+4. Ghi rõ yêu cầu: OBS 30.2+, Windows 10/11, Linux x86_64 hoặc macOS 13+ trên
+   Apple Silicon; GPU hỗ trợ D3D11/OpenGL 3.3+.
 5. Đính kèm ảnh, link source và license GPL-2.0-or-later.
 6. Gửi và trả lời moderator nếu họ hỏi thêm.
 7. Sau khi được duyệt, thêm link resource vào phần Download của README và đặt
@@ -81,7 +88,8 @@ Mô tả tiếng Anh để dán:
 - Không bundle OBS Studio hoặc thư viện của OBS.
 - Phải có link source công khai và license rõ ràng.
 - Không quảng cáo, không bundle phần mềm không liên quan.
-- Ghi đúng phiên bản OBS đã kiểm thử; đừng tuyên bố hỗ trợ macOS khi chưa test.
+- Ghi đúng phiên bản OBS đã kiểm thử; nói rõ gói macOS chỉ ký ad-hoc, chưa
+  notarize và chưa kiểm thử runtime trong OBS.app thật.
 
 ## 3. Cập nhật
 

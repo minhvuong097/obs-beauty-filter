@@ -14,7 +14,7 @@
   <a href="https://github.com/minhvuong097/obs-beauty-filter/releases"><img alt="Total downloads" src="https://img.shields.io/github/downloads/minhvuong097/obs-beauty-filter/total?style=flat-square"></a>
   <a href="LICENSE"><img alt="License: GPL-2.0-or-later" src="https://img.shields.io/badge/license-GPL--2.0--or--later-blue?style=flat-square"></a>
   <a href="https://obsproject.com"><img alt="OBS Studio 30.2+" src="https://img.shields.io/badge/OBS%20Studio-30.2%2B-6b46c1?style=flat-square"></a>
-  <a href="#windows-installation"><img alt="Platform: Windows | Linux" src="https://img.shields.io/badge/Windows%20%7C%20Linux-0078d4?style=flat-square"></a>
+  <a href="#installation"><img alt="Platform: Windows | Linux | macOS" src="https://img.shields.io/badge/Windows%20%7C%20Linux%20%7C%20macOS-0078d4?style=flat-square"></a>
   <a href="#technical-architecture"><img alt="Renderer: GPU-only, no AI" src="https://img.shields.io/badge/GPU--only%20%C2%B7%20no%20AI-success?style=flat-square"></a>
   <a href="https://en.wikipedia.org/wiki/C_(programming_language)"><img alt="C" src="https://img.shields.io/badge/C-A8B9CC?logo=c&logoColor=white&style=flat-square"></a>
   <a href="https://learn.microsoft.com/en-us/windows/win32/direct3dhlsl/dx-graphics-hlsl"><img alt="HLSL" src="https://img.shields.io/badge/HLSL-5C2D91?style=flat-square"></a>
@@ -26,7 +26,7 @@
 <p align="center">
   <a href="#demo">Demo</a> ·
   <a href="#features">Features</a> ·
-  <a href="#windows-installation">Install</a> ·
+  <a href="#installation">Install</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#parameters">Parameters</a> ·
   <a href="#technical-architecture">Architecture</a> ·
@@ -36,7 +36,7 @@
   <a href="#license">License</a>
 </p>
 
-A GPU beauty filter for **OBS Studio** on Windows and Linux (macOS builds from source and is compiled/unit-tested in CI, but has no prebuilt package and no runtime test). Version **1.10.1** runs entirely on the GPU, plugs into the standard OBS filter pipeline, uses no AI model, never reads a full-resolution frame back to the CPU, and has no third-party runtime dependency.
+A GPU beauty filter for **OBS Studio** on Windows, Linux and macOS. Windows/Linux are fully tested; the macOS arm64 package is built and packaged in CI, ad-hoc signed but **not notarized**, and has no runtime test. Version **1.11.0** runs entirely on the GPU, plugs into the standard OBS filter pipeline, uses no AI model, never reads a full-resolution frame back to the CPU, and has no third-party runtime dependency.
 
 Goal: natural-looking skin for livestreams/webcams **and high-resolution cameras** while preserving eyes, eyebrows, hair, pores and the face outline — with correct HDR handling.
 
@@ -106,6 +106,7 @@ steps are in [`assets/demo/README.md`](assets/demo/README.md).
 - **Bilingual UI**: English and Vietnamese.
 - **Full tooltips**: short labels keep the controls aligned, and the one-line guidance for every control appears in a tooltip (the **?** icon).
 - **Asynchronous readback**: the 64 px analysis grid is mapped on the next frame, so it never blocks the render pass; heavy scenes no longer stutter while the CPU waits for the GPU.
+- **Offline diagnostics**: a button in the **Diagnostics** group builds a bug-report block with the plugin and OBS versions, GPU, video mode, preset and log folder. On Windows the report is copied to the clipboard; on Linux/macOS it is written to `obs-beauty-filter-diagnostics.txt` in the OBS config directory. Nothing is sent over the network.
 - **Version inside OBS**: the log and the bottom of the properties page name the exact build, which makes bug reports unambiguous.
 
 ## Project layout
@@ -168,17 +169,19 @@ obs-beauty-filter/
 | OBS Studio | 30.2 or newer, 64-bit; the new plugin layout (OBS 33+) is recommended |
 | Windows | Windows 10/11 x64 with a D3D11-capable GPU |
 | Linux | x86_64, OpenGL 3.3 driver, X11 or XWayland |
-| macOS | Build from source; CI compiles and unit-tests on `macos-26` arm64, no prebuilt package and no runtime test |
+| macOS | macOS 13+ on Apple Silicon (arm64), OBS Studio 33+; ad-hoc signed `.plugin`, **not notarized**, no runtime test |
 | Runtime | No Python, .NET, ONNX or AI model — only OBS `libobs` |
 | Building from source | CMake 3.28, a C99 compiler, OBS SDK 30.2+ |
 
 Full matrix per OBS version and colour space: [docs/COMPATIBILITY.en.md](docs/COMPATIBILITY.en.md).
 
-## Windows installation
+## Installation
 
-### Option A — installer `.exe` (recommended)
+### Windows
 
-Download `obs-beauty-filter-1.10.1-windows-x64-setup.exe` from
+#### Option A — installer `.exe` (recommended)
+
+Download `obs-beauty-filter-1.11.0-windows-x64-setup.exe` from
 **[GitHub Releases](https://github.com/minhvuong097/obs-beauty-filter/releases/latest)**
 and run it. The installer:
 
@@ -207,10 +210,9 @@ Uninstall it from **Settings → Apps → Installed apps** (or
 **Add or remove programs**). Uninstalling removes the plugin files and leaves
 your OBS scenes, profiles and custom presets untouched.
 
-### Option B — prebuilt ZIP (manual install)
+#### Option B — prebuilt ZIP (manual install)
 
-- Windows x64: `obs-beauty-filter-1.10.1-windows-x64.zip`
-- Linux x86_64: `obs-beauty-filter-linux-x86_64.tar.gz`
+- Windows x64: `obs-beauty-filter-1.11.0-windows-x64.zip`
 - Each release includes `SHA256SUMS.txt` so you can verify the download.
 
 **OBS Studio 33+ — new layout:**
@@ -244,7 +246,7 @@ your OBS scenes, profiles and custom presets untouched.
 > If OBS 33 starts in **Safe Mode**, third-party plugins are not loaded. Leave
 > Safe Mode and restart OBS.
 
-### Option C — build from source (recommended for development)
+#### Option C — build from source (recommended for development)
 
 **In-tree build** (easiest if you already build OBS from source):
 
@@ -322,6 +324,15 @@ the OBS detection, portable-mode and uninstall rules.
 
 ### Linux
 
+Prebuilt package: download `obs-beauty-filter-linux-x86_64.tar.gz` from GitHub
+Releases and extract it into the OBS prefix (usually `/usr`):
+
+```bash
+sudo tar -C /usr -xzf obs-beauty-filter-linux-x86_64.tar.gz
+```
+
+Or build from source:
+
 ```bash
 sudo apt install cmake build-essential libobs-dev   # or the equivalent package
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
@@ -337,6 +348,46 @@ sudo cmake --install build
 
 Alternatively run `./scripts/build-linux.sh` then `sudo cmake --install build` (default prefix `/usr`;
 set `INSTALL_LIBDIR=...` for Debian/Ubuntu multiarch).
+
+### macOS
+
+The macOS package is an **arm64** build for Apple Silicon and requires macOS 13+
+with OBS Studio 33+. Download `obs-beauty-filter-1.11.0-macos-arm64.zip` from
+**[GitHub Releases](https://github.com/minhvuong097/obs-beauty-filter/releases/latest)**,
+quit OBS, and extract it straight into the user plugin directory:
+
+```bash
+unzip obs-beauty-filter-1.11.0-macos-arm64.zip \
+  -d "$HOME/Library/Application Support/obs-studio/plugins"
+```
+
+The extracted tree must look like this:
+
+```text
+~/Library/Application Support/obs-studio/plugins/obs-beauty-filter.plugin/
+├── Contents/
+│   ├── Info.plist
+│   ├── MacOS/obs-beauty-filter
+│   └── Resources/locale/
+```
+
+The bundle is **ad-hoc signed, not notarized** because the project has no paid
+Apple Developer Program membership, so Gatekeeper may block the first launch.
+Pick either fix:
+
+1. Open **System Settings → Privacy & Security**, scroll to **Security**, click
+   **Open Anyway** for `obs-beauty-filter`, then confirm.
+2. Or clear the quarantine flag once in Terminal:
+
+   ```bash
+   xattr -dr com.apple.quarantine \
+     "$HOME/Library/Application Support/obs-studio/plugins/obs-beauty-filter.plugin"
+   ```
+
+Restart OBS and add **Beauty Filter** to the camera source. To build it
+yourself on macOS, run `bash .github/scripts/build-macos-ci.sh` to produce the
+bundle and ZIP (the script downloads OBS 33.0.3 and `obs-deps`), or assemble the
+same `.plugin` layout manually; see [docs/TESTING.en.md](docs/TESTING.en.md).
 
 ## Quick start
 
@@ -505,8 +556,8 @@ planned because they need a paid subscription:
   code-signing certificate. Releases ship `SHA256SUMS.txt` instead, built by
   public CI, with verification steps in [SECURITY.md](SECURITY.md).
 - **macOS notarization** — needs a paid Apple Developer Program membership.
-  macOS can still be built from source; downloaded builds trigger a Gatekeeper
-  warning.
+  The arm64 package still ships with an ad-hoc signature; Gatekeeper warns on
+  first launch, and the install section above explains the bypass.
 - **Cloud ML inference** — a local ONNX/MediaPipe model stays free and remains
   on the roadmap; a per-request paid service does not.
 
@@ -516,9 +567,10 @@ planned because they need a paid subscription:
 cmake -S . -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo -DBEAUTY_BUILD_TESTS=ON
 cmake --build build -j"$(nproc)"
 
-# Face-detector, preset and render-matrix tests
+# Face-detector, preset, diagnostics and render-matrix tests
 ./build/beauty-face-region-test
 ./build/beauty-preset-test
+./build/beauty-diagnostics-test
 xvfb-run -a ./build/beauty-render-matrix-test \
   ./build/obs-beauty-filter.so \
   ./build/rundir/share/obs/obs-plugins/obs-beauty-filter
@@ -540,13 +592,14 @@ Expected final lines:
 
 ```text
 OK: built-in and custom presets, lookup, apply, defaults and NULL handling verified
+OK: diagnostics report layout, unknown fields and truncation verified
 OK: render matrix verified 4 resolutions x 8 presets, opaque alpha, 16F range and finite output
 OK: module loaded, filter created, effect compiled, filter rendered, mask/opacity/face zones/texture/even tone/under-eye/light balance/master intensity/split compare/HDR verified
 ```
 
 The integration test covers: default filter output, skin mask, opacity 0, **master intensity** (`0` restores the source, `1` really processes), **split position** (divider moved off 0.5), teeth/eye zones (with a manual face box), zone preview colours, frequency separation on a textured skin pattern (contrast drops at low Detail and returns at high Detail), automatic light balance (a bright frame is pulled down after the readback tick), Rec.709 extended HDR and scRGB HDR (values above 1.0 are preserved, actually processed, and not double-scaled). It also checks that the preset/save/delete/reset property controls exist. The render matrix runs all 8 presets at 360p, 720p, 1080p and 1440p (opt-in 4K), verifies opaque alpha and finite 16F output, and compares a sampled golden image on Linux. See [docs/TESTING.en.md](docs/TESTING.en.md) for the full test matrix and the i5-1235U benchmark guide.
 
-> **Test status:** GitHub Actions builds and tests on three platforms. Linux (Alpine 3.21, OBS 30.2.3, OpenGL/Mesa llvmpipe) runs the full `beauty-face-region-test`, `beauty-preset-test`, `beauty-render-matrix-test` (with golden image) and `beauty-load-test` suite, then repeats the suite under ASan/UBSan. Windows x64 builds directly against OBS 33.0.3 source plus `obs-deps`, runs the same tests on the real D3D11 path (matrix invariants, module load + effect compilation), packages the new plugin layout, builds the `.exe` installer and silently installs/uninstalls it in a smoke test. macOS arm64 builds libobs 33.0.3 from source with `obs-deps`, compiles the plugin with `-Werror` on `macos-26`, runs `beauty-face-region-test` and `beauty-preset-test`, and checks the install layout; the job has no graphics module, so it does not render and produces no signed/notarized package. A manual in-OBS render/HDR check on real hardware is still recommended; see [docs/TESTING.en.md](docs/TESTING.en.md) and the [compatibility matrix](docs/COMPATIBILITY.en.md).
+> **Test status:** GitHub Actions builds and tests on three platforms. Linux (Alpine 3.21, OBS 30.2.3, OpenGL/Mesa llvmpipe) runs the full `beauty-face-region-test`, `beauty-preset-test`, `beauty-render-matrix-test` (with golden image) and `beauty-load-test` suite, then repeats the suite under ASan/UBSan. Windows x64 builds directly against OBS 33.0.3 source plus `obs-deps`, runs the same tests on the real D3D11 path (matrix invariants, module load + effect compilation), packages the new plugin layout, builds the `.exe` installer and silently installs/uninstalls it in a smoke test. macOS arm64 builds libobs 33.0.3 from source with `obs-deps`, compiles the plugin with `-Werror` on `macos-26`, runs `beauty-face-region-test`, `beauty-preset-test` and `beauty-diagnostics-test`, then assembles the OBS 33 `.plugin` bundle, ad-hoc signs it and creates the ZIP. The job has no graphics module, so it does not render, and the downloaded package is **not notarized**, so Gatekeeper warns on first launch. A manual in-OBS render/HDR check on real hardware is still recommended; see [docs/TESTING.en.md](docs/TESTING.en.md) and the [compatibility matrix](docs/COMPATIBILITY.en.md).
 
 ## Changelog and compatibility
 

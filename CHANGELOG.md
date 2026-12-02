@@ -5,6 +5,38 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.11.0] - 2026-12-02
+
+### Added
+
+- **Offline diagnostics for bug reports.** A new **Diagnostics** group ends the
+  properties page with a **Copy diagnostics** button (labelled **Save
+  diagnostics** where no clipboard is available). It builds a compact report
+  with the plugin and OBS versions, platform, GPU, graphics API, video mode,
+  colour space, active preset, quality level and OBS log folder. On Windows the
+  report goes to the clipboard; on Linux and macOS it is written to
+  `obs-beauty-filter-diagnostics.txt` in the OBS config directory and the
+  status line shows the exact path. The plugin still opens no socket and sends
+  nothing anywhere.
+- **macOS arm64 package.** CI now assembles a real OBS 33 `.plugin` bundle
+  (`Contents/MacOS/obs-beauty-filter` + `Contents/Resources`), normalises the
+  `libobs` dependency to `@rpath/libobs.framework/Versions/A/libobs`, ad-hoc
+  signs the binary and publishes
+  `obs-beauty-filter-1.11.0-macos-arm64.zip`. It is **not notarized** because
+  that needs a paid Apple Developer Program; Gatekeeper bypass steps are in the
+  README.
+- **`beauty-diagnostics-test`** covers the report layout, unknown/empty fields
+  and truncation, and runs on Linux (including ASan/UBSan), Windows and macOS.
+
+### Changed
+
+- macOS CI is no longer a compile-only check: it still builds libobs 33.0.3
+  from source with `obs-deps`, but now also packages, signs and hashes the
+  arm64 bundle, and rejects any binary that still references the CI workspace.
+- Both READMEs, the compatibility matrix, testing guide, distribution guide,
+  contribution guide and issue template document the diagnostics button, the
+  macOS package and the Gatekeeper limitation.
+
 ## [1.10.1] - 2026-11-27
 
 ### Changed
@@ -332,6 +364,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - OBS 33+ plugin layout on Windows, legacy layout for OBS 32 and older.
 - Linux and Windows CI builds with packaged artifacts.
 
+[1.11.0]: https://github.com/minhvuong097/obs-beauty-filter/releases/tag/v1.11.0
 [1.10.1]: https://github.com/minhvuong097/obs-beauty-filter/releases/tag/v1.10.1
 [1.10.0]: https://github.com/minhvuong097/obs-beauty-filter/releases/tag/v1.10.0
 [1.9.0]: https://github.com/minhvuong097/obs-beauty-filter/releases/tag/v1.9.0

@@ -14,10 +14,17 @@ publishes:
 - `obs-beauty-filter-<version>-windows-x64-setup.exe`
 - `obs-beauty-filter-<version>-windows-x64.zip`
 - `obs-beauty-filter-linux-x86_64.tar.gz`
+- `obs-beauty-filter-<version>-macos-arm64.zip` (ad-hoc signed, not notarized)
 - `SHA256SUMS.txt` + Sigstore build provenance
 
 Never upload binaries by hand. The tagging procedure lives in
 [CONTRIBUTING.md](../CONTRIBUTING.md#versioning-and-releases).
+
+The macOS arm64 package is built as an `obs-beauty-filter.plugin` bundle and
+ad-hoc signed, **not notarized**, because that needs a paid Apple Developer
+Program membership. When announcing it, always include the Gatekeeper steps
+(`Open Anyway` or `xattr -dr com.apple.quarantine`) and state that the
+signature is ad-hoc.
 
 ## 2. Listing on the OBS Plugin Directory
 
@@ -39,7 +46,7 @@ below and paste it into the form.
 | Source | <https://github.com/minhvuong097/obs-beauty-filter> |
 | Download | <https://github.com/minhvuong097/obs-beauty-filter/releases/latest> |
 | OBS version | 30.2+ (tested 33.0.3) |
-| Platforms | Windows x64, Linux x86_64 |
+| Platforms | Windows x64, Linux x86_64, macOS arm64 (not notarized) |
 | Tagline | Natural GPU skin smoothing for OBS Studio, with HDR support. |
 
 English description to paste:
@@ -48,9 +55,9 @@ English description to paste:
 > smooths skin while preserving eyes, eyebrows, hair, pores and the face
 > outline, with HDR-safe processing and a split-compare preview. Eight starting
 > presets cover natural, cinema, studio, soft, beard, dark skin and HDR looks;
-> custom presets are saved per user. Windows x64 and Linux x86_64 builds are
-> provided, and macOS can be built from source. GPL-2.0-or-later, no AI model,
-> no telemetry and no third-party runtime.
+> custom presets are saved per user. Windows x64, Linux x86_64 and macOS arm64
+> builds are provided; the macOS bundle is ad-hoc signed and not notarized.
+> GPL-2.0-or-later, no AI model, no telemetry and no third-party runtime.
 
 ### 2.2. Images and attachments
 
@@ -71,8 +78,8 @@ Images must be real plugin output, not mock-ups.
 1. Sign in to OBS Forums and open **Resources → Add resource**.
 2. Pick the **Plugins** category and paste the title, tagline and description.
 3. Upload the installer or ZIP from the latest release.
-4. State the requirements: OBS 30.2+, Windows 10/11 or Linux, a GPU with
-   D3D11/OpenGL 3.3+.
+4. State the requirements: OBS 30.2+, Windows 10/11, Linux x86_64 or macOS 13+
+   on Apple Silicon, and a GPU with D3D11/OpenGL 3.3+.
 5. Attach screenshots, the source link and the GPL-2.0-or-later license.
 6. Submit and answer moderator questions.
 7. After approval, add the resource link to the README download section and set
@@ -83,8 +90,9 @@ Images must be real plugin output, not mock-ups.
 - Do not bundle OBS Studio or OBS libraries.
 - Provide a public source link and a clear license.
 - No advertising and no unrelated bundled software.
-- State only the OBS versions actually tested; do not claim macOS support
-  before it is tested.
+- State only the OBS versions actually tested; say explicitly that the macOS
+  package is ad-hoc signed, not notarized and not runtime-tested inside a real
+  OBS.app.
 
 ## 3. Updates
 

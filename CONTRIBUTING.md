@@ -24,7 +24,8 @@ BUILD_TYPE=RelWithDebInfo ./scripts/build-linux.sh
 # Windows (PowerShell)
 .\scripts\build-windows.ps1
 
-# macOS CI recipe: builds libobs from source with obs-deps, then the plugin
+# macOS CI recipe: builds libobs from source with obs-deps, then the plugin,
+# its tests and the unsigned arm64 .plugin ZIP
 bash .github/scripts/build-macos-ci.sh
 ```
 
@@ -50,6 +51,7 @@ Run these before opening a pull request:
 ```bash
 ./build/beauty-face-region-test
 ./build/beauty-preset-test
+./build/beauty-diagnostics-test
 xvfb-run -a ./build/beauty-render-matrix-test \
   ./build/obs-beauty-filter.so \
   ./build/rundir/share/obs/obs-plugins/obs-beauty-filter

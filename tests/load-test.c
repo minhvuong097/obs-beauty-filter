@@ -527,6 +527,7 @@ int main(int argc, char **argv)
 			"reset_detail",
 			"reset_face",
 			"reset_advanced",
+			"copy_diagnostics",
 		};
 		if (!props)
 			return fail("filter properties");

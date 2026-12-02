@@ -12,11 +12,11 @@ tự động chạy trên mỗi push và tag.
 |---|---|---|---|---|
 | Linux x86_64, Alpine 3.21 | 30.2.3 | OpenGL / Mesa llvmpipe (phần mềm) | **CI, toàn bộ test** | Render matrix + golden image, load/render/HDR, ASan/UBSan |
 | Windows x64 (GitHub `windows-2022`) | 33.0.3 (build từ source) | D3D11 (GPU của runner) | **CI, toàn bộ test** | Biên dịch effect, load/render, render-matrix invariants, đóng gói ZIP và smoke test bộ cài `.exe` |
-| macOS arm64 (GitHub `macos-26`) | 33.0.3 (build từ source) | OpenGL (không chạy) | **CI, build + unit test** | libobs build từ source với `obs-deps`, plugin biên dịch với `-Werror`, chạy face-region và preset test, kiểm tra layout cài đặt; không có graphics module, gói phát hành hay notarize |
+| macOS arm64 (GitHub `macos-26`) | 33.0.3 (build từ source) | OpenGL (không chạy) | **CI, build + unit test + gói** | libobs build từ source với `obs-deps`, plugin biên dịch với `-Werror`, chạy face-region, preset và diagnostics test, đóng gói `.plugin` arm64, ký ad-hoc và tạo ZIP; không có graphics module, chưa notarize |
 | Windows 10/11 x64 | 33.0.3 | D3D11, GPU thật | Đã kiểm thử thủ công | Gói build sẵn, layout OBS 33+ |
 | Windows 10/11 x64 | 30.2 – 32.x | D3D11, GPU thật | Build được / layout legacy | OBS 33 vẫn nạp layout legacy nhưng đánh dấu Legacy |
 | Linux x86_64 | 30.2 – 33.x | OpenGL, GPU thật | Build được | Đường dẫn cài đặt tùy distro |
-| macOS | 30.2+ | OpenGL (Apple đã deprecated) | Build được, chưa test runtime | Không có gói build sẵn |
+| macOS | 30.2+ | OpenGL (Apple đã deprecated) | Build được, chưa test runtime | Gói arm64 ký ad-hoc, chưa notarize |
 
 ## Phiên bản OBS Studio
 
@@ -75,5 +75,7 @@ bố hỗ trợ.
   benchmark trong [TESTING.md](TESTING.md).
 - Đường D3D11 trên Windows được biên dịch và smoke-test trong CI; chất lượng
   hình ảnh trên camera thật vẫn cần đánh giá thủ công.
-- macOS được biên dịch và chạy unit test trong CI, nhưng đường render OpenGL,
-  việc nạp trong OBS.app thật và gói ký/notarize chưa được kiểm thử.
+- macOS được biên dịch, chạy unit test và đóng gói trong CI, nhưng đường render
+  OpenGL và việc nạp trong OBS.app thật chưa được kiểm thử. Gói arm64 chỉ ký
+  ad-hoc, chưa notarize, nên Gatekeeper có thể cảnh báo lần đầu; hướng dẫn bỏ
+  qua nằm trong README.
