@@ -10,7 +10,8 @@ với chi phí **0đ**: GitHub Releases, OBS Forums Resources và báo lỗi qua
 GitHub Releases là nguồn duy nhất. Mỗi tag `v*` chạy toàn bộ matrix CI rồi
 đăng:
 
-- `obs-beauty-filter-<version>-windows-x64-setup.exe`
+- `obs-beauty-filter-<version>-windows-x64-setup.exe` (chưa ký Authenticode
+  cho tới khi SignPath Foundation duyệt hồ sơ)
 - `obs-beauty-filter-<version>-windows-x64.zip`
 - `obs-beauty-filter-linux-x86_64.tar.gz`
 - `obs-beauty-filter-<version>-macos-arm64.zip` (ký ad-hoc, chưa notarize)
@@ -18,6 +19,10 @@ GitHub Releases là nguồn duy nhất. Mỗi tag `v*` chạy toàn bộ matrix 
 
 Không upload binary thủ công. Quy trình tag nằm trong
 [CONTRIBUTING.md](../CONTRIBUTING.md#versioning-and-releases).
+
+Trạng thái ký số Windows và cách bật sau khi được duyệt nằm trong
+[SIGNING.md](SIGNING.md). Workflow tự bỏ qua bước ký khi chưa cấu hình, nên
+bản phát hành hiện tại vẫn chưa ký và cần xác minh bằng `SHA256SUMS.txt`.
 
 Gói macOS arm64 được CI dựng thành bundle `obs-beauty-filter.plugin` và ký
 ad-hoc, **không notarize** vì cần Apple Developer Program trả phí. Khi công bố,

@@ -107,6 +107,11 @@ jobs:
     name: Windows x64 (OBS 33.0.3)
     runs-on: windows-2022
     timeout-minutes: 120
+    env:
+      # Signing is opt-in.  All four values are repository *variables* rather
+      # than secrets, so forks see an empty value and skip every signing step.
+      # Tags only: SignPath Foundation quota is donated, not unlimited.
+      SIGNPATH_READY: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' && vars.SIGNPATH_PROJECT_SLUG != '' && vars.SIGNPATH_SIGNING_POLICY_SLUG != '' && vars.SIGNPATH_ARTIFACT_CONFIGURATION_SLUG != '' && startsWith(github.ref, 'refs/tags/v') }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -116,6 +121,78 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: pwsh -NoProfile -ExecutionPolicy Bypass -File .github/scripts/build-windows-ci.ps1
+
+      # The unsigned packages are handed to SignPath, which returns signed
+      # copies.  Until the free OSS application is approved these three steps
+      # are skipped and the release stays unsigned; see docs/SIGNING.md.
+      - name: Upload unsigned packages for signing
+        id: upload-unsigned
+        if: env.SIGNPATH_READY == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-unsigned
+          path: |
+            obs-beauty-filter-*-windows-x64.zip
+            obs-beauty-filter-*-windows-x64-setup.exe
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Sign Windows packages
+        id: sign
+        if: env.SIGNPATH_READY == 'true'
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          artifact-configuration-slug: ${{ vars.SIGNPATH_ARTIFACT_CONFIGURATION_SLUG }}
+          github-artifact-id: ${{ steps.upload-unsigned.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: signed
+
+      - name: Replace packages with signed copies
+        if: env.SIGNPATH_READY == 'true'
+        shell: pwsh
+        run: |
+          $signed = Get-ChildItem -Path signed -Recurse -File
+          $setup = $signed | Where-Object { $_.Extension -eq ".exe" } | Select-Object -First 1
+          if (-not $setup) { throw "SignPath returned no signed installer" }
+          Copy-Item -Path $setup.FullName -Destination (Join-Path $PWD $setup.Name) -Force
+
+          # SignPath repackages the ZIP when the artifact configuration covers
+          # the DLL inside it.  If it only returns the extracted DLL, rebuild
+          # the ZIP around the signed binary so the release never mixes a
+          # signed installer with an unsigned plugin.
+          $zip = Get-ChildItem -Filter "obs-beauty-filter-*-windows-x64.zip" | Select-Object -First 1
+          if (-not $zip) { throw "Windows ZIP not found" }
+          $signedZip = $signed | Where-Object { $_.Extension -eq ".zip" } | Select-Object -First 1
+          if ($signedZip) {
+            Copy-Item -Path $signedZip.FullName -Destination $zip.FullName -Force
+          } else {
+            $signedDll = $signed | Where-Object { $_.Name -eq "obs-beauty-filter.dll" } | Select-Object -First 1
+            if (-not $signedDll) { throw "SignPath returned neither a signed ZIP nor a signed DLL" }
+            $tmp = Join-Path $env:RUNNER_TEMP "signed-zip"
+            Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
+            Expand-Archive -Path $zip.FullName -DestinationPath $tmp
+            $dll = Get-ChildItem -Path $tmp -Recurse -Filter "obs-beauty-filter.dll" | Select-Object -First 1
+            if (-not $dll) { throw "obs-beauty-filter.dll missing from the Windows ZIP" }
+            Copy-Item -Path $signedDll.FullName -Destination $dll.FullName -Force
+            Remove-Item -Force $zip.FullName
+            Compress-Archive -Path (Join-Path $tmp "obs-beauty-filter") -DestinationPath $zip.FullName
+          }
+
+          # The installer is the file SmartScreen inspects, so fail the release
+          # rather than publish a package that is not actually signed.
+          $check = @($setup)
+          if ($signedDll) { $check += $signedDll }
+          foreach ($file in $check) {
+            $sig = Get-AuthenticodeSignature $file.FullName
+            if ($sig.Status -ne "Valid") {
+              throw "Signature for $($file.Name) is $($sig.Status)"
+            }
+            Write-Host "Signed: $($file.Name) by $($sig.SignerCertificate.Subject)"
+          }
 
       - name: Show package checksums
         shell: pwsh

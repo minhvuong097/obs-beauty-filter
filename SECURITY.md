@@ -4,10 +4,10 @@
 
 | Version | Supported |
 |---|---|
-| 1.10.x | ✅ |
+| 1.11.x | ✅ |
+| 1.10.x | ✅ (fixes are backported only for security issues) |
 | 1.9.x | ✅ (fixes are backported only for security issues) |
-| 1.8.x | ✅ (fixes are backported only for security issues) |
-| ≤ 1.7.x | ❌ |
+| ≤ 1.8.x | ❌ |
 
 Only builds published from this repository's GitHub Actions runs are supported.
 If you rebuild from source, you are responsible for the toolchain and the OBS
@@ -68,11 +68,13 @@ Get-FileHash -Algorithm SHA256 .\obs-beauty-filter-1.11.0-windows-x64-setup.exe
 ```
 
 Compare the value with `SHA256SUMS.txt` and with the checksum printed in the
-GitHub Actions log for that tag. The Windows installer is **not** Authenticode
-signed — a code-signing certificate is a paid subscription and this project has
-no funding. Verify the checksum before choosing **More info → Run anyway** in
-SmartScreen. The same applies to macOS: builds are not notarized (that requires
-a paid Apple Developer account); Gatekeeper will warn on first launch.
+GitHub Actions log for that tag. Until the free
+[SignPath Foundation](https://signpath.org/) application is approved, the
+Windows installer is **not** Authenticode signed, so SmartScreen may warn;
+verify the checksum before choosing **More info → Run anyway**. See
+[docs/SIGNING.en.md](docs/SIGNING.en.md) for the current signing status. The same
+applies to macOS: builds are not notarized (that requires a paid Apple
+Developer account); Gatekeeper will warn on first launch.
 
 ### Build provenance
 

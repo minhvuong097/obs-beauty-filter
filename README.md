@@ -48,6 +48,7 @@ Mục tiêu: làn da mịn tự nhiên cho livestream/webcam **và camera độ 
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Luồng multi-pass, công thức shader và các quyết định thiết kế |
 | [docs/TESTING.md](docs/TESTING.md) | Test matrix, cách đọc output, benchmark và chẩn đoán |
 | [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) | Ma trận OBS, nền tảng và không gian màu đã kiểm thử |
+| [docs/SIGNING.md](docs/SIGNING.md) | Trạng thái ký số Windows/macOS và cách bật SignPath miễn phí |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Build, test, style và quy trình phát hành |
 | [SECURITY.md](SECURITY.md) | Báo lỗi bảo mật, xác minh SHA-256 và build provenance |
 | [CHANGELOG.md](CHANGELOG.md) | Ghi chú phát hành theo từng phiên bản |
@@ -542,11 +543,18 @@ Chi phí chính là fragment shader full-resolution, cộng thêm mask pass nử
 3. Tự động chọn face box bằng landmark thay vì upper-band heuristic.
 4. Chẩn đoán thời gian GPU tuỳ chọn, tránh kiểu đọc timer đồng bộ của `gs_timer`.
 
+### Đang chờ dịch vụ miễn phí
+
+- **Ký số Authenticode cho bộ cài Windows** — dự án đang chuẩn bị hồ sơ
+  [SignPath Foundation](https://signpath.org/), nơi cấp chứng chỉ miễn phí cho
+  dự án mã nguồn mở đủ điều kiện. Workflow đã nối sẵn và chỉ bật khi được
+  duyệt; xem [docs/SIGNING.md](docs/SIGNING.md). Trong lúc chờ, mỗi bản phát
+  hành vẫn có `SHA256SUMS.txt` và attestation.
+
 ### Không nằm trong kế hoạch (cần trả phí)
 
 Dự án chỉ dùng dịch vụ miễn phí: GitHub Actions, runner Alpine/Windows/macOS và phát hành qua GitHub Releases. Các hạng mục sau cần trả phí nên **không** thực hiện:
 
-- **Ký số Authenticode cho bộ cài Windows** — cần chứng chỉ code-signing trả phí hằng năm. Thay vào đó mỗi bản phát hành có `SHA256SUMS.txt`, artifact do CI công khai tạo, và hướng dẫn kiểm tra trước khi chạy (xem [SECURITY.md](SECURITY.md)).
 - **Notarize cho macOS** — cần Apple Developer Program trả phí. Gói macOS arm64 vẫn được phát hành với chữ ký ad-hoc; Gatekeeper sẽ cảnh báo lần đầu và cần làm theo hướng dẫn cài đặt ở trên.
 - **Suy luận ML trên cloud** — model ONNX/MediaPipe chạy cục bộ vẫn miễn phí và vẫn ở roadmap; dịch vụ trả tiền theo request thì không.
 

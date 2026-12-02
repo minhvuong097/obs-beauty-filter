@@ -11,7 +11,8 @@ bug reports.
 GitHub Releases is the only source. Every `v*` tag runs the full CI matrix and
 publishes:
 
-- `obs-beauty-filter-<version>-windows-x64-setup.exe`
+- `obs-beauty-filter-<version>-windows-x64-setup.exe` (not Authenticode signed
+  until the SignPath Foundation application is approved)
 - `obs-beauty-filter-<version>-windows-x64.zip`
 - `obs-beauty-filter-linux-x86_64.tar.gz`
 - `obs-beauty-filter-<version>-macos-arm64.zip` (ad-hoc signed, not notarized)
@@ -19,6 +20,11 @@ publishes:
 
 Never upload binaries by hand. The tagging procedure lives in
 [CONTRIBUTING.md](../CONTRIBUTING.md#versioning-and-releases).
+
+Windows signing status and the switch-on procedure are in
+[SIGNING.md](SIGNING.en.md). The workflow skips signing when it is not
+configured, so current releases remain unsigned and must be verified with
+`SHA256SUMS.txt`.
 
 The macOS arm64 package is built as an `obs-beauty-filter.plugin` bundle and
 ad-hoc signed, **not notarized**, because that needs a paid Apple Developer

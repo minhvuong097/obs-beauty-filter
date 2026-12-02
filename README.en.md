@@ -48,6 +48,7 @@ Goal: natural-looking skin for livestreams/webcams **and high-resolution cameras
 | [docs/ARCHITECTURE.en.md](docs/ARCHITECTURE.en.md) | Multi-pass flow, shader math and design decisions |
 | [docs/TESTING.en.md](docs/TESTING.en.md) | Test matrix, how to read the output, benchmark and diagnostics |
 | [docs/COMPATIBILITY.en.md](docs/COMPATIBILITY.en.md) | Tested OBS, platform and colour-space matrix |
+| [docs/SIGNING.en.md](docs/SIGNING.en.md) | Windows/macOS signing status and how to enable free SignPath signing |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Build, test, style and release process |
 | [SECURITY.md](SECURITY.md) | Reporting vulnerabilities, SHA-256 and build provenance |
 | [CHANGELOG.md](CHANGELOG.md) | Release notes per version |
@@ -546,15 +547,20 @@ The dominant cost is the full-resolution fragment shader, plus a half-resolution
 3. Landmark-driven automatic face boxes instead of the upper-band heuristic.
 4. Optional GPU timing diagnostics that avoid the synchronous timer reads used by `gs_timer`.
 
+### Pending a free service
+
+- **Authenticode signing for the Windows installer** — the project is preparing
+  an application to [SignPath Foundation](https://signpath.org/), which issues
+  free certificates to eligible open-source projects. The workflow is already
+  wired and switches on after approval; see [docs/SIGNING.en.md](docs/SIGNING.en.md).
+  Until then every release ships `SHA256SUMS.txt` and a build attestation.
+
 ### Not planned (requires a paid service)
 
 The project uses free services only: GitHub Actions,
 Alpine/Windows/macOS runners and GitHub Releases. These items are **not**
 planned because they need a paid subscription:
 
-- **Authenticode signing for the Windows installer** — needs a yearly
-  code-signing certificate. Releases ship `SHA256SUMS.txt` instead, built by
-  public CI, with verification steps in [SECURITY.md](SECURITY.md).
 - **macOS notarization** — needs a paid Apple Developer Program membership.
   The arm64 package still ships with an ad-hoc signature; Gatekeeper warns on
   first launch, and the install section above explains the bypass.
