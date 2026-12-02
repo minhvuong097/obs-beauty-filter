@@ -124,7 +124,7 @@ invariants hold.
   the README download names and `CHANGELOG.md` in the same commit.
   `.github/scripts/check-version.sh` enforces this in the `meta` CI job and
   compares a `v*` tag against the same value; run it locally before tagging
-  with `sh .github/scripts/check-version.sh v1.10.0`.
+  with `sh .github/scripts/check-version.sh v1.11.0`.
 - Pushing a `v*` tag runs the full build and test matrix; the `release` job
   then publishes every artifact plus `SHA256SUMS.txt` through `gh release
   create`. Do not upload binaries by hand. The release body is taken from

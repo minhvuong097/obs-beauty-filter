@@ -54,6 +54,14 @@ if ! grep -Fq "## [$version]" CHANGELOG.md; then
 	fail=1
 fi
 
+# The security policy names the supported minor line, and its example log line
+# carries the full version.  Both drifted once after a release, so check them
+# here instead of relying on a reviewer to notice.
+major_minor=$(printf '%s\n' "$version" | cut -d. -f1,2)
+check SECURITY.md "| $major_minor.x |" "SECURITY.md supported version $major_minor.x"
+check SECURITY.md "[obs-beauty-filter] version $version loaded" \
+	"SECURITY.md example log version $version"
+
 if [ "$fail" -ne 0 ]; then
 	exit 1
 fi
