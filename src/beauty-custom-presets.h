@@ -42,6 +42,10 @@ bool beauty_custom_preset_apply(obs_data_t *settings, const char *name);
 
 bool beauty_custom_preset_delete(const char *name);
 
+/* Returns the index of name in the custom preset list.  The comparison is
+ * case-insensitive and trims surrounding whitespace, matching save/delete. */
+bool beauty_custom_preset_index_of(const char *name, size_t *index);
+
 /* Writes every custom preset to path as a standalone JSON document that can be
  * copied to another machine.  Returns false if the file cannot be written. */
 bool beauty_custom_presets_export(const char *path);

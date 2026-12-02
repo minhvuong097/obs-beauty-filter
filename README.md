@@ -101,7 +101,7 @@ của jonas.svidras; ghi công, miễn trừ và cách tạo lại nằm trong
 - **Preset khởi đầu**: Natural, Cinema, Studio, Soft, Beard, Dark skin, HDR và Default. Chọn preset rồi tinh chỉnh; mọi thay đổi tay sẽ được đánh dấu là **Tùy chỉnh**.
 - **Preset tùy chỉnh**: lưu, ghi đè, tải lại và xóa phong cách của bạn. Dữ liệu nằm trong `custom-presets.json` ở thư mục cấu hình module OBS, tồn tại qua thay đổi scene collection và khởi động lại.
 - **Xuất/nhập preset**: ghi toàn bộ preset tùy chỉnh ra tệp JSON để backup hoặc chuyển máy, rồi nhập lại; preset trùng tên được thay thế, mục không hợp lệ bị bỏ qua.
-- **Hotkey bật/tắt**: gán phím trong **Cài đặt → Phím tắt** để bật/tắt filter mà không cần mở bảng thuộc tính.
+- **Hotkey**: gán phím trong **Cài đặt → Phím tắt** để bật/tắt filter, hoặc chuyển **preset kế tiếp/trước** trong menu mà không cần mở bảng thuộc tính.
 - **Đặt lại mặc định**: đưa toàn bộ thông số về preset Default mà không cần xóa và thêm lại filter.
 - **Lỗi an toàn**: nếu effect hoặc texture GPU không tạo được, trang thuộc tính hiện thông báo lỗi và nguồn đi qua nguyên vẹn thay vì ra frame đen.
 - **3 mức hiệu năng**: Fast / Balanced / High.
@@ -408,7 +408,7 @@ ZIP (script tự tải OBS 33.0.3 + `obs-deps`), hoặc tự đóng gói theo la
 7. Bật **Split preview** để so sánh nửa trái (gốc) và nửa phải (đã xử lý), rồi kéo **Split position** để đặt vạch chia đúng chỗ cần xem; sau đó tắt.
 8. Nếu da bị bệt: tăng **Detail preservation**, giảm **Amount** hoặc **Radius**.
 9. Nếu mask nhấp nháy khi đầu chuyển động: tăng **Temporal mask stability** (`0.6–0.75`). Nếu bị bóng mờ (ghosting), giảm xuống `0.3–0.5`.
-10. Để mang look sang máy khác, dùng **Xuất preset** / **Nhập preset** trong nhóm **Tệp preset**. Để bật/tắt nhanh khi đang phát, gán phím cho **Bật/tắt Beauty Filter** trong **Cài đặt → Phím tắt**.
+10. Để mang look sang máy khác, dùng **Xuất preset** / **Nhập preset** trong nhóm **Tệp preset**. Để bật/tắt hoặc chuyển preset nhanh khi đang phát, gán phím cho **Bật/tắt Beauty Filter**, **Preset kế tiếp** và **Preset trước** trong **Cài đặt → Phím tắt**.
 
 ## Thông số
 

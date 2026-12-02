@@ -366,6 +366,7 @@ Khi thêm filter lần đầu, OBS sẽ compile cả 6 technique (`MaskPass`, `M
 | 45 | Cài gói macOS arm64, bỏ quarantine rồi mở OBS 33 | Plugin nạp từ `~/Library/Application Support/obs-studio/plugins/obs-beauty-filter.plugin`, filter chạy và nút chẩn đoán ghi file trong `~/Library/Application Support/obs-studio/` |
 | 46 | Lưu hai preset, **Xuất preset** ra file, xóa preset rồi **Nhập preset** | Cả hai preset quay lại menu; nhập lại lần nữa không tạo mục trùng; dòng trạng thái báo đúng số lượng |
 | 47 | Gán phím cho **Bật/tắt Beauty Filter** trong **Cài đặt → Phím tắt**, bấm phím | Filter bật/tắt như biểu tượng con mắt; trạng thái trong danh sách filter đổi theo |
+| 48 | Gán phím **Preset kế tiếp** / **Preset trước**, bấm vài lần | Preset đổi theo thứ tự menu và quay vòng qua preset tùy chỉnh; mở lại bảng thuộc tính thấy đúng preset đang chọn |
 
 ## 9. Hướng dẫn benchmark — Intel i5-1235U
 

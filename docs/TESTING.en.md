@@ -377,6 +377,7 @@ On first use, OBS compiles all six techniques (`MaskPass`, `MaskAnalysis`, `Blur
 | 45 | Install the macOS arm64 package, clear quarantine, open OBS 33 | The plugin loads from `~/Library/Application Support/obs-studio/plugins/obs-beauty-filter.plugin`, the filter runs, and diagnostics write under `~/Library/Application Support/obs-studio/` |
 | 46 | Save two presets, **Export presets**, delete them, then **Import presets** | Both presets return to the menu; importing again creates no duplicates; the status line reports the counts |
 | 47 | Assign a key to **Toggle Beauty Filter** in **Settings → Hotkeys**, press it | The filter toggles like the eye icon and the state in the filter list follows |
+| 48 | Assign **Next preset** / **Previous preset**, press them a few times | Presets move in menu order and wrap through custom presets; reopening the properties page shows the active preset |
 
 ## 9. Benchmark guide — Intel i5-1235U
 

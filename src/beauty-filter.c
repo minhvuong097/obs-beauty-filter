@@ -59,7 +59,10 @@
 #define T_PRESET_STATUS_IMPORT_SKIPPED obs_module_text("Preset.StatusImportSkipped")
 #define T_PRESET_STATUS_IMPORT_EMPTY   obs_module_text("Preset.StatusImportEmpty")
 #define T_PRESET_STATUS_PATH_MISSING   obs_module_text("Preset.StatusPathMissing")
+#define T_PRESET_STATUS_CYCLED         obs_module_text("Preset.StatusCycled")
 #define T_HOTKEY_TOGGLE                obs_module_text("Hotkey.Toggle")
+#define T_HOTKEY_NEXT_PRESET           obs_module_text("Hotkey.NextPreset")
+#define T_HOTKEY_PREVIOUS_PRESET       obs_module_text("Hotkey.PreviousPreset")
 #define T_ERROR_INFO            obs_module_text("ErrorInfo")
 
 #define T_GROUP_DIAGNOSTICS     obs_module_text("Group.Diagnostics")
@@ -138,6 +141,8 @@ static const char *beauty_technique(enum beauty_quality quality);
 struct beauty_filter {
 	obs_source_t *context;
 	obs_hotkey_id toggle_hotkey;
+	obs_hotkey_id next_preset_hotkey;
+	obs_hotkey_id previous_preset_hotkey;
 	gs_effect_t *effect;
 
 	gs_eparam_t *p_image;
@@ -1170,6 +1175,125 @@ static void beauty_set_status(struct beauty_filter *filter, const char *text)
 	(void)snprintf(filter->preset_status, sizeof(filter->preset_status), "%s", text);
 }
 
+/* Returns the position of the active preset in the built-in list followed by
+ * the custom list.  A manually tuned "custom" selection has no position. */
+static bool beauty_current_preset_index(obs_data_t *settings, size_t *index)
+{
+	const char *id = obs_data_get_string(settings, S_PRESET);
+	size_t i;
+
+	if (!id)
+		return false;
+
+	if (beauty_preset_is_custom_id(id)) {
+		size_t custom_index;
+
+		if (!beauty_custom_preset_index_of(beauty_preset_custom_name(id), &custom_index))
+			return false;
+
+		*index = beauty_preset_count() + custom_index;
+		return true;
+	}
+
+	for (i = 0; i < beauty_preset_count(); i++) {
+		const struct beauty_preset *preset = beauty_preset_at(i);
+
+		if (preset && preset->id && strcmp(preset->id, id) == 0) {
+			*index = i;
+			return true;
+		}
+	}
+
+	return false;
+}
+
+/* Applies the next or previous entry in the same order as the preset menu.
+ * From a manually tuned "custom" selection, Next starts at the first preset
+ * and Previous starts at the last one. */
+static bool beauty_cycle_preset(struct beauty_filter *filter, bool forward)
+{
+	obs_data_t *settings;
+	size_t builtin;
+	size_t total;
+	size_t index;
+	char label[160];
+
+	if (!filter || !filter->context)
+		return false;
+
+	settings = obs_source_get_settings(filter->context);
+	if (!settings)
+		return false;
+
+	builtin = beauty_preset_count();
+	total = builtin + beauty_custom_preset_count();
+	if (total == 0) {
+		obs_data_release(settings);
+		return false;
+	}
+
+	if (!beauty_current_preset_index(settings, &index))
+		index = forward ? total - 1 : 0;
+
+	index = forward ? (index + 1) % total : (index + total - 1) % total;
+
+	if (index < builtin) {
+		const struct beauty_preset *preset = beauty_preset_at(index);
+		char key[64];
+
+		if (!preset) {
+			obs_data_release(settings);
+			return false;
+		}
+
+		beauty_preset_apply(settings, preset);
+		obs_data_set_string(settings, S_PRESET, preset->id);
+		obs_data_set_string(settings, S_PRESET_NAME, "");
+		(void)snprintf(key, sizeof(key), "Preset.%s", preset->id);
+		(void)snprintf(label, sizeof(label), "%s", obs_module_text(key));
+	} else {
+		char name[BEAUTY_CUSTOM_PRESET_MAX_NAME + 1];
+		char id[sizeof(BEAUTY_CUSTOM_PREFIX) + BEAUTY_CUSTOM_PRESET_MAX_NAME];
+
+		if (!beauty_custom_preset_name_at(index - builtin, name, sizeof(name)) ||
+		    !beauty_custom_preset_apply(settings, name)) {
+			obs_data_release(settings);
+			return false;
+		}
+
+		(void)snprintf(id, sizeof(id), "%s%s", BEAUTY_CUSTOM_PREFIX, name);
+		obs_data_set_string(settings, S_PRESET, id);
+		obs_data_set_string(settings, S_PRESET_NAME, name);
+		(void)snprintf(label, sizeof(label), T_PRESET_CUSTOM_ENTRY, name);
+	}
+
+	(void)snprintf(filter->preset_status, sizeof(filter->preset_status), T_PRESET_STATUS_CYCLED,
+		       label);
+	obs_source_update(filter->context, settings);
+	obs_data_release(settings);
+	return true;
+}
+
+static void beauty_next_preset_hotkey(void *data, obs_hotkey_id id, obs_hotkey_t *hotkey,
+				      bool pressed)
+{
+	UNUSED_PARAMETER(id);
+	UNUSED_PARAMETER(hotkey);
+
+	if (pressed)
+		beauty_cycle_preset(data, true);
+}
+
+static void beauty_previous_preset_hotkey(void *data, obs_hotkey_id id, obs_hotkey_t *hotkey,
+					  bool pressed)
+{
+	UNUSED_PARAMETER(id);
+	UNUSED_PARAMETER(hotkey);
+
+	if (pressed)
+		beauty_cycle_preset(data, false);
+}
+
 static void beauty_set_defaults_as_values(obs_data_t *settings)
 {
 	const struct beauty_preset *preset = beauty_preset_find("default");
@@ -1985,6 +2109,20 @@ static void beauty_defaults(obs_data_t *settings)
 	obs_data_set_default_bool(settings, S_ANTI_BANDING, true);
 }
 
+static void beauty_register_hotkeys(struct beauty_filter *filter)
+{
+	obs_source_t *context = filter->context;
+
+	filter->toggle_hotkey = obs_hotkey_register_source(
+		context, "obs-beauty-filter.toggle", T_HOTKEY_TOGGLE, beauty_toggle_hotkey, filter);
+	filter->next_preset_hotkey =
+		obs_hotkey_register_source(context, "obs-beauty-filter.next-preset",
+					   T_HOTKEY_NEXT_PRESET, beauty_next_preset_hotkey, filter);
+	filter->previous_preset_hotkey = obs_hotkey_register_source(
+		context, "obs-beauty-filter.previous-preset", T_HOTKEY_PREVIOUS_PRESET,
+		beauty_previous_preset_hotkey, filter);
+}
+
 static void *beauty_create(obs_data_t *settings, obs_source_t *context)
 {
 	struct beauty_filter *filter = bzalloc(sizeof(*filter));
@@ -1992,6 +2130,8 @@ static void *beauty_create(obs_data_t *settings, obs_source_t *context)
 
 	filter->context = context;
 	filter->toggle_hotkey = OBS_INVALID_HOTKEY_ID;
+	filter->next_preset_hotkey = OBS_INVALID_HOTKEY_ID;
+	filter->previous_preset_hotkey = OBS_INVALID_HOTKEY_ID;
 
 	if (!effect_path) {
 		blog(LOG_ERROR, "[obs-beauty-filter] Could not find 'beauty_filter.effect'. "
@@ -2067,8 +2207,7 @@ static void *beauty_create(obs_data_t *settings, obs_source_t *context)
 	}
 
 	bfree(effect_path);
-	filter->toggle_hotkey = obs_hotkey_register_source(
-		context, "obs-beauty-filter.toggle", T_HOTKEY_TOGGLE, beauty_toggle_hotkey, filter);
+	beauty_register_hotkeys(filter);
 	beauty_update(filter, settings);
 	return filter;
 }
@@ -2079,6 +2218,10 @@ static void beauty_destroy(void *data)
 
 	if (filter->toggle_hotkey != OBS_INVALID_HOTKEY_ID)
 		obs_hotkey_unregister(filter->toggle_hotkey);
+	if (filter->next_preset_hotkey != OBS_INVALID_HOTKEY_ID)
+		obs_hotkey_unregister(filter->next_preset_hotkey);
+	if (filter->previous_preset_hotkey != OBS_INVALID_HOTKEY_ID)
+		obs_hotkey_unregister(filter->previous_preset_hotkey);
 
 	obs_enter_graphics();
 	beauty_release_resources(filter);

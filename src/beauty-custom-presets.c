@@ -446,6 +446,16 @@ bool beauty_custom_preset_delete(const char *name)
 	return true;
 }
 
+bool beauty_custom_preset_index_of(const char *name, size_t *index)
+{
+	char clean[BEAUTY_CUSTOM_PRESET_MAX_NAME + 1];
+
+	if (!index || !beauty_custom_preset_name_normalise(name, clean, sizeof(clean)))
+		return false;
+
+	return custom_find_index(clean, index);
+}
+
 bool beauty_custom_presets_export(const char *path)
 {
 	obs_data_t *root;

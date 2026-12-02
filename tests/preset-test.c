@@ -243,6 +243,7 @@ static void check_custom_presets(void)
 	const struct beauty_preset *cinema = beauty_preset_find("cinema");
 	char name[BEAUTY_CUSTOM_PRESET_MAX_NAME + 1];
 	char long_name[BEAUTY_CUSTOM_PRESET_MAX_NAME + 2];
+	size_t index = 99;
 	obs_data_t *settings;
 	obs_data_t *applied;
 
@@ -302,6 +303,12 @@ static void check_custom_presets(void)
 	       "custom preset name must round-trip");
 	expect(beauty_custom_preset_exists("my look"),
 	       "custom preset lookup must be case-insensitive");
+	expect(beauty_custom_preset_index_of("my look", &index) && index == 0,
+	       "custom preset index must match case-insensitively");
+	expect(!beauty_custom_preset_index_of("missing", &index),
+	       "missing custom preset must have no index");
+	expect(!beauty_custom_preset_index_of("My Look", NULL),
+	       "NULL index output must be rejected");
 	expect(!beauty_custom_preset_apply(NULL, "My Look"),
 	       "custom apply must reject NULL settings");
 	expect(!beauty_custom_preset_apply(settings, "missing"),

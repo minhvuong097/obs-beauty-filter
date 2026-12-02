@@ -219,6 +219,12 @@ mục **Beauty Filter** và gán phím cho **Bật/tắt Beauty Filter**. Phím 
 trạng thái hiển thị của filter giống biểu tượng con mắt trong danh sách filter,
 nên trạng thái luôn đồng bộ với giao diện.
 
+Cùng chỗ đó có **Preset kế tiếp** và **Preset trước**. Hai phím này đi theo
+đúng thứ tự menu: 8 preset có sẵn trước, rồi preset tùy chỉnh, và quay vòng ở
+hai đầu. Nếu đang ở trạng thái **Tùy chỉnh** (thông số sửa tay), **Preset kế
+tiếp** bắt đầu từ preset đầu tiên còn **Preset trước** bắt đầu từ preset cuối
+cùng.
+
 Nếu effect hoặc texture GPU không tạo được, trang thuộc tính hiện thông báo lỗi
 màu đỏ và nguồn đi qua nguyên vẹn (không ra frame đen). Xem log OBS để biết lỗi
 cấp phát hoặc shader cụ thể, rồi mở lại filter hoặc khởi động lại OBS.

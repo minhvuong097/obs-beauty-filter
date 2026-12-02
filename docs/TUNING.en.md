@@ -219,6 +219,11 @@ To toggle the filter during a stream, open **Settings → Hotkeys** in OBS, find
 the filter's enabled state exactly like the eye icon in the filter list, so the
 UI and the hotkey never disagree.
 
+The same page has **Next preset** and **Previous preset**. They follow the menu
+order: the 8 built-in presets first, then custom presets, wrapping at both ends.
+From a manually tuned **Custom** state, **Next preset** starts at the first
+preset and **Previous preset** starts at the last one.
+
 If the effect or a GPU texture cannot be created, the property page shows a red
 error message and the source passes through unchanged (no black frame). Check
 the OBS log for the exact allocation or shader error, then reopen the filter or
