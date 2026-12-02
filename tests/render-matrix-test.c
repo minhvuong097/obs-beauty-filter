@@ -626,7 +626,8 @@ static obs_source_t *make_pattern(uint32_t width, uint32_t height, enum gs_color
 	return source_valid(source) ? source : NULL;
 }
 
-static obs_source_t *make_filter(const char *name, const struct beauty_preset *preset)
+static obs_source_t *make_filter_mask(const char *name, const struct beauty_preset *preset,
+				      double feather, double contrast)
 {
 	obs_data_t *settings = obs_data_create();
 	obs_source_t *filter;
@@ -641,10 +642,17 @@ static obs_source_t *make_filter(const char *name, const struct beauty_preset *p
 	 * disabled for the deterministic golden comparison. */
 	obs_data_set_double(settings, S_LIGHT_BALANCE, 0.0);
 	obs_data_set_bool(settings, S_FACE_MANUAL, false);
+	obs_data_set_double(settings, S_MASK_FEATHER, feather);
+	obs_data_set_double(settings, S_MASK_CONTRAST, contrast);
 
 	filter = obs_source_create("beauty_filter", name, settings, NULL);
 	obs_data_release(settings);
 	return source_valid(filter) ? filter : NULL;
+}
+
+static obs_source_t *make_filter(const char *name, const struct beauty_preset *preset)
+{
+	return make_filter_mask(name, preset, 0.0, 0.0);
 }
 
 static int run_matrix(const struct resolution *res, const char *golden_path, const char *dump_dir,
@@ -770,6 +778,82 @@ static void run_hdr_matrix(void)
 	obs_source_release(pattern);
 }
 
+/* The golden matrix renders every preset with both mask refinements at 0, so
+ * this check proves the two new controls actually reach the shader and change
+ * the output without breaking alpha or value range. */
+static void run_mask_control_check(void)
+{
+	const struct beauty_preset *preset = beauty_preset_find("studio");
+	obs_source_t *pattern;
+	struct frame base;
+	struct frame feather;
+	struct frame contrast;
+	obs_source_t *filter;
+	bool rendered;
+
+	if (!preset) {
+		expect(false, "studio preset must exist for mask control check");
+		return;
+	}
+
+	pattern = make_pattern(1280, 720, GS_CS_SRGB);
+	if (!pattern) {
+		expect(false, "mask control pattern creation");
+		return;
+	}
+
+	filter = make_filter_mask("mask-control-base", preset, 0.0, 0.0);
+	if (!filter) {
+		expect(false, "mask control base filter creation");
+		obs_source_release(pattern);
+		return;
+	}
+	obs_source_filter_add(pattern, filter);
+	rendered = render_rgba(pattern, 1280, 720, &base);
+	obs_source_filter_remove(pattern, filter);
+	obs_source_release(filter);
+	if (!rendered) {
+		expect(false, "mask control base render");
+		obs_source_release(pattern);
+		return;
+	}
+
+	filter = make_filter_mask("mask-control-feather", preset, 1.0, 0.0);
+	if (filter) {
+		obs_source_filter_add(pattern, filter);
+		rendered = render_rgba(pattern, 1280, 720, &feather);
+		obs_source_filter_remove(pattern, filter);
+		obs_source_release(filter);
+		expect(rendered, "mask feather render");
+		if (rendered) {
+			const double difference = frame_difference(&base, &feather);
+			expect(frame_is_opaque(&feather), "mask feather alpha must stay opaque");
+			expect(difference > 0.00005, "mask feather must change the frame");
+			printf("mask feather  diff %.5f\n", difference);
+			frame_free(&feather);
+		}
+	}
+
+	filter = make_filter_mask("mask-control-contrast", preset, 0.0, 1.0);
+	if (filter) {
+		obs_source_filter_add(pattern, filter);
+		rendered = render_rgba(pattern, 1280, 720, &contrast);
+		obs_source_filter_remove(pattern, filter);
+		obs_source_release(filter);
+		expect(rendered, "mask contrast render");
+		if (rendered) {
+			const double difference = frame_difference(&base, &contrast);
+			expect(frame_is_opaque(&contrast), "mask contrast alpha must stay opaque");
+			expect(difference > 0.00005, "mask contrast must change the frame");
+			printf("mask contrast diff %.5f\n", difference);
+			frame_free(&contrast);
+		}
+	}
+
+	frame_free(&base);
+	obs_source_release(pattern);
+}
+
 int main(int argc, char **argv)
 {
 	struct resolution resolutions[5] = {
@@ -844,6 +928,7 @@ int main(int argc, char **argv)
 			   write_path && *write_path);
 
 	run_hdr_matrix();
+	run_mask_control_check();
 
 	obs_shutdown();
 

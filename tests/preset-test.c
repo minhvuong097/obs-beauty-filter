@@ -294,6 +294,8 @@ static void check_custom_presets(void)
 	obs_data_set_double(settings, S_LIGHT_BALANCE, 0.72);
 	obs_data_set_double(settings, S_EVEN_TONE, 0.31);
 	obs_data_set_double(settings, S_UNDER_EYE, 0.27);
+	obs_data_set_double(settings, S_MASK_FEATHER, 0.64);
+	obs_data_set_double(settings, S_MASK_CONTRAST, 0.28);
 
 	expect(!beauty_custom_preset_save("natural", settings),
 	       "saving with a built-in name must fail");
@@ -328,6 +330,8 @@ static void check_custom_presets(void)
 		expect_double(applied, S_LIGHT_BALANCE, 0.72, "custom apply light balance");
 		expect_double(applied, S_EVEN_TONE, 0.31, "custom apply even tone");
 		expect_double(applied, S_UNDER_EYE, 0.27, "custom apply under-eye");
+		expect_double(applied, S_MASK_FEATHER, 0.64, "custom apply mask feather");
+		expect_double(applied, S_MASK_CONTRAST, 0.28, "custom apply mask contrast");
 		expect(!obs_data_get_bool(applied, S_SKIN_DETECT),
 		       "custom preset must restore skin detection");
 		obs_data_release(applied);
@@ -468,7 +472,7 @@ static void check_preset_export_import(void)
 	set_custom_path(store2);
 	beauty_custom_presets_reload();
 	expect(beauty_custom_preset_count() == 0, "second store must start empty");
-	expect(beauty_custom_presets_import(exported, &skipped, NULL) == 2,
+	expect(beauty_custom_presets_import(exported, &skipped, NULL, false) == 2,
 	       "both exported presets must import");
 	expect(skipped == 0, "valid import must not skip entries");
 	expect(beauty_custom_preset_count() == 2, "imported presets must be listed");
@@ -480,7 +484,7 @@ static void check_preset_export_import(void)
 	expect_double(settings, S_AMOUNT, 0.21, "imported preset amount");
 
 	/* Importing the same file again replaces, never duplicates. */
-	expect(beauty_custom_presets_import(exported, &skipped, NULL) == 2,
+	expect(beauty_custom_presets_import(exported, &skipped, NULL, false) == 2,
 	       "second import must still report two entries");
 	expect(beauty_custom_preset_count() == 2, "second import must not duplicate presets");
 
@@ -492,13 +496,14 @@ static void check_preset_export_import(void)
 		      "{\"name\":\"Kept\",\"amount\":0.33}]}",
 		      file);
 		fclose(file);
-		expect(beauty_custom_presets_import(bad_file, &skipped, NULL) == 1,
+		expect(beauty_custom_presets_import(bad_file, &skipped, NULL, false) == 1,
 		       "only the valid entry must import");
 		expect(skipped == 1, "reserved name must be counted as skipped");
 		expect(beauty_custom_preset_exists("Kept"), "valid neighbour must import");
 	}
 
-	expect(beauty_custom_presets_import("beauty-preset-io-missing.json", &skipped, NULL) == 0,
+	expect(beauty_custom_presets_import("beauty-preset-io-missing.json", &skipped, NULL,
+					    false) == 0,
 	       "missing import file must return zero");
 
 	obs_data_release(settings);
@@ -514,6 +519,144 @@ static void check_preset_export_import(void)
 	beauty_custom_presets_reload();
 }
 
+static void check_preset_management(void)
+{
+	const char *store = "beauty-preset-manage-store.json";
+	const char *store_backup = "beauty-preset-manage-store.json.bak";
+	const char *store_temp = "beauty-preset-manage-store.json.tmp";
+	const char *replace_file = "beauty-preset-manage-replace.json";
+	const char *replace_backup = "beauty-preset-manage-replace.json.bak";
+	const char *invalid_file = "beauty-preset-manage-invalid.json";
+	const char *invalid_backup = "beauty-preset-manage-invalid.json.bak";
+	char name[BEAUTY_CUSTOM_PRESET_MAX_NAME + 1];
+	obs_data_t *settings;
+	obs_data_t *applied;
+	size_t skipped = 0;
+	size_t index = 99;
+	FILE *file;
+
+	remove(store);
+	remove(store_backup);
+	remove(store_temp);
+	remove(replace_file);
+	remove(replace_backup);
+	remove(invalid_file);
+	remove(invalid_backup);
+
+	set_custom_path(store);
+	beauty_custom_presets_reload();
+
+	settings = obs_data_create();
+	if (!settings)
+		return;
+
+	beauty_preset_apply(settings, beauty_preset_find("default"));
+	obs_data_set_double(settings, S_AMOUNT, 0.11);
+	expect(beauty_custom_preset_save("Beta", settings), "management Beta must save");
+	obs_data_set_double(settings, S_AMOUNT, 0.22);
+	expect(beauty_custom_preset_save("alpha", settings), "management alpha must save");
+	obs_data_set_double(settings, S_AMOUNT, 0.33);
+	expect(beauty_custom_preset_save("Zeta", settings), "management Zeta must save");
+	expect(beauty_custom_preset_count() == 3, "management store must hold three presets");
+
+	expect(beauty_custom_preset_rename("Beta", "Gamma") == BEAUTY_CUSTOM_PRESET_OK,
+	       "rename must succeed");
+	expect(beauty_custom_preset_exists("Gamma"), "renamed preset must exist");
+	expect(!beauty_custom_preset_exists("Beta"), "old name must be gone after rename");
+	expect(beauty_custom_preset_rename("Gamma", "ALPHA") == BEAUTY_CUSTOM_PRESET_NAME_EXISTS,
+	       "rename onto an existing name must be rejected");
+	expect(beauty_custom_preset_rename("missing", "Anything") == BEAUTY_CUSTOM_PRESET_NOT_FOUND,
+	       "renaming a missing preset must report not found");
+	expect(beauty_custom_preset_rename("Gamma", " ") == BEAUTY_CUSTOM_PRESET_INVALID_NAME,
+	       "renaming to an invalid name must be rejected");
+	expect(beauty_custom_preset_rename("Gamma", "gamma") == BEAUTY_CUSTOM_PRESET_OK,
+	       "case-only rename must be allowed");
+	expect(beauty_custom_preset_index_of("gamma", &index) && index < 3,
+	       "renamed preset must still have an index");
+
+	applied = obs_data_create();
+	if (applied) {
+		beauty_preset_apply(applied, beauty_preset_find("default"));
+		expect(beauty_custom_preset_apply(applied, "gamma"), "renamed preset must apply");
+		expect_double(applied, S_AMOUNT, 0.11, "rename must preserve values");
+		obs_data_release(applied);
+	}
+
+	expect(beauty_custom_preset_duplicate("alpha", "Alpha Copy") == BEAUTY_CUSTOM_PRESET_OK,
+	       "duplicate must succeed");
+	expect(beauty_custom_preset_count() == 4, "duplicate must add one preset");
+	expect(beauty_custom_preset_duplicate("alpha", "ALPHA COPY") ==
+		       BEAUTY_CUSTOM_PRESET_NAME_EXISTS,
+	       "duplicate onto an existing name must be rejected");
+	expect(beauty_custom_preset_duplicate("missing", "Copy") == BEAUTY_CUSTOM_PRESET_NOT_FOUND,
+	       "duplicating a missing preset must report not found");
+	expect(beauty_custom_preset_duplicate("alpha", "") == BEAUTY_CUSTOM_PRESET_INVALID_NAME,
+	       "duplicate to an invalid name must be rejected");
+
+	applied = obs_data_create();
+	if (applied) {
+		beauty_preset_apply(applied, beauty_preset_find("default"));
+		expect(beauty_custom_preset_apply(applied, "Alpha Copy"),
+		       "duplicated preset must apply");
+		expect_double(applied, S_AMOUNT, 0.22, "duplicate must copy values");
+		obs_data_release(applied);
+	}
+
+	expect(beauty_custom_presets_sort(), "sort must persist");
+	expect(beauty_custom_preset_name_at(0, name, sizeof(name)) && strcmp(name, "alpha") == 0,
+	       "sort must put alpha first");
+	expect(beauty_custom_preset_name_at(1, name, sizeof(name)) &&
+		       strcmp(name, "Alpha Copy") == 0,
+	       "sort must be case-insensitive");
+	expect(beauty_custom_preset_name_at(3, name, sizeof(name)) && strcmp(name, "Zeta") == 0,
+	       "sort must put Zeta last");
+
+	file = fopen(replace_file, "w");
+	if (file) {
+		fputs("{\"version\":2,\"presets\":["
+		      "{\"name\":\"Only One\",\"amount\":0.44},"
+		      "{\"name\":\"natural\",\"amount\":0.5}]}",
+		      file);
+		fclose(file);
+		expect(beauty_custom_presets_import(replace_file, &skipped, NULL, true) == 1,
+		       "replace import must keep only the valid entry");
+		expect(skipped == 1, "replace import must count the skipped entry");
+		expect(beauty_custom_preset_count() == 1,
+		       "replace import must drop the previous presets");
+		expect(beauty_custom_preset_exists("Only One"),
+		       "replace import must add the new preset");
+		expect(!beauty_custom_preset_exists("alpha"),
+		       "replace import must remove old presets");
+	}
+
+	file = fopen(invalid_file, "w");
+	if (file) {
+		fputs("{\"version\":2,\"presets\":[{\"name\":\"natural\",\"amount\":0.5}]}", file);
+		fclose(file);
+		expect(beauty_custom_presets_import(invalid_file, &skipped, NULL, true) == 0,
+		       "invalid-only replace import must import nothing");
+		expect(beauty_custom_preset_count() == 1,
+		       "invalid-only replace import must keep the store");
+		expect(beauty_custom_preset_exists("Only One"),
+		       "invalid-only replace import must keep existing presets");
+	}
+
+	expect(beauty_custom_presets_import("beauty-preset-manage-missing.json", &skipped, NULL,
+					    true) == 0,
+	       "missing replace import must return zero");
+	expect(beauty_custom_preset_count() == 1, "missing replace import must keep the store");
+
+	obs_data_release(settings);
+	remove(store);
+	remove(store_backup);
+	remove(store_temp);
+	remove(replace_file);
+	remove(replace_backup);
+	remove(invalid_file);
+	remove(invalid_backup);
+	beauty_custom_presets_reload();
+}
+
 int main(void)
 {
 	/* obs_data_* is self-contained; no graphics/display or obs_startup(). */
@@ -525,6 +668,7 @@ int main(void)
 	check_custom_presets();
 	check_legacy_custom_presets();
 	check_preset_export_import();
+	check_preset_management();
 
 	if (failures) {
 		fprintf(stderr, "%d preset test failure(s)\n", failures);

@@ -82,7 +82,7 @@ steps are in [`assets/demo/README.md`](assets/demo/README.md).
 
 - **Frequency separation for skin**: a low-resolution bilateral base (1/2–1/4 res, 25-tap Vogel disk) with full-resolution detail reconstruction — smooths broad skin blotches while keeping texture and reducing halos at 1440p/4K.
 - **Edge-preserving skin smoothing**: 9/13/25-tap bilateral filter that softens pores and minor blemishes without erasing edges.
-- **Layered skin mask**: YCbCr skin detection plus **neighbourhood coherence**, **gradient/texture rejection** (hair, wood grain) and **temporal stabilisation** to reduce flicker.
+- **Layered skin mask**: YCbCr skin detection plus **neighbourhood coherence**, **gradient/texture rejection** (hair, wood grain) and **temporal stabilisation** to reduce flicker. **Mask feather** and **mask contrast** refine the jaw/neck transition without changing the detection threshold.
 - **Heuristic face region**: estimates a face box from the largest connected skin component on a tiny 64×N grid, with temporal smoothing and a **manual face box** fallback. No ONNX/MediaPipe required.
 - **Face prior**: an ellipse over the face and neck rejects most skin-coloured walls, furniture and clothing.
 - **Teeth whitening**: brightens neutral, low-chroma, bright pixels inside the mouth ellipse.
@@ -99,8 +99,8 @@ steps are in [`assets/demo/README.md`](assets/demo/README.md).
 - **Master intensity**: one slider scales the whole effect without changing the stored controls; presets keep their look and the slider dials it per shot.
 - **Per-group reset**: each group has its own reset button that restores that group's defaults without losing the rest of the tuning.
 - **Built-in starting presets**: Natural, Cinema, Studio, Soft, Beard, Dark skin, HDR and Default. Pick one, then fine-tune; any manual change marks the selection as **Custom**.
-- **Custom presets**: save, overwrite, reload and delete your own looks. They are stored as `custom-presets.json` in the OBS module config directory and survive scene-collection changes and restarts.
-- **Preset export/import**: write every custom preset to a JSON file for backup or another machine, then import it back; same-name presets are replaced and invalid entries are skipped.
+- **Custom presets**: save, overwrite, **rename**, **duplicate**, **sort by name**, reload and delete your own looks. They are stored as `custom-presets.json` in the OBS module config directory and survive scene-collection changes and restarts.
+- **Preset export/import**: write every custom preset to a JSON file for backup or another machine, then import it back; same-name presets are replaced and invalid entries are skipped. **Replace all existing custom presets** restores an exact backup instead of merging, and is ignored when the file has no valid entry.
 - **Hotkeys**: assign keys in **Settings → Hotkeys** to switch the filter on or off, move to the **next/previous preset**, or **hold to compare** against the original without opening the properties page.
 - **Reset button**: return every control to the Default preset without removing the filter.
 - **Safe failure**: if the effect or a GPU texture cannot be created, the properties page shows an error and the source passes through unchanged instead of rendering black.
@@ -143,7 +143,7 @@ obs-beauty-filter/
 ├── tests/
 │   ├── load-test.c          # load + render + mask/face/light/HDR integration test
 │   ├── render-matrix-test.c # 8 presets x 4 resolutions + 16F golden test
-│   ├── preset-test.c        # built-in/custom preset + export/import unit test
+│   ├── preset-test.c        # built-in/custom preset, management and export/import unit test
 │   ├── face-region-test.c   # face-detector unit test
 │   └── golden/
 │       └── render-matrix.txt # sampled golden image used by Linux CI
@@ -406,7 +406,7 @@ same `.plugin` layout manually; see [docs/TESTING.en.md](docs/TESTING.en.md).
    - **Teeth whitening / Eye brightening** `0` (enable when needed)
    - **Master intensity** `1.0` (lower it to soften the whole effect for one shot without editing the preset)
 3. When the look is right, type a name under **Preset name** and press **Save preset**; it appears in the dropdown as `Custom: <name>`. **Reset to defaults** returns everything to Default, while **Reset group** restores only that group.
-4. Enable **Show skin mask** to inspect the skin mask. If skin-coloured walls/wood also turn white, keep **Face-aware zones** on and lower **Skin sensitivity**.
+4. Enable **Show skin mask** to inspect the skin mask. If skin-coloured walls/wood also turn white, keep **Face-aware zones** on and lower **Skin sensitivity**. If the edge looks like a hard cut-out, raise **Mask feather**; if the mask leaks onto hair or background, raise **Mask contrast**.
 5. Enable **Show face zones** to inspect the face box, eyes and mouth. If the box is wrong, enable **Manual face box** and adjust `Face center X/Y`, `Face width/height`.
 6. Raise **Teeth whitening** to `0.2–0.5` and **Eye brightening** to `0.1–0.3`. If surrounding skin brightens too, reduce these values.
 7. Enable **Split preview** to compare the left half (original) with the right half (processed), then drag **Split position** to place the divider where you need it and turn it off.
@@ -423,6 +423,8 @@ same `.plugin` layout manually; see [docs/TESTING.en.md](docs/TESTING.en.md).
 | Detail preservation | 0.35 | 0–1 | Retains skin texture/detail |
 | Skin detection | On | On/Off | Process skin only |
 | Skin sensitivity | 0.50 | 0–1 | Widens/tightens the skin mask |
+| Mask feather | 0 | 0–1 | Softens the mask transition on the jaw and neck |
+| Mask contrast | 0 | 0–1 | Tightens the mask edge while keeping skin covered |
 | Show skin mask | Off | On/Off | White/black mask preview for tuning |
 | Brightness | 0 | -50..50 | Skin brightness (mask-weighted) |
 | Warmth | 0 | -50..50 | Warm/cool skin tint |

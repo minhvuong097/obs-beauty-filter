@@ -233,9 +233,8 @@ bool beauty_custom_preset_name_normalise(const char *name, char *out, size_t out
 	return true;
 }
 
-static bool custom_find_index(const char *name, size_t *index)
+static bool array_find_index(obs_data_array_t *array, const char *name, size_t *index)
 {
-	obs_data_array_t *array = custom_array_get();
 	const size_t count = obs_data_array_count(array);
 	size_t i;
 
@@ -252,6 +251,11 @@ static bool custom_find_index(const char *name, size_t *index)
 	}
 
 	return false;
+}
+
+static bool custom_find_index(const char *name, size_t *index)
+{
+	return array_find_index(custom_array_get(), name, index);
 }
 
 size_t beauty_custom_preset_count(void)
@@ -306,6 +310,8 @@ static obs_data_t *settings_to_item(const char *name, obs_data_t *settings)
 	obs_data_set_bool(item, S_SKIN_DETECT, obs_data_get_bool(settings, S_SKIN_DETECT));
 	obs_data_set_double(item, S_SKIN_SENSITIVITY,
 			    obs_data_get_double(settings, S_SKIN_SENSITIVITY));
+	obs_data_set_double(item, S_MASK_FEATHER, obs_data_get_double(settings, S_MASK_FEATHER));
+	obs_data_set_double(item, S_MASK_CONTRAST, obs_data_get_double(settings, S_MASK_CONTRAST));
 	obs_data_set_double(item, S_BRIGHTNESS, obs_data_get_double(settings, S_BRIGHTNESS));
 	obs_data_set_double(item, S_WARMTH, obs_data_get_double(settings, S_WARMTH));
 	obs_data_set_double(item, S_SATURATION, obs_data_get_double(settings, S_SATURATION));
@@ -399,6 +405,8 @@ bool beauty_custom_preset_apply(obs_data_t *settings, const char *name)
 	obs_data_set_bool(settings, S_SKIN_DETECT, item_bool(item, S_SKIN_DETECT, true));
 	obs_data_set_double(settings, S_SKIN_SENSITIVITY,
 			    item_double(item, S_SKIN_SENSITIVITY, fallback->skin_sensitivity));
+	obs_data_set_double(settings, S_MASK_FEATHER, item_double(item, S_MASK_FEATHER, 0.0));
+	obs_data_set_double(settings, S_MASK_CONTRAST, item_double(item, S_MASK_CONTRAST, 0.0));
 	obs_data_set_double(settings, S_BRIGHTNESS,
 			    item_double(item, S_BRIGHTNESS, fallback->brightness));
 	obs_data_set_double(settings, S_WARMTH, item_double(item, S_WARMTH, fallback->warmth));
@@ -456,6 +464,157 @@ bool beauty_custom_preset_index_of(const char *name, size_t *index)
 	return custom_find_index(clean, index);
 }
 
+static int compare_names_ci(const char *a, const char *b)
+{
+	while (*a && *b) {
+		const int ca = tolower((unsigned char)*a);
+		const int cb = tolower((unsigned char)*b);
+
+		if (ca != cb)
+			return ca - cb;
+		a++;
+		b++;
+	}
+
+	return (unsigned char)*a - (unsigned char)*b;
+}
+
+static int compare_preset_items(const void *left, const void *right)
+{
+	obs_data_t *const *a = left;
+	obs_data_t *const *b = right;
+	const char *name_a = *a ? obs_data_get_string(*a, "name") : NULL;
+	const char *name_b = *b ? obs_data_get_string(*b, "name") : NULL;
+
+	return compare_names_ci(name_a ? name_a : "", name_b ? name_b : "");
+}
+
+enum beauty_custom_preset_result beauty_custom_preset_rename(const char *old_name,
+							     const char *new_name)
+{
+	char old_clean[BEAUTY_CUSTOM_PRESET_MAX_NAME + 1];
+	char new_clean[BEAUTY_CUSTOM_PRESET_MAX_NAME + 1];
+	obs_data_array_t *array;
+	obs_data_t *item;
+	size_t index;
+
+	if (!beauty_custom_preset_name_normalise(old_name, old_clean, sizeof(old_clean)) ||
+	    !beauty_custom_preset_name_normalise(new_name, new_clean, sizeof(new_clean)))
+		return BEAUTY_CUSTOM_PRESET_INVALID_NAME;
+
+	if (!custom_find_index(old_clean, &index))
+		return BEAUTY_CUSTOM_PRESET_NOT_FOUND;
+
+	if (!names_equal_ci(old_clean, new_clean) && custom_find_index(new_clean, NULL))
+		return BEAUTY_CUSTOM_PRESET_NAME_EXISTS;
+
+	array = custom_array_get();
+	item = obs_data_array_item(array, index);
+	if (!item)
+		return BEAUTY_CUSTOM_PRESET_NOT_FOUND;
+
+	obs_data_set_string(item, "name", new_clean);
+	obs_data_release(item);
+
+	if (!custom_write()) {
+		beauty_custom_presets_reload();
+		return BEAUTY_CUSTOM_PRESET_WRITE_FAILED;
+	}
+
+	return BEAUTY_CUSTOM_PRESET_OK;
+}
+
+enum beauty_custom_preset_result beauty_custom_preset_duplicate(const char *source_name,
+								const char *new_name)
+{
+	char source_clean[BEAUTY_CUSTOM_PRESET_MAX_NAME + 1];
+	char new_clean[BEAUTY_CUSTOM_PRESET_MAX_NAME + 1];
+	obs_data_array_t *array;
+	obs_data_t *source_item;
+	obs_data_t *copy;
+	size_t index;
+	const char *json;
+
+	if (!beauty_custom_preset_name_normalise(source_name, source_clean, sizeof(source_clean)) ||
+	    !beauty_custom_preset_name_normalise(new_name, new_clean, sizeof(new_clean)))
+		return BEAUTY_CUSTOM_PRESET_INVALID_NAME;
+
+	if (!custom_find_index(source_clean, &index))
+		return BEAUTY_CUSTOM_PRESET_NOT_FOUND;
+
+	if (custom_find_index(new_clean, NULL))
+		return BEAUTY_CUSTOM_PRESET_NAME_EXISTS;
+
+	array = custom_array_get();
+	source_item = obs_data_array_item(array, index);
+	if (!source_item)
+		return BEAUTY_CUSTOM_PRESET_NOT_FOUND;
+
+	json = obs_data_get_json(source_item);
+	copy = json ? obs_data_create_from_json(json) : NULL;
+	obs_data_release(source_item);
+	if (!copy)
+		return BEAUTY_CUSTOM_PRESET_WRITE_FAILED;
+
+	obs_data_set_string(copy, "name", new_clean);
+	obs_data_array_push_back(array, copy);
+	obs_data_release(copy);
+
+	if (!custom_write()) {
+		beauty_custom_presets_reload();
+		return BEAUTY_CUSTOM_PRESET_WRITE_FAILED;
+	}
+
+	return BEAUTY_CUSTOM_PRESET_OK;
+}
+
+bool beauty_custom_presets_sort(void)
+{
+	obs_data_array_t *array = custom_array_get();
+	const size_t count = obs_data_array_count(array);
+	obs_data_array_t *sorted;
+	obs_data_t **items;
+	size_t i;
+
+	if (count < 2)
+		return true;
+
+	items = bmalloc(count * sizeof(*items));
+	if (!items)
+		return false;
+
+	for (i = 0; i < count; i++) {
+		items[i] = obs_data_array_item(array, i);
+		if (!items[i]) {
+			while (i > 0)
+				obs_data_release(items[--i]);
+			bfree(items);
+			return false;
+		}
+	}
+
+	qsort(items, count, sizeof(*items), compare_preset_items);
+
+	sorted = obs_data_array_create();
+	for (i = 0; i < count; i++) {
+		obs_data_array_push_back(sorted, items[i]);
+		obs_data_release(items[i]);
+	}
+	bfree(items);
+
+	if (custom_array)
+		obs_data_array_release(custom_array);
+	custom_array = sorted;
+	custom_loaded = true;
+
+	if (!custom_write()) {
+		beauty_custom_presets_reload();
+		return false;
+	}
+
+	return true;
+}
+
 bool beauty_custom_presets_export(const char *path)
 {
 	obs_data_t *root;
@@ -477,11 +636,12 @@ bool beauty_custom_presets_export(const char *path)
 	return ok;
 }
 
-size_t beauty_custom_presets_import(const char *path, size_t *skipped, bool *write_failed)
+size_t beauty_custom_presets_import(const char *path, size_t *skipped, bool *write_failed,
+				    bool replace)
 {
 	obs_data_t *root;
 	obs_data_array_t *loaded;
-	obs_data_array_t *array;
+	obs_data_array_t *target;
 	size_t count;
 	size_t imported = 0;
 	size_t bad = 0;
@@ -518,7 +678,7 @@ size_t beauty_custom_presets_import(const char *path, size_t *skipped, bool *wri
 		count = BEAUTY_CUSTOM_PRESET_IMPORT_MAX;
 	}
 
-	array = custom_array_get();
+	target = replace ? obs_data_array_create() : custom_array_get();
 	for (size_t i = 0; i < count; i++) {
 		obs_data_t *item = obs_data_array_item(loaded, i);
 		const char *name = item ? obs_data_get_string(item, "name") : NULL;
@@ -533,15 +693,28 @@ size_t beauty_custom_presets_import(const char *path, size_t *skipped, bool *wri
 		}
 
 		obs_data_set_string(item, "name", clean);
-		if (custom_find_index(clean, &index))
-			obs_data_array_erase(array, index);
-		obs_data_array_push_back(array, item);
+		if (array_find_index(target, clean, &index))
+			obs_data_array_erase(target, index);
+		obs_data_array_push_back(target, item);
 		obs_data_release(item);
 		imported++;
 	}
 
 	obs_data_array_release(loaded);
 	obs_data_release(root);
+
+	if (replace) {
+		if (imported > 0) {
+			if (custom_array)
+				obs_data_array_release(custom_array);
+			custom_array = target;
+			custom_loaded = true;
+		} else {
+			/* Never wipe the store because the file was empty or
+			 * every entry was invalid. */
+			obs_data_array_release(target);
+		}
+	}
 
 	if (imported > 0 && !custom_write()) {
 		/* The in-memory list no longer matches the file. */

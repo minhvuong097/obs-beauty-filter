@@ -28,6 +28,8 @@ uniform float amount;            /* 0..1 smoothing strength             */
 uniform float detail;            /* 0..1 high-frequency retention      */
 uniform float skin_detect;       /* 0 = whole frame, 1 = skin only      */
 uniform float skin_sensitivity;  /* 0..1 widen/tighten the skin mask    */
+uniform float mask_feather;      /* 0..1 soften the mask edge           */
+uniform float mask_contrast;     /* 0..1 harden the mask edge           */
 uniform float brightness;        /* -0.5..0.5, skin weighted            */
 uniform float warmth;            /* -0.5..0.5, skin weighted            */
 uniform float saturation;        /* -0.5..0.5, skin weighted            */
@@ -180,6 +182,16 @@ float skin_probability(float2 uv, float sensitivity)
 {
 	float3 c = sample_linear(uv);
 	return skin_mask(linear_to_srgb(analysis_color(c)), sensitivity);
+}
+
+/* Final-pass skin mask lookup.  Uses the stabilised mask texture when the
+ * mask pass ran, otherwise falls back to the per-pixel colour heuristic. */
+float sample_skin(float2 uv, float3 center, float sensitivity)
+{
+	if (use_mask_tex > 0.5)
+		return mask_tex.Sample(data_sampler, uv).g;
+
+	return skin_mask(linear_to_srgb(analysis_color(center)), sensitivity);
 }
 
 float ellipse_zone(float2 uv, float2 center, float2 radii)
@@ -437,12 +449,29 @@ float4 beauty_finish(float2 uv, float4 src, float3 center, float3 base)
 {
 	float alpha = src.a;
 
-	float skin;
-	if (use_mask_tex > 0.5)
-		skin = mask_tex.Sample(data_sampler, uv).g;
-	else
-		skin = skin_mask(linear_to_srgb(analysis_color(center)),
-		                 skin_sensitivity);
+	float skin = sample_skin(uv, center, skin_sensitivity);
+
+	/* Feather widens the transition band with a small 9-tap average.  The
+	 * mask texture is half resolution, so a source-texel offset of 2..8
+	 * pixels covers roughly 1..4 mask texels. */
+	if (use_mask_tex > 0.5 && mask_feather > 0.0001) {
+		float2 ft = texel_size * (2.0 + 6.0 * saturate(mask_feather));
+		float avg = skin * 2.0;
+		avg += mask_tex.Sample(data_sampler, uv + float2(ft.x, 0.0)).g;
+		avg += mask_tex.Sample(data_sampler, uv - float2(ft.x, 0.0)).g;
+		avg += mask_tex.Sample(data_sampler, uv + float2(0.0, ft.y)).g;
+		avg += mask_tex.Sample(data_sampler, uv - float2(0.0, ft.y)).g;
+		avg += mask_tex.Sample(data_sampler, uv + ft * 0.7071).g;
+		avg += mask_tex.Sample(data_sampler, uv - ft * 0.7071).g;
+		avg += mask_tex.Sample(data_sampler, uv + float2(ft.x, -ft.y) * 0.7071).g;
+		avg += mask_tex.Sample(data_sampler, uv + float2(-ft.x, ft.y) * 0.7071).g;
+		skin = lerp(skin, avg / 10.0, saturate(mask_feather));
+	}
+
+	/* Contrast pushes the mask away from its midpoint, so the selected skin
+	 * stays fully covered while the border tightens. */
+	if (mask_contrast > 0.0001)
+		skin = lerp(skin, smoothstep(0.22, 0.78, skin), saturate(mask_contrast));
 
 	float mask = lerp(1.0, skin, skin_detect);
 	float3 high_freq = center - base;

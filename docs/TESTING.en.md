@@ -100,15 +100,25 @@ The custom-preset part writes a real JSON file through
 case-insensitive overwrite/delete, rejection of built-in and reserved names,
 control-character rejection, name-length limits, and missing-key fallback to
 the Default preset. A schema 2 round-trip verifies that `light_balance`,
-`even_tone` and `under_eye` survive save/load, and a hand-written schema 1 file
-verifies that old presets still apply with Default values for the new keys. The
-temporary files (`json`, `.tmp`, `.bak`) are removed at the end.
+`even_tone`, `under_eye`, `mask_feather` and `mask_contrast` survive save/load,
+and a hand-written schema 1 file verifies that old presets still apply with
+Default values for the new keys. The temporary files (`json`, `.tmp`, `.bak`)
+are removed at the end.
 
 The export/import test saves two presets, exports them, switches to a fresh
 store and imports them back to prove the round-trip goes through disk. A second
 import confirms same-name presets are replaced rather than duplicated, and a
 file with a reserved name imports only its valid entry. Name matching is
 case-insensitive.
+
+The management test covers rename preserving values, name collisions and
+invalid names, case-only renames, independent duplication, and case-insensitive
+sorting. The replace-import path verifies the old list is dropped, while an
+invalid-only or missing file leaves the store untouched.
+
+The render matrix also renders `mask_feather = 1` and `mask_contrast = 1`
+variants at 720p and compares them with the default frame, proving both new
+uniforms reach the shader while alpha stays opaque and values stay in range.
 
 ## 4. Diagnostics unit test
 
@@ -379,6 +389,10 @@ On first use, OBS compiles all six techniques (`MaskPass`, `MaskAnalysis`, `Blur
 | 47 | Assign a key to **Toggle Beauty Filter** in **Settings → Hotkeys**, press it | The filter toggles like the eye icon and the state in the filter list follows |
 | 48 | Assign **Next preset** / **Previous preset**, press them a few times | Presets move in menu order and wrap through custom presets; reopening the properties page shows the active preset |
 | 49 | Assign **Hold to compare**, hold and release it | The original image shows while held; on release the filter returns to its previous on/off state |
+| 50 | Select a custom preset, rename it, then duplicate it | The renamed preset keeps its values; the copy appears under the new name; renaming onto an existing name reports an error |
+| 51 | Press **Sort presets** with several out-of-order presets | The menu is ordered by name, case-insensitively, and the order survives an OBS restart |
+| 52 | Enable **Replace all existing custom presets**, then import a backup | The list contains exactly the backup's presets; importing an invalid-only file does not empty the list |
+| 53 | Enable **Show skin mask**, raise **Mask feather** and **Mask contrast** | The mask edge visibly softens or tightens; with the preview off the skin transition looks natural with no hard cut-out |
 
 ## 9. Benchmark guide — Intel i5-1235U
 

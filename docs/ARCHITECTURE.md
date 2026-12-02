@@ -550,6 +550,8 @@ Hướng phát triển: preset, compute shader cho radius lớn, đo GPU time, v
 | `detail` | double | 0..1 |
 | `skin_detect` | bool | |
 | `skin_sensitivity` | double | 0..1 |
+| `mask_feather` | double | 0..1, mặc định 0; làm mềm viền mask |
+| `mask_contrast` | double | 0..1, mặc định 0; siết viền mask |
 | `mask_preview` | bool | |
 | `brightness` | double | -50..50 |
 | `warmth` | double | -50..50 |
@@ -607,7 +609,12 @@ sửa bằng tay:
 - Tên được trim, giới hạn 64 ký tự và so sánh không phân biệt hoa thường.
   Không được trùng `custom` hoặc id preset có sẵn.
 - Khi áp preset, khóa nào thiếu sẽ lấy từ preset Default, giúp file cũ hoặc file
-  sửa tay vẫn dùng được.
+  sửa tay vẫn dùng được. Schema 2 lưu thêm `mask_feather` và `mask_contrast`.
+- Đổi tên chỉ thay khóa `name` và giữ nguyên thông số; nhân bản sao chép toàn bộ
+  item qua JSON; sắp xếp dùng so sánh tên không phân biệt hoa thường rồi ghi lại
+  file. Cả ba trả lỗi riêng cho tên trùng, tên không hợp lệ và lỗi ghi.
+- Nhập preset có thể gộp hoặc thay thế toàn bộ; chế độ thay thế chỉ đổi store
+  khi tệp có ít nhất một mục hợp lệ.
 - Test override đường dẫn bằng `OBS_BEAUTY_CUSTOM_PRESET_PATH`; bản production
   lấy đường dẫn qua `obs_module_config_path()`.
 - UI giữ thông báo trạng thái tạm thời trong `struct beauty_filter`

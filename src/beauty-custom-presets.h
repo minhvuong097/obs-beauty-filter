@@ -42,6 +42,29 @@ bool beauty_custom_preset_apply(obs_data_t *settings, const char *name);
 
 bool beauty_custom_preset_delete(const char *name);
 
+/* Result of a preset rename/duplicate.  The UI maps each value to a status
+ * message so a conflict is not reported as a write failure. */
+enum beauty_custom_preset_result {
+	BEAUTY_CUSTOM_PRESET_OK = 0,
+	BEAUTY_CUSTOM_PRESET_INVALID_NAME,
+	BEAUTY_CUSTOM_PRESET_NOT_FOUND,
+	BEAUTY_CUSTOM_PRESET_NAME_EXISTS,
+	BEAUTY_CUSTOM_PRESET_WRITE_FAILED,
+};
+
+/* Renames a saved preset, keeping its values.  A case-only change is allowed;
+ * any other name that already exists is rejected. */
+enum beauty_custom_preset_result beauty_custom_preset_rename(const char *old_name,
+							     const char *new_name);
+
+/* Copies a saved preset under a new name.  The source is left untouched. */
+enum beauty_custom_preset_result beauty_custom_preset_duplicate(const char *source_name,
+								const char *new_name);
+
+/* Sorts custom presets by name (case-insensitive) and persists the order.
+ * Returns false only when the store cannot be written. */
+bool beauty_custom_presets_sort(void);
+
 /* Returns the index of name in the custom preset list.  The comparison is
  * case-insensitive and trims surrounding whitespace, matching save/delete. */
 bool beauty_custom_preset_index_of(const char *name, size_t *index);
@@ -53,10 +76,12 @@ bool beauty_custom_presets_export(const char *path);
 /* Merges the presets in path into the local store, replacing entries with the
  * same case-insensitive name.  Invalid names and entries beyond
  * BEAUTY_CUSTOM_PRESET_IMPORT_MAX are skipped and counted in *skipped (which
- * may be NULL).  Returns the number imported, or 0 when nothing was read.
- * *write_failed (which may be NULL) is set when entries were read but the
- * store could not be written. */
-size_t beauty_custom_presets_import(const char *path, size_t *skipped, bool *write_failed);
+ * may be NULL).  When replace is true the existing custom presets are dropped
+ * first, but only if the file contains at least one valid entry.  Returns the
+ * number imported, or 0 when nothing was read.  *write_failed (which may be
+ * NULL) is set when entries were read but the store could not be written. */
+size_t beauty_custom_presets_import(const char *path, size_t *skipped, bool *write_failed,
+				    bool replace);
 
 /* Drops the in-memory cache.  The next call reloads from disk.  Useful for
  * tests and for picking up external edits. */

@@ -82,7 +82,7 @@ của jonas.svidras; ghi công, miễn trừ và cách tạo lại nằm trong
 
 - **Frequency separation cho da**: pass base bilateral ở 1/2–1/4 độ phân giải (25 mẫu Vogel disk), tái tạo chi tiết full-resolution — làm mịn mảng da lớn mà vẫn giữ texture và giảm halo ở 1440p/4K.
 - **Làm mịn edge-preserving**: bilateral filter 9/13/25 mẫu, giảm mụn nhẹ và se khít lỗ chân lông nhưng không làm mất cạnh.
-- **Skin mask nhiều tầng**: nhận diện tông da trong YCbCr, thêm **neighbourhood coherence**, **loại gradient/texture** (tóc, vân gỗ) và **temporal stabilisation** để giảm nhấp nháy.
+- **Skin mask nhiều tầng**: nhận diện tông da trong YCbCr, thêm **neighbourhood coherence**, **loại gradient/texture** (tóc, vân gỗ) và **temporal stabilisation** để giảm nhấp nháy. **Độ mềm viền mask** và **Độ tương phản mask** tinh chỉnh riêng phần chuyển tiếp ở quai hàm/cổ mà không đổi ngưỡng nhận diện.
 - **Face region heuristic**: ước lượng khung mặt từ connected component của skin mask trên grid nhỏ 64×N, có temporal smoothing và **khung mặt thủ công** khi tự nhận diện sai. Không cần ONNX/MediaPipe.
 - **Face prior**: giảm nhận nhầm tường/gỗ/quần áo màu da bằng ellipse mặt + cổ.
 - **Teeth whitening**: làm trắng vùng răng trong ellipse miệng, chỉ trên pixel sáng, ít bão hòa và trung tính.
@@ -99,8 +99,8 @@ của jonas.svidras; ghi công, miễn trừ và cách tạo lại nằm trong
 - **Cường độ tổng**: một thanh trượt nhân toàn bộ hiệu ứng mà không đổi giá trị từng control; preset vẫn giữ nguyên look, thanh này chỉ kéo nhanh cho từng cảnh quay.
 - **Đặt lại từng nhóm**: mỗi nhóm có nút reset riêng, trả nhóm đó về mặc định mà không mất phần chỉnh còn lại.
 - **Preset khởi đầu**: Natural, Cinema, Studio, Soft, Beard, Dark skin, HDR và Default. Chọn preset rồi tinh chỉnh; mọi thay đổi tay sẽ được đánh dấu là **Tùy chỉnh**.
-- **Preset tùy chỉnh**: lưu, ghi đè, tải lại và xóa phong cách của bạn. Dữ liệu nằm trong `custom-presets.json` ở thư mục cấu hình module OBS, tồn tại qua thay đổi scene collection và khởi động lại.
-- **Xuất/nhập preset**: ghi toàn bộ preset tùy chỉnh ra tệp JSON để backup hoặc chuyển máy, rồi nhập lại; preset trùng tên được thay thế, mục không hợp lệ bị bỏ qua.
+- **Preset tùy chỉnh**: lưu, ghi đè, **đổi tên**, **nhân bản**, **sắp xếp theo tên**, tải lại và xóa phong cách của bạn. Dữ liệu nằm trong `custom-presets.json` ở thư mục cấu hình module OBS, tồn tại qua thay đổi scene collection và khởi động lại.
+- **Xuất/nhập preset**: ghi toàn bộ preset tùy chỉnh ra tệp JSON để backup hoặc chuyển máy, rồi nhập lại; preset trùng tên được thay thế, mục không hợp lệ bị bỏ qua. Tùy chọn **Thay thế toàn bộ preset tùy chỉnh hiện có** khôi phục đúng bản backup thay vì gộp, và tự bỏ qua nếu tệp không có mục hợp lệ.
 - **Hotkey**: gán phím trong **Cài đặt → Phím tắt** để bật/tắt filter, chuyển **preset kế tiếp/trước**, hoặc **giữ để so sánh** ảnh gốc mà không cần mở bảng thuộc tính.
 - **Đặt lại mặc định**: đưa toàn bộ thông số về preset Default mà không cần xóa và thêm lại filter.
 - **Lỗi an toàn**: nếu effect hoặc texture GPU không tạo được, trang thuộc tính hiện thông báo lỗi và nguồn đi qua nguyên vẹn thay vì ra frame đen.
@@ -143,7 +143,7 @@ obs-beauty-filter/
 ├── tests/
 │   ├── load-test.c          # load + render + mask/face/light/HDR integration test
 │   ├── render-matrix-test.c # 8 preset x 4 độ phân giải + golden 16F
-│   ├── preset-test.c        # unit test preset có sẵn, tùy chỉnh, xuất/nhập
+│   ├── preset-test.c        # unit test preset có sẵn, tùy chỉnh, quản lý và xuất/nhập
 │   ├── face-region-test.c   # unit test cho face detector
 │   └── golden/
 │       └── render-matrix.txt # golden image dạng lấy mẫu cho CI Linux
@@ -402,7 +402,7 @@ ZIP (script tự tải OBS 33.0.3 + `obs-deps`), hoặc tự đóng gói theo la
    - **Teeth whitening / Eye brightening** `0` (bật khi cần)
    - **Cường độ tổng** `1.0` (hạ xuống để giảm toàn bộ hiệu ứng cho cảnh đó mà không đổi preset)
 3. Khi đã vừa ý, nhập tên vào **Tên preset** và bấm **Lưu preset**; preset xuất hiện trong menu dưới dạng `Tùy chỉnh: <tên>`. **Đặt lại mặc định** đưa mọi thông số về Default, còn **Đặt lại nhóm** chỉ trả riêng nhóm đó về mặc định.
-4. Bật **Show skin mask** để kiểm tra mask da. Nếu tường/gỗ màu da cũng trắng, giữ **Face-aware zones** bật và giảm **Skin sensitivity**.
+4. Bật **Show skin mask** để kiểm tra mask da. Nếu tường/gỗ màu da cũng trắng, giữ **Face-aware zones** bật và giảm **Skin sensitivity**. Nếu viền mask bị gắt, tăng **Độ mềm viền mask**; nếu mask lem sang tóc/nền, tăng **Độ tương phản mask**.
 5. Bật **Show face zones** để kiểm tra khung mặt, hai mắt và miệng. Nếu khung sai, bật **Manual face box** rồi chỉnh `Face center X/Y`, `Face width/height`.
 6. Tăng **Teeth whitening** `0.2–0.5` và **Eye brightening** `0.1–0.3`. Nếu vùng da quanh mắt/miệng bị sáng theo, giảm hai thông số này.
 7. Bật **Split preview** để so sánh nửa trái (gốc) và nửa phải (đã xử lý), rồi kéo **Split position** để đặt vạch chia đúng chỗ cần xem; sau đó tắt.
@@ -419,6 +419,8 @@ ZIP (script tự tải OBS 33.0.3 + `obs-deps`), hoặc tự đóng gói theo la
 | Detail preservation | 0.35 | 0–1 | Giữ lại texture/chi tiết da |
 | Skin detection | On | On/Off | Chỉ xử lý vùng da |
 | Skin sensitivity | 0.50 | 0–1 | Mở rộng/thu hẹp mask da |
+| Độ mềm viền mask | 0 | 0–1 | Làm mềm phần chuyển tiếp của mask ở quai hàm/cổ |
+| Độ tương phản mask | 0 | 0–1 | Siết viền mask trong khi vẫn phủ đủ vùng da |
 | Show skin mask | Off | On/Off | Xem mask trắng/đen để tinh chỉnh |
 | Brightness | 0 | -50..50 | Sáng da (theo mask) |
 | Warmth | 0 | -50..50 | Ấm/ngả vàng da |

@@ -6,7 +6,7 @@
 
 1. **Ánh sáng và white balance trước.** Beauty filter không sửa được ánh sáng tím/xanh.
 2. **Denoise trước Beauty** nếu webcam noise nhiều. Smoothing trên nền noise sẽ tạo vệt.
-3. **Skin mask**: bật **Show skin mask**, chỉnh **Skin sensitivity** cho đến khi vùng da (mặt, cổ, tay) trắng gần như hoàn toàn, còn mắt/môi/tóc/nền đen.
+3. **Skin mask**: bật **Show skin mask**, chỉnh **Skin sensitivity** cho đến khi vùng da (mặt, cổ, tay) trắng gần như hoàn toàn, còn mắt/môi/tóc/nền đen. Sau đó tăng **Độ mềm viền mask** nếu viền gắt, hoặc **Độ tương phản mask** nếu mask lem sang tóc/nền.
 4. **Face-aware zones**: bật vài giây, bật **Show face zones** để chắc face box, hai mắt và miệng nằm đúng. Nếu sai, dùng **Manual face box**.
 5. **Amount + Radius**: tăng đến khi vừa ý, sau đó giảm 10–20%.
 6. **Detail preservation**: tăng nếu da bệt; giảm nếu vẫn còn mụn/texture.
@@ -182,7 +182,10 @@ HDR có dải sáng rộng hơn, nên Glow và Rosy dễ trông quá tay. Bắt 
    dạng `Tùy chỉnh: <tên>` và được chọn ngay.
 4. Muốn cập nhật, chọn preset, chỉnh thông số rồi bấm Lưu lần nữa. Tên không
    phân biệt hoa thường: lưu `My Look` đè lên `my look` sẽ thay thế mục cũ.
-5. Bấm **Xóa preset** để xóa preset đang chọn. Nếu preset đó đang
+5. Bấm **Đổi tên preset** để đổi tên preset đang chọn mà giữ nguyên thông
+   số; **Nhân bản preset** tạo bản sao dưới tên mới. **Sắp xếp preset** sắp
+   lại toàn bộ danh sách theo tên, không phân biệt hoa thường.
+6. Bấm **Xóa preset** để xóa preset đang chọn. Nếu preset đó đang
    dùng, lựa chọn quay về Tùy chỉnh.
 
 Tên phải dài 1–64 ký tự, không rỗng, không chứa ký tự điều khiển và không được
@@ -201,7 +204,7 @@ xóa preset tùy chỉnh.
 
 ### Chia sẻ preset và hotkey bật/tắt
 
-Nhóm **Tệp preset** ngay dưới các nút preset có hai dòng:
+Nhóm **Tệp preset** ngay dưới các nút preset có ba mục:
 
 1. **Tệp xuất** + **Xuất preset** ghi toàn bộ preset tùy chỉnh ra một tệp
    JSON. Mặc định tệp nằm trong thư mục cấu hình module OBS, nhưng bạn có thể
@@ -209,6 +212,9 @@ Nhóm **Tệp preset** ngay dưới các nút preset có hai dòng:
 2. **Tệp nhập** + **Nhập preset** gộp preset từ tệp JSON. Preset trùng tên
    (không phân biệt hoa thường) được thay thế; mục sai tên hoặc vượt quá 256
    mục bị bỏ qua và dòng trạng thái cho biết số lượng.
+3. Bật **Thay thế toàn bộ preset tùy chỉnh hiện có** trước khi nhập nếu muốn
+   khôi phục đúng bản backup thay vì gộp. Nếu tệp không có mục hợp lệ nào,
+   thao tác bị bỏ qua để không làm rỗng danh sách.
 
 Tệp xuất dùng cùng schema với `custom-presets.json` (`version` + `presets`),
 nên có thể backup hoặc trao đổi trực tiếp. Preset có sẵn không nằm trong tệp

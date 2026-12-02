@@ -14,6 +14,7 @@
 #define S_PRESET_NAME           "preset_name"
 #define S_PRESET_EXPORT_PATH    "preset_export_path"
 #define S_PRESET_IMPORT_PATH    "preset_import_path"
+#define S_PRESET_IMPORT_REPLACE "preset_import_replace"
 #define S_HDR_INFO              "hdr_info"
 #define S_ERROR_INFO            "error_info"
 
@@ -22,6 +23,8 @@
 #define S_DETAIL                "detail"
 #define S_SKIN_DETECT           "skin_detect"
 #define S_SKIN_SENSITIVITY      "skin_sensitivity"
+#define S_MASK_FEATHER          "mask_feather"
+#define S_MASK_CONTRAST         "mask_contrast"
 #define S_MASK_PREVIEW          "mask_preview"
 
 #define S_BRIGHTNESS            "brightness"

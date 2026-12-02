@@ -6,7 +6,7 @@
 
 1. **Lighting and white balance first.** A beauty filter cannot fix purple/green lighting.
 2. **Denoise before Beauty** if the webcam is noisy. Smoothing noisy footage creates smears.
-3. **Skin mask**: enable **Show skin mask** and adjust **Skin sensitivity** until skin (face, neck, hands) is almost fully white while eyes/lips/hair/background stay black.
+3. **Skin mask**: enable **Show skin mask** and adjust **Skin sensitivity** until skin (face, neck, hands) is almost fully white while eyes/lips/hair/background stay black. Then raise **Mask feather** if the edge is harsh, or **Mask contrast** if the mask leaks onto hair/background.
 4. **Face-aware zones**: keep it on, then enable **Show face zones** for a few seconds to confirm the face box, eyes and mouth are aligned. If not, use **Manual face box**.
 5. **Amount + Radius**: raise until it looks right, then back off 10–20%.
 6. **Detail preservation**: raise if skin looks flat; lower if blemishes/texture remain.
@@ -182,7 +182,10 @@ HDR has a wider brightness range, so Glow and Rosy can easily look excessive. St
    dropdown as `Custom: <name>` and is selected immediately.
 4. To update it later, select it, change the controls, and press Save again.
    Names are case-insensitive: saving `My Look` over `my look` replaces it.
-5. Press **Delete preset** to remove the selected preset. If it was
+5. Press **Rename preset** to rename the selected preset without touching its
+   values; **Duplicate preset** copies it under a new name. **Sort presets**
+   reorders the whole list by name, case-insensitively.
+6. Press **Delete preset** to remove the selected preset. If it was
    active, the selection falls back to Custom.
 
 Names must be 1–64 characters, cannot be empty or contain control characters,
@@ -201,7 +204,7 @@ not delete custom presets.
 
 ### Sharing presets and the toggle hotkey
 
-The **Preset files** group just below the preset buttons has two rows:
+The **Preset files** group just below the preset buttons has three controls:
 
 1. **Export file** + **Export presets** writes every custom preset to a JSON
    file. The default location is the OBS module config directory, but you can
@@ -209,6 +212,9 @@ The **Preset files** group just below the preset buttons has two rows:
 2. **Import file** + **Import presets** merges presets from a JSON file. A
    preset with the same name (case-insensitive) is replaced; invalid names and
    entries beyond 256 are skipped, and the status line reports the counts.
+3. Enable **Replace all existing custom presets** before importing to restore an
+   exact backup instead of merging. If the file has no valid entry the import is
+   ignored, so a bad file cannot empty the list.
 
 The exported file uses the same schema as `custom-presets.json` (`version` +
 `presets`), so it is safe to back up or hand to another user. Built-in presets

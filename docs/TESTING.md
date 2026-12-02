@@ -97,15 +97,24 @@ Phần custom preset ghi một file JSON thật qua `OBS_BEAUTY_CUSTOM_PRESET_PA
 đọc lại từ đĩa, rồi kiểm tra trim tên, ghi đè/xóa không phân biệt hoa thường,
 từ chối tên trùng preset có sẵn hoặc tên dành riêng, từ chối ký tự điều khiển,
 giới hạn độ dài và fallback về preset Default khi thiếu khóa. Một vòng
-round-trip schema 2 xác nhận `light_balance`, `even_tone`, `under_eye` sống sót
-qua save/load; một file schema 1 viết tay xác nhận preset cũ vẫn áp dụng được
-với giá trị Default cho các khóa mới. Các file tạm (`json`, `.tmp`, `.bak`) được
-dọn ở cuối.
+round-trip schema 2 xác nhận `light_balance`, `even_tone`, `under_eye`,
+`mask_feather` và `mask_contrast` sống sót qua save/load; một file schema 1 viết
+tay xác nhận preset cũ vẫn áp dụng được với giá trị Default cho các khóa mới.
+Các file tạm (`json`, `.tmp`, `.bak`) được dọn ở cuối.
 
 Test xuất/nhập lưu hai preset, xuất ra file, chuyển sang store mới rồi nhập lại
 để xác nhận round-trip qua đĩa; sau đó nhập lần hai để chắc preset trùng tên
 được thay thế chứ không nhân đôi, và một file có tên dành riêng chỉ nhập mục hợp
 lệ. Tên preset được so sánh không phân biệt hoa thường.
+
+Test quản lý preset kiểm tra đổi tên giữ nguyên thông số, từ chối trùng tên và
+tên không hợp lệ, cho phép đổi hoa thường; nhân bản tạo bản sao độc lập; sắp xếp
+theo tên không phân biệt hoa thường. Phần nhập thay thế xác nhận danh sách cũ bị
+xóa đúng, tệp chỉ có mục không hợp lệ hoặc tệp thiếu không làm rỗng store.
+
+Render matrix còn render thêm hai biến thể `mask_feather = 1` và
+`mask_contrast = 1` ở 720p, so với frame mặc định để chắc hai uniform mới thực
+sự đi vào shader, giữ alpha đục và không làm giá trị ra khỏi dải.
 
 ## 4. Diagnostics unit test
 
@@ -368,6 +377,10 @@ Khi thêm filter lần đầu, OBS sẽ compile cả 6 technique (`MaskPass`, `M
 | 47 | Gán phím cho **Bật/tắt Beauty Filter** trong **Cài đặt → Phím tắt**, bấm phím | Filter bật/tắt như biểu tượng con mắt; trạng thái trong danh sách filter đổi theo |
 | 48 | Gán phím **Preset kế tiếp** / **Preset trước**, bấm vài lần | Preset đổi theo thứ tự menu và quay vòng qua preset tùy chỉnh; mở lại bảng thuộc tính thấy đúng preset đang chọn |
 | 49 | Gán phím **Giữ để so sánh**, giữ rồi nhả | Trong lúc giữ thấy ảnh gốc; nhả ra filter trở lại đúng trạng thái bật/tắt trước đó |
+| 50 | Chọn preset tùy chỉnh, đổi tên rồi nhân bản | Preset đổi tên giữ nguyên thông số; bản sao xuất hiện với tên mới; đổi sang tên đã có bị báo lỗi |
+| 51 | Bấm **Sắp xếp preset** với vài preset lệch thứ tự | Menu xếp theo tên, không phân biệt hoa thường; thứ tự còn nguyên sau khi mở lại OBS |
+| 52 | Bật **Thay thế toàn bộ preset tùy chỉnh hiện có** rồi nhập một backup | Danh sách còn đúng các preset trong backup; nhập tệp chỉ có mục không hợp lệ không làm rỗng danh sách |
+| 53 | Bật **Show skin mask**, tăng **Độ mềm viền mask** và **Độ tương phản mask** | Viền mask mềm hơn hoặc siết hơn rõ rệt; tắt preview thấy vùng da chuyển tiếp tự nhiên, không lộ viền cứng |
 
 ## 9. Hướng dẫn benchmark — Intel i5-1235U
 

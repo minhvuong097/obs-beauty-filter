@@ -60,6 +60,15 @@
 #define T_PRESET_STATUS_IMPORT_EMPTY   obs_module_text("Preset.StatusImportEmpty")
 #define T_PRESET_STATUS_PATH_MISSING   obs_module_text("Preset.StatusPathMissing")
 #define T_PRESET_STATUS_CYCLED         obs_module_text("Preset.StatusCycled")
+#define T_PRESET_RENAME                obs_module_text("Preset.Rename")
+#define T_PRESET_DUPLICATE             obs_module_text("Preset.Duplicate")
+#define T_PRESET_SORT                  obs_module_text("Preset.Sort")
+#define T_PRESET_STATUS_RENAMED        obs_module_text("Preset.StatusRenamed")
+#define T_PRESET_STATUS_DUPLICATED     obs_module_text("Preset.StatusDuplicated")
+#define T_PRESET_STATUS_SORTED         obs_module_text("Preset.StatusSorted")
+#define T_PRESET_STATUS_NEED_CUSTOM    obs_module_text("Preset.StatusNeedCustom")
+#define T_PRESET_STATUS_NAME_EXISTS    obs_module_text("Preset.StatusNameExists")
+#define T_PRESET_IMPORT_REPLACE        obs_module_text("Preset.ImportReplace")
 #define T_HOTKEY_TOGGLE                obs_module_text("Hotkey.Toggle")
 #define T_HOTKEY_NEXT_PRESET           obs_module_text("Hotkey.NextPreset")
 #define T_HOTKEY_PREVIOUS_PRESET       obs_module_text("Hotkey.PreviousPreset")
@@ -82,6 +91,8 @@
 #define T_DETAIL                obs_module_text("Smoothing.Detail")
 #define T_SKIN_DETECT           obs_module_text("Smoothing.SkinDetect")
 #define T_SKIN_SENSITIVITY      obs_module_text("Smoothing.SkinSensitivity")
+#define T_MASK_FEATHER          obs_module_text("Smoothing.MaskFeather")
+#define T_MASK_CONTRAST         obs_module_text("Smoothing.MaskContrast")
 #define T_MASK_PREVIEW          obs_module_text("Smoothing.MaskPreview")
 
 #define T_GROUP_COMPLEXION      obs_module_text("Group.Complexion")
@@ -160,6 +171,8 @@ struct beauty_filter {
 	gs_eparam_t *p_detail;
 	gs_eparam_t *p_skin_detect;
 	gs_eparam_t *p_skin_sensitivity;
+	gs_eparam_t *p_mask_feather;
+	gs_eparam_t *p_mask_contrast;
 	gs_eparam_t *p_brightness;
 	gs_eparam_t *p_warmth;
 	gs_eparam_t *p_saturation;
@@ -195,6 +208,8 @@ struct beauty_filter {
 	float radius;
 	float detail;
 	float skin_sensitivity;
+	float mask_feather;
+	float mask_contrast;
 	float brightness;
 	float warmth;
 	float saturation;
@@ -338,6 +353,8 @@ static void beauty_update(void *data, obs_data_t *settings)
 	filter->radius = beauty_setting_float(settings, S_RADIUS, 0.0f, 24.0f);
 	filter->detail = beauty_setting_float(settings, S_DETAIL, 0.0f, 1.0f);
 	filter->skin_sensitivity = beauty_setting_float(settings, S_SKIN_SENSITIVITY, 0.0f, 1.0f);
+	filter->mask_feather = beauty_setting_float(settings, S_MASK_FEATHER, 0.0f, 1.0f);
+	filter->mask_contrast = beauty_setting_float(settings, S_MASK_CONTRAST, 0.0f, 1.0f);
 
 	filter->brightness = beauty_setting_float(settings, S_BRIGHTNESS, -50.0f, 50.0f) / 100.0f;
 	filter->warmth = beauty_setting_float(settings, S_WARMTH, -50.0f, 50.0f) / 100.0f;
@@ -558,6 +575,8 @@ static void beauty_check_effect_params(struct beauty_filter *filter)
 		{"detail", filter->p_detail},
 		{"skin_detect", filter->p_skin_detect},
 		{"skin_sensitivity", filter->p_skin_sensitivity},
+		{"mask_feather", filter->p_mask_feather},
+		{"mask_contrast", filter->p_mask_contrast},
 		{"brightness", filter->p_brightness},
 		{"warmth", filter->p_warmth},
 		{"saturation", filter->p_saturation},
@@ -1102,6 +1121,10 @@ static void beauty_render(void *data, gs_effect_t *unused)
 		gs_effect_set_float(filter->p_skin_detect, filter->skin_detect ? 1.0f : 0.0f);
 	if (filter->p_skin_sensitivity)
 		gs_effect_set_float(filter->p_skin_sensitivity, filter->skin_sensitivity);
+	if (filter->p_mask_feather)
+		gs_effect_set_float(filter->p_mask_feather, filter->mask_feather);
+	if (filter->p_mask_contrast)
+		gs_effect_set_float(filter->p_mask_contrast, filter->mask_contrast);
 	if (filter->p_brightness)
 		gs_effect_set_float(filter->p_brightness, filter->brightness);
 	if (filter->p_warmth)
@@ -1488,6 +1511,148 @@ static bool delete_preset_clicked(obs_properties_t *props, obs_property_t *prope
 	return true;
 }
 
+static bool current_custom_preset_name(obs_data_t *settings, char *out, size_t out_size)
+{
+	const char *id = obs_data_get_string(settings, S_PRESET);
+
+	if (!beauty_preset_is_custom_id(id))
+		return false;
+
+	return beauty_custom_preset_name_normalise(beauty_preset_custom_name(id), out, out_size);
+}
+
+static const char *preset_operation_error(enum beauty_custom_preset_result result)
+{
+	switch (result) {
+	case BEAUTY_CUSTOM_PRESET_INVALID_NAME:
+		return T_PRESET_STATUS_BAD;
+	case BEAUTY_CUSTOM_PRESET_NOT_FOUND:
+		return T_PRESET_STATUS_MISSING;
+	case BEAUTY_CUSTOM_PRESET_NAME_EXISTS:
+		return T_PRESET_STATUS_NAME_EXISTS;
+	case BEAUTY_CUSTOM_PRESET_WRITE_FAILED:
+		return T_PRESET_STATUS_WRITE;
+	case BEAUTY_CUSTOM_PRESET_OK:
+		break;
+	}
+
+	return T_PRESET_STATUS_WRITE;
+}
+
+static bool rename_preset_clicked(obs_properties_t *props, obs_property_t *property, void *data)
+{
+	struct beauty_filter *filter = properties_filter(props, data);
+	char old_name[BEAUTY_CUSTOM_PRESET_MAX_NAME + 1];
+	char new_name[BEAUTY_CUSTOM_PRESET_MAX_NAME + 1];
+	enum beauty_custom_preset_result result;
+	obs_data_t *settings;
+
+	UNUSED_PARAMETER(property);
+
+	if (!filter || !filter->context)
+		return false;
+
+	settings = obs_source_get_settings(filter->context);
+	if (!settings)
+		return false;
+
+	if (!current_custom_preset_name(settings, old_name, sizeof(old_name))) {
+		beauty_set_status(filter, T_PRESET_STATUS_NEED_CUSTOM);
+	} else if (!beauty_custom_preset_name_normalise(
+			   obs_data_get_string(settings, S_PRESET_NAME), new_name,
+			   sizeof(new_name))) {
+		beauty_set_status(filter, T_PRESET_STATUS_BAD);
+	} else {
+		result = beauty_custom_preset_rename(old_name, new_name);
+		if (result != BEAUTY_CUSTOM_PRESET_OK) {
+			beauty_set_status(filter, preset_operation_error(result));
+		} else {
+			char id[sizeof(BEAUTY_CUSTOM_PREFIX) + BEAUTY_CUSTOM_PRESET_MAX_NAME];
+
+			(void)snprintf(id, sizeof(id), "%s%s", BEAUTY_CUSTOM_PREFIX, new_name);
+			obs_data_set_string(settings, S_PRESET_NAME, new_name);
+			obs_data_set_string(settings, S_PRESET, id);
+			(void)snprintf(filter->preset_status, sizeof(filter->preset_status),
+				       T_PRESET_STATUS_RENAMED, new_name);
+			obs_source_update(filter->context, settings);
+		}
+	}
+
+	obs_data_release(settings);
+	return true;
+}
+
+static bool duplicate_preset_clicked(obs_properties_t *props, obs_property_t *property, void *data)
+{
+	struct beauty_filter *filter = properties_filter(props, data);
+	char source_name[BEAUTY_CUSTOM_PRESET_MAX_NAME + 1];
+	char new_name[BEAUTY_CUSTOM_PRESET_MAX_NAME + 1];
+	enum beauty_custom_preset_result result;
+	obs_data_t *settings;
+
+	UNUSED_PARAMETER(property);
+
+	if (!filter || !filter->context)
+		return false;
+
+	settings = obs_source_get_settings(filter->context);
+	if (!settings)
+		return false;
+
+	if (!current_custom_preset_name(settings, source_name, sizeof(source_name))) {
+		beauty_set_status(filter, T_PRESET_STATUS_NEED_CUSTOM);
+	} else if (!beauty_custom_preset_name_normalise(
+			   obs_data_get_string(settings, S_PRESET_NAME), new_name,
+			   sizeof(new_name))) {
+		beauty_set_status(filter, T_PRESET_STATUS_BAD);
+	} else {
+		result = beauty_custom_preset_duplicate(source_name, new_name);
+		if (result != BEAUTY_CUSTOM_PRESET_OK) {
+			beauty_set_status(filter, preset_operation_error(result));
+		} else {
+			char id[sizeof(BEAUTY_CUSTOM_PREFIX) + BEAUTY_CUSTOM_PRESET_MAX_NAME];
+
+			(void)snprintf(id, sizeof(id), "%s%s", BEAUTY_CUSTOM_PREFIX, new_name);
+			obs_data_set_string(settings, S_PRESET_NAME, new_name);
+			obs_data_set_string(settings, S_PRESET, id);
+			(void)snprintf(filter->preset_status, sizeof(filter->preset_status),
+				       T_PRESET_STATUS_DUPLICATED, new_name);
+			obs_source_update(filter->context, settings);
+		}
+	}
+
+	obs_data_release(settings);
+	return true;
+}
+
+static bool sort_presets_clicked(obs_properties_t *props, obs_property_t *property, void *data)
+{
+	struct beauty_filter *filter = properties_filter(props, data);
+	obs_data_t *settings;
+	size_t count;
+
+	UNUSED_PARAMETER(property);
+
+	if (!filter || !filter->context)
+		return false;
+
+	settings = obs_source_get_settings(filter->context);
+	if (!settings)
+		return false;
+
+	if (!beauty_custom_presets_sort()) {
+		beauty_set_status(filter, T_PRESET_STATUS_WRITE);
+	} else {
+		count = beauty_custom_preset_count();
+		(void)snprintf(filter->preset_status, sizeof(filter->preset_status),
+			       T_PRESET_STATUS_SORTED, (int)count);
+		obs_source_update(filter->context, settings);
+	}
+
+	obs_data_release(settings);
+	return true;
+}
+
 /* Export/import use OBS' own path property, so the file picker is native on
  * every platform without linking Qt or a platform dialog API. */
 static bool export_presets_clicked(obs_properties_t *props, obs_property_t *property, void *data)
@@ -1547,7 +1712,9 @@ static bool import_presets_clicked(obs_properties_t *props, obs_property_t *prop
 	if (!path || !*path) {
 		beauty_set_status(filter, T_PRESET_STATUS_PATH_MISSING);
 	} else {
-		imported = beauty_custom_presets_import(path, &skipped, &write_failed);
+		imported = beauty_custom_presets_import(
+			path, &skipped, &write_failed,
+			obs_data_get_bool(settings, S_PRESET_IMPORT_REPLACE));
 		if (write_failed) {
 			beauty_set_status(filter, T_PRESET_STATUS_WRITE);
 		} else if (imported == 0) {
@@ -1640,7 +1807,8 @@ struct reset_key {
 static const struct reset_key reset_smoothing[] = {
 	{S_AMOUNT, RESET_DOUBLE},	    {S_RADIUS, RESET_DOUBLE},
 	{S_DETAIL, RESET_DOUBLE},	    {S_SKIN_DETECT, RESET_BOOL},
-	{S_SKIN_SENSITIVITY, RESET_DOUBLE}, {S_MASK_PREVIEW, RESET_BOOL},
+	{S_SKIN_SENSITIVITY, RESET_DOUBLE}, {S_MASK_FEATHER, RESET_DOUBLE},
+	{S_MASK_CONTRAST, RESET_DOUBLE},    {S_MASK_PREVIEW, RESET_BOOL},
 };
 
 static const struct reset_key reset_complexion[] = {
@@ -1783,6 +1951,8 @@ static void beauty_update_visibility(obs_properties_t *props, bool skin_detect, 
 	const bool skin_or_face = skin_detect || face_aware;
 
 	beauty_is_visible(props, S_SKIN_SENSITIVITY, skin_or_face);
+	beauty_is_visible(props, S_MASK_FEATHER, skin_or_face);
+	beauty_is_visible(props, S_MASK_CONTRAST, skin_or_face);
 	beauty_is_visible(props, S_MASK_PREVIEW, skin_or_face);
 
 	beauty_is_visible(props, S_TEMPORAL, face_aware);
@@ -1860,12 +2030,15 @@ static void add_tooltips(obs_properties_t *props)
 		{S_PRESET_EXPORT_PATH, "Tooltip.PresetExportPath"},
 		{"preset_export", "Tooltip.PresetExport"},
 		{S_PRESET_IMPORT_PATH, "Tooltip.PresetImportPath"},
+		{S_PRESET_IMPORT_REPLACE, "Tooltip.PresetImportReplace"},
 		{"preset_import", "Tooltip.PresetImport"},
 		{S_AMOUNT, "Tooltip.Amount"},
 		{S_RADIUS, "Tooltip.Radius"},
 		{S_DETAIL, "Tooltip.Detail"},
 		{S_SKIN_DETECT, "Tooltip.SkinDetect"},
 		{S_SKIN_SENSITIVITY, "Tooltip.SkinSensitivity"},
+		{S_MASK_FEATHER, "Tooltip.MaskFeather"},
+		{S_MASK_CONTRAST, "Tooltip.MaskContrast"},
 		{S_MASK_PREVIEW, "Tooltip.MaskPreview"},
 		{S_BRIGHTNESS, "Tooltip.Brightness"},
 		{S_WARMTH, "Tooltip.Warmth"},
@@ -1953,8 +2126,13 @@ static obs_properties_t *beauty_properties(void *data)
 
 	obs_properties_add_text(props, S_PRESET_NAME, T_PRESET_NAME, OBS_TEXT_DEFAULT);
 	obs_properties_add_button2(props, "preset_save", T_PRESET_SAVE, save_preset_clicked, NULL);
+	obs_properties_add_button2(props, "preset_rename", T_PRESET_RENAME, rename_preset_clicked,
+				   NULL);
+	obs_properties_add_button2(props, "preset_duplicate", T_PRESET_DUPLICATE,
+				   duplicate_preset_clicked, NULL);
 	obs_properties_add_button2(props, "preset_delete", T_PRESET_DELETE, delete_preset_clicked,
 				   NULL);
+	obs_properties_add_button2(props, "preset_sort", T_PRESET_SORT, sort_presets_clicked, NULL);
 	obs_properties_add_button2(props, "preset_reset", T_PRESET_RESET, reset_settings_clicked,
 				   NULL);
 
@@ -1970,6 +2148,7 @@ static obs_properties_t *beauty_properties(void *data)
 					   export_presets_clicked, NULL);
 		obs_properties_add_path(group, S_PRESET_IMPORT_PATH, T_PRESET_IMPORT_PATH,
 					OBS_PATH_FILE, "JSON (*.json)", default_path);
+		obs_properties_add_bool(group, S_PRESET_IMPORT_REPLACE, T_PRESET_IMPORT_REPLACE);
 		obs_properties_add_button2(group, "preset_import", T_PRESET_IMPORT,
 					   import_presets_clicked, NULL);
 		obs_properties_add_group(props, "preset_files_group", T_GROUP_PRESET_FILES,
@@ -1997,6 +2176,8 @@ static obs_properties_t *beauty_properties(void *data)
 	p = obs_properties_add_bool(group, S_SKIN_DETECT, T_SKIN_DETECT);
 	obs_property_set_modified_callback(p, skin_detect_modified);
 	add_float_setting(group, S_SKIN_SENSITIVITY, T_SKIN_SENSITIVITY, 0.0, 1.0, 0.01);
+	add_float_setting(group, S_MASK_FEATHER, T_MASK_FEATHER, 0.0, 1.0, 0.01);
+	add_float_setting(group, S_MASK_CONTRAST, T_MASK_CONTRAST, 0.0, 1.0, 0.01);
 	add_bool_setting(group, S_MASK_PREVIEW, T_MASK_PREVIEW);
 	obs_properties_add_button2(group, "reset_smoothing", T_RESET_GROUP, reset_group_clicked,
 				   NULL);
@@ -2096,11 +2277,14 @@ static void beauty_defaults(obs_data_t *settings)
 {
 	obs_data_set_default_string(settings, S_PRESET, "custom");
 	obs_data_set_default_string(settings, S_PRESET_NAME, "");
+	obs_data_set_default_bool(settings, S_PRESET_IMPORT_REPLACE, false);
 	obs_data_set_default_double(settings, S_AMOUNT, 0.35);
 	obs_data_set_default_double(settings, S_RADIUS, 6.0);
 	obs_data_set_default_double(settings, S_DETAIL, 0.35);
 	obs_data_set_default_bool(settings, S_SKIN_DETECT, true);
 	obs_data_set_default_double(settings, S_SKIN_SENSITIVITY, 0.50);
+	obs_data_set_default_double(settings, S_MASK_FEATHER, 0.0);
+	obs_data_set_default_double(settings, S_MASK_CONTRAST, 0.0);
 	obs_data_set_default_bool(settings, S_MASK_PREVIEW, false);
 
 	obs_data_set_default_double(settings, S_BRIGHTNESS, 0.0);
@@ -2187,6 +2371,10 @@ static void *beauty_create(obs_data_t *settings, obs_source_t *context)
 		filter->p_skin_detect = gs_effect_get_param_by_name(filter->effect, "skin_detect");
 		filter->p_skin_sensitivity =
 			gs_effect_get_param_by_name(filter->effect, "skin_sensitivity");
+		filter->p_mask_feather =
+			gs_effect_get_param_by_name(filter->effect, "mask_feather");
+		filter->p_mask_contrast =
+			gs_effect_get_param_by_name(filter->effect, "mask_contrast");
 		filter->p_brightness = gs_effect_get_param_by_name(filter->effect, "brightness");
 		filter->p_warmth = gs_effect_get_param_by_name(filter->effect, "warmth");
 		filter->p_saturation = gs_effect_get_param_by_name(filter->effect, "saturation");

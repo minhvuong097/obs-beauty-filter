@@ -87,6 +87,8 @@ void beauty_preset_apply(obs_data_t *settings, const struct beauty_preset *prese
 	obs_data_set_double(settings, S_RADIUS, preset->radius);
 	obs_data_set_double(settings, S_DETAIL, preset->detail);
 	obs_data_set_double(settings, S_SKIN_SENSITIVITY, preset->skin_sensitivity);
+	obs_data_set_double(settings, S_MASK_FEATHER, 0.0);
+	obs_data_set_double(settings, S_MASK_CONTRAST, 0.0);
 	obs_data_set_double(settings, S_BRIGHTNESS, preset->brightness);
 	obs_data_set_double(settings, S_WARMTH, preset->warmth);
 	obs_data_set_double(settings, S_SATURATION, preset->saturation);

@@ -14,7 +14,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   machine. Import replaces same-name presets case-insensitively, skips invalid
   names, caps a file at 256 entries and reports imported/skipped counts in the
   status line. The file uses the same `version` + `presets` schema as
-  `custom-presets.json`.
+  `custom-presets.json`. A **Replace all existing custom presets** checkbox
+  restores an exact backup instead of merging, and is ignored when the file has
+  no valid entry so a bad file cannot empty the store.
+- **Advanced preset management.** Custom presets can now be renamed without
+  changing their values, duplicated under a new name, and sorted by name
+  (case-insensitively). Renames and duplicates reject built-in/reserved names,
+  collisions and write failures with distinct status messages.
+- **Mask feather and mask contrast.** Two new skin-mask controls refine the
+  transition without changing the detection threshold. Feather widens the
+  boundary with a small nine-tap average; contrast tightens it around the mask
+  midpoint. Both default to 0, so existing presets and saved scenes render
+  exactly as before.
 - **Toggle, cycling and compare hotkeys.** Each filter registers **Toggle Beauty
   Filter**, **Next preset**, **Previous preset** and **Hold to compare** under
   OBS **Settings → Hotkeys**. Toggle flips the source's enabled state, so the
@@ -22,9 +33,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   order (built-in presets, then custom presets) and wraps at both ends. Compare
   disables the filter only while the key is held and restores the previous
   state on release.
-- **`beauty-preset-test` export/import coverage.** The test round-trips two
-  presets through a fresh store, checks case-insensitive replacement, reserved
-  names, missing files and safe-save `.bak` hygiene.
+- **`beauty-preset-test` coverage.** The test round-trips two presets through a
+  fresh store, checks case-insensitive replacement, reserved names, missing
+  files and safe-save `.bak` hygiene. It also covers rename/duplicate results,
+  sorting, replace-all import, invalid-only files and mask feather/contrast
+  round-tripping through custom presets.
 - **Code signing policy and Windows version metadata.** The README now carries
   the policy SignPath Foundation requires, and the DLL embeds its product name
   and version from `BEAUTY_FILTER_VERSION`. The Windows job can sign the

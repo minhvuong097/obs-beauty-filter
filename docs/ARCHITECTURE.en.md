@@ -559,6 +559,8 @@ Future direction: presets, compute shaders for large radii, GPU timing, and opti
 | `detail` | double | 0..1 |
 | `skin_detect` | bool | |
 | `skin_sensitivity` | double | 0..1 |
+| `mask_feather` | double | 0..1, default 0; softens the mask edge |
+| `mask_contrast` | double | 0..1, default 0; tightens the mask edge |
 | `mask_preview` | bool | |
 | `brightness` | double | -50..50 |
 | `warmth` | double | -50..50 |
@@ -615,9 +617,16 @@ small and human-editable:
   save does not corrupt the previous file.
 - Names are trimmed, limited to 64 characters, and compared
   case-insensitively. They cannot match `custom` or a built-in preset id.
-- Schema 2 persists `light_balance`, `even_tone` and `under_eye`; version 1
-  files still load and every missing key falls back to the built-in Default
-  preset, so older or hand-edited files remain usable.
+- Schema 2 persists `light_balance`, `even_tone`, `under_eye`, `mask_feather`
+  and `mask_contrast`; version 1 files still load and every missing key falls
+  back to the built-in Default preset, so older or hand-edited files remain
+  usable.
+- Rename only changes the `name` key and keeps the values; duplicate copies the
+  whole item through JSON; sort compares names case-insensitively and rewrites
+  the file. All three report name collisions, invalid names and write failures
+  separately.
+- Import can merge or replace the whole store; replace mode only swaps the store
+  when the file contains at least one valid entry.
 - Tests override the path with `OBS_BEAUTY_CUSTOM_PRESET_PATH`; production
   builds resolve it through `obs_module_config_path()`.
 - The UI stores a transient status message in `struct beauty_filter`
