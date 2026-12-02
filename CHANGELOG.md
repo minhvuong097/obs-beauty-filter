@@ -15,11 +15,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   names, caps a file at 256 entries and reports imported/skipped counts in the
   status line. The file uses the same `version` + `presets` schema as
   `custom-presets.json`.
-- **Toggle and preset-cycling hotkeys.** Each filter registers **Toggle Beauty
-  Filter**, **Next preset** and **Previous preset** under OBS **Settings →
-  Hotkeys**. Toggle flips the source's enabled state, so the hotkey and the eye
-  icon in the filter list stay in sync. Cycling follows menu order (built-in
-  presets, then custom presets) and wraps at both ends.
+- **Toggle, cycling and compare hotkeys.** Each filter registers **Toggle Beauty
+  Filter**, **Next preset**, **Previous preset** and **Hold to compare** under
+  OBS **Settings → Hotkeys**. Toggle flips the source's enabled state, so the
+  hotkey and the eye icon in the filter list stay in sync. Cycling follows menu
+  order (built-in presets, then custom presets) and wraps at both ends. Compare
+  disables the filter only while the key is held and restores the previous
+  state on release.
 - **`beauty-preset-test` export/import coverage.** The test round-trips two
   presets through a fresh store, checks case-insensitive replacement, reserved
   names, missing files and safe-save `.bak` hygiene.

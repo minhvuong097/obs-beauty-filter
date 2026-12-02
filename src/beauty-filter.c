@@ -63,6 +63,7 @@
 #define T_HOTKEY_TOGGLE                obs_module_text("Hotkey.Toggle")
 #define T_HOTKEY_NEXT_PRESET           obs_module_text("Hotkey.NextPreset")
 #define T_HOTKEY_PREVIOUS_PRESET       obs_module_text("Hotkey.PreviousPreset")
+#define T_HOTKEY_COMPARE               obs_module_text("Hotkey.Compare")
 #define T_ERROR_INFO            obs_module_text("ErrorInfo")
 
 #define T_GROUP_DIAGNOSTICS     obs_module_text("Group.Diagnostics")
@@ -143,6 +144,8 @@ struct beauty_filter {
 	obs_hotkey_id toggle_hotkey;
 	obs_hotkey_id next_preset_hotkey;
 	obs_hotkey_id previous_preset_hotkey;
+	obs_hotkey_id compare_hotkey;
+	bool compare_was_enabled;
 	gs_effect_t *effect;
 
 	gs_eparam_t *p_image;
@@ -290,6 +293,27 @@ static void beauty_toggle_hotkey(void *data, obs_hotkey_id id, obs_hotkey_t *hot
 		return;
 
 	obs_source_set_enabled(filter->context, !obs_source_enabled(filter->context));
+}
+
+/* Momentary bypass for A/B checks.  The previous enabled state is restored on
+ * release, so holding the key never changes what the filter list shows after
+ * the user lets go. */
+static void beauty_compare_hotkey(void *data, obs_hotkey_id id, obs_hotkey_t *hotkey, bool pressed)
+{
+	struct beauty_filter *filter = data;
+
+	UNUSED_PARAMETER(id);
+	UNUSED_PARAMETER(hotkey);
+
+	if (!filter || !filter->context)
+		return;
+
+	if (pressed) {
+		filter->compare_was_enabled = obs_source_enabled(filter->context);
+		obs_source_set_enabled(filter->context, false);
+	} else {
+		obs_source_set_enabled(filter->context, filter->compare_was_enabled);
+	}
 }
 
 static float clamp_float(float value, float lo, float hi)
@@ -2121,6 +2145,9 @@ static void beauty_register_hotkeys(struct beauty_filter *filter)
 	filter->previous_preset_hotkey = obs_hotkey_register_source(
 		context, "obs-beauty-filter.previous-preset", T_HOTKEY_PREVIOUS_PRESET,
 		beauty_previous_preset_hotkey, filter);
+	filter->compare_hotkey =
+		obs_hotkey_register_source(context, "obs-beauty-filter.compare", T_HOTKEY_COMPARE,
+					   beauty_compare_hotkey, filter);
 }
 
 static void *beauty_create(obs_data_t *settings, obs_source_t *context)
@@ -2132,6 +2159,7 @@ static void *beauty_create(obs_data_t *settings, obs_source_t *context)
 	filter->toggle_hotkey = OBS_INVALID_HOTKEY_ID;
 	filter->next_preset_hotkey = OBS_INVALID_HOTKEY_ID;
 	filter->previous_preset_hotkey = OBS_INVALID_HOTKEY_ID;
+	filter->compare_hotkey = OBS_INVALID_HOTKEY_ID;
 
 	if (!effect_path) {
 		blog(LOG_ERROR, "[obs-beauty-filter] Could not find 'beauty_filter.effect'. "
@@ -2222,6 +2250,8 @@ static void beauty_destroy(void *data)
 		obs_hotkey_unregister(filter->next_preset_hotkey);
 	if (filter->previous_preset_hotkey != OBS_INVALID_HOTKEY_ID)
 		obs_hotkey_unregister(filter->previous_preset_hotkey);
+	if (filter->compare_hotkey != OBS_INVALID_HOTKEY_ID)
+		obs_hotkey_unregister(filter->compare_hotkey);
 
 	obs_enter_graphics();
 	beauty_release_resources(filter);

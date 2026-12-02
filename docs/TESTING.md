@@ -367,6 +367,7 @@ Khi thêm filter lần đầu, OBS sẽ compile cả 6 technique (`MaskPass`, `M
 | 46 | Lưu hai preset, **Xuất preset** ra file, xóa preset rồi **Nhập preset** | Cả hai preset quay lại menu; nhập lại lần nữa không tạo mục trùng; dòng trạng thái báo đúng số lượng |
 | 47 | Gán phím cho **Bật/tắt Beauty Filter** trong **Cài đặt → Phím tắt**, bấm phím | Filter bật/tắt như biểu tượng con mắt; trạng thái trong danh sách filter đổi theo |
 | 48 | Gán phím **Preset kế tiếp** / **Preset trước**, bấm vài lần | Preset đổi theo thứ tự menu và quay vòng qua preset tùy chỉnh; mở lại bảng thuộc tính thấy đúng preset đang chọn |
+| 49 | Gán phím **Giữ để so sánh**, giữ rồi nhả | Trong lúc giữ thấy ảnh gốc; nhả ra filter trở lại đúng trạng thái bật/tắt trước đó |
 
 ## 9. Hướng dẫn benchmark — Intel i5-1235U
 

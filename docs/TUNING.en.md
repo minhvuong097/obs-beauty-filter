@@ -224,6 +224,11 @@ order: the 8 built-in presets first, then custom presets, wrapping at both ends.
 From a manually tuned **Custom** state, **Next preset** starts at the first
 preset and **Previous preset** starts at the last one.
 
+**Hold to compare** temporarily disables the filter while the key is held and
+restores the previous state on release. Use it to check for flat skin, lost
+texture or a colour shift against the original without opening the properties
+page.
+
 If the effect or a GPU texture cannot be created, the property page shows a red
 error message and the source passes through unchanged (no black frame). Check
 the OBS log for the exact allocation or shader error, then reopen the filter or

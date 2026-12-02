@@ -101,7 +101,7 @@ steps are in [`assets/demo/README.md`](assets/demo/README.md).
 - **Built-in starting presets**: Natural, Cinema, Studio, Soft, Beard, Dark skin, HDR and Default. Pick one, then fine-tune; any manual change marks the selection as **Custom**.
 - **Custom presets**: save, overwrite, reload and delete your own looks. They are stored as `custom-presets.json` in the OBS module config directory and survive scene-collection changes and restarts.
 - **Preset export/import**: write every custom preset to a JSON file for backup or another machine, then import it back; same-name presets are replaced and invalid entries are skipped.
-- **Hotkeys**: assign keys in **Settings → Hotkeys** to switch the filter on or off, or to move to the **next/previous preset** without opening the properties page.
+- **Hotkeys**: assign keys in **Settings → Hotkeys** to switch the filter on or off, move to the **next/previous preset**, or **hold to compare** against the original without opening the properties page.
 - **Reset button**: return every control to the Default preset without removing the filter.
 - **Safe failure**: if the effect or a GPU texture cannot be created, the properties page shows an error and the source passes through unchanged instead of rendering black.
 - **Three performance levels**: Fast / Balanced / High.
@@ -412,7 +412,7 @@ same `.plugin` layout manually; see [docs/TESTING.en.md](docs/TESTING.en.md).
 7. Enable **Split preview** to compare the left half (original) with the right half (processed), then drag **Split position** to place the divider where you need it and turn it off.
 8. If skin looks flat, raise **Detail preservation**, lower **Amount** or **Radius**.
 9. If the mask flickers during head motion, raise **Temporal mask stability** (`0.6–0.75`). If you see ghosting, lower it to `0.3–0.5`.
-10. To move a look to another machine, use **Export presets** / **Import presets** in the **Preset files** group. To toggle or switch presets quickly while live, assign keys to **Toggle Beauty Filter**, **Next preset** and **Previous preset** in **Settings → Hotkeys**.
+10. To move a look to another machine, use **Export presets** / **Import presets** in the **Preset files** group. To toggle, switch presets or compare quickly while live, assign keys to **Toggle Beauty Filter**, **Next preset**, **Previous preset** and **Hold to compare** in **Settings → Hotkeys**.
 
 ## Parameters
 

@@ -225,6 +225,10 @@ hai đầu. Nếu đang ở trạng thái **Tùy chỉnh** (thông số sửa ta
 tiếp** bắt đầu từ preset đầu tiên còn **Preset trước** bắt đầu từ preset cuối
 cùng.
 
+**Giữ để so sánh** tạm tắt filter trong lúc giữ phím rồi khôi phục đúng trạng
+thái trước đó khi nhả. Dùng phím này để kiểm tra nhanh da có bị bệt, mất
+texture hoặc lệch màu so với ảnh gốc mà không phải mở bảng thuộc tính.
+
 Nếu effect hoặc texture GPU không tạo được, trang thuộc tính hiện thông báo lỗi
 màu đỏ và nguồn đi qua nguyên vẹn (không ra frame đen). Xem log OBS để biết lỗi
 cấp phát hoặc shader cụ thể, rồi mở lại filter hoặc khởi động lại OBS.
