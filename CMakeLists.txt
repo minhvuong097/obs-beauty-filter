@@ -176,6 +176,15 @@ set_target_properties(
     C_VISIBILITY_PRESET default
 )
 
+# The macOS bundle is loaded by OBS.app, whose libobs.framework lives in
+# Contents/Frameworks.  Set this only on the plugin: a global install rpath
+# would also be applied to the test executables and break them in the build
+# tree.
+if(APPLE)
+  set_target_properties(${TARGET_NAME} PROPERTIES
+    INSTALL_RPATH "@executable_path/../Frameworks")
+endif()
+
 set(BEAUTY_OBS_HELPERS FALSE)
 if(COMMAND set_target_properties_obs)
   # This helper already installs the binary and calls
