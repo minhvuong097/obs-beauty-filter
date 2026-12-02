@@ -405,6 +405,108 @@ static void check_legacy_custom_presets(void)
 	beauty_custom_presets_reload();
 }
 
+static void check_preset_export_import(void)
+{
+	const char *store = "beauty-preset-io-store.json";
+	const char *store_backup = "beauty-preset-io-store.json.bak";
+	const char *store2 = "beauty-preset-io-store2.json";
+	const char *store2_backup = "beauty-preset-io-store2.json.bak";
+	const char *exported = "beauty-preset-io-export.json";
+	const char *backup = "beauty-preset-io-export.json.bak";
+	const char *temp = "beauty-preset-io-export.json.tmp";
+	const char *bad_file = "beauty-preset-io-bad.json";
+	const char *bad_backup = "beauty-preset-io-bad.json.bak";
+	obs_data_t *settings;
+	size_t skipped = 0;
+	FILE *file;
+
+	/* Safe-save leaves a .bak next to the store, and loading falls back to
+	 * it when the main file is gone.  Remove both or a previous run leaks
+	 * presets into this one. */
+	remove(store);
+	remove(store_backup);
+	remove(store2);
+	remove(store2_backup);
+	remove(exported);
+	remove(backup);
+	remove(temp);
+	remove(bad_file);
+	remove(bad_backup);
+
+	set_custom_path(store);
+	beauty_custom_presets_reload();
+
+	settings = obs_data_create();
+	if (!settings)
+		return;
+
+	beauty_preset_apply(settings, beauty_preset_find("cinema"));
+	obs_data_set_double(settings, S_AMOUNT, 0.21);
+	expect(beauty_custom_preset_save("Share One", settings),
+	       "first preset must save for export");
+	obs_data_set_double(settings, S_AMOUNT, 0.78);
+	expect(beauty_custom_preset_save("Share Two", settings),
+	       "second preset must save for export");
+
+	expect(!beauty_custom_presets_export(NULL), "NULL export path must be rejected");
+	expect(!beauty_custom_presets_export(""), "empty export path must be rejected");
+	expect(beauty_custom_presets_export(exported), "custom presets must export");
+
+	file = fopen(exported, "r");
+	expect(file != NULL, "exported preset file must exist");
+	if (file)
+		fclose(file);
+
+	/* A fresh store proves the import reads the file, not the cache. */
+	set_custom_path(store2);
+	beauty_custom_presets_reload();
+	expect(beauty_custom_preset_count() == 0, "second store must start empty");
+	expect(beauty_custom_presets_import(exported, &skipped) == 2,
+	       "both exported presets must import");
+	expect(skipped == 0, "valid import must not skip entries");
+	expect(beauty_custom_preset_count() == 2, "imported presets must be listed");
+	expect(beauty_custom_preset_exists("share one"),
+	       "imported preset lookup must be case-insensitive");
+
+	obs_data_set_double(settings, S_AMOUNT, 0.0);
+	expect(beauty_custom_preset_apply(settings, "Share One"), "imported preset must apply");
+	expect_double(settings, S_AMOUNT, 0.21, "imported preset amount");
+
+	/* Importing the same file again replaces, never duplicates. */
+	expect(beauty_custom_presets_import(exported, &skipped) == 2,
+	       "second import must still report two entries");
+	expect(beauty_custom_preset_count() == 2, "second import must not duplicate presets");
+
+	/* Reserved names are skipped, valid neighbours still import. */
+	file = fopen(bad_file, "w");
+	if (file) {
+		fputs("{\"version\":2,\"presets\":["
+		      "{\"name\":\"natural\",\"amount\":0.5},"
+		      "{\"name\":\"Kept\",\"amount\":0.33}]}",
+		      file);
+		fclose(file);
+		expect(beauty_custom_presets_import(bad_file, &skipped) == 1,
+		       "only the valid entry must import");
+		expect(skipped == 1, "reserved name must be counted as skipped");
+		expect(beauty_custom_preset_exists("Kept"), "valid neighbour must import");
+	}
+
+	expect(beauty_custom_presets_import("beauty-preset-io-missing.json", &skipped) == 0,
+	       "missing import file must return zero");
+
+	obs_data_release(settings);
+	remove(store);
+	remove(store_backup);
+	remove(store2);
+	remove(store2_backup);
+	remove(exported);
+	remove(backup);
+	remove(temp);
+	remove(bad_file);
+	remove(bad_backup);
+	beauty_custom_presets_reload();
+}
+
 int main(void)
 {
 	/* obs_data_* is self-contained; no graphics/display or obs_startup(). */
@@ -415,6 +517,7 @@ int main(void)
 	check_null_arguments();
 	check_custom_presets();
 	check_legacy_custom_presets();
+	check_preset_export_import();
 
 	if (failures) {
 		fprintf(stderr, "%d preset test failure(s)\n", failures);

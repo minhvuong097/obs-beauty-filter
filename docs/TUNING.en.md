@@ -199,6 +199,26 @@ Default preset.
 **Reset to defaults** restores the whole filter to the Default preset. It does
 not delete custom presets.
 
+### Sharing presets and the toggle hotkey
+
+The **Preset files** group just below the preset buttons has two rows:
+
+1. **Export file** + **Export presets** writes every custom preset to a JSON
+   file. The default location is the OBS module config directory, but you can
+   choose any folder.
+2. **Import file** + **Import presets** merges presets from a JSON file. A
+   preset with the same name (case-insensitive) is replaced; invalid names and
+   entries beyond 256 are skipped, and the status line reports the counts.
+
+The exported file uses the same schema as `custom-presets.json` (`version` +
+`presets`), so it is safe to back up or hand to another user. Built-in presets
+are not included.
+
+To toggle the filter during a stream, open **Settings → Hotkeys** in OBS, find
+**Beauty Filter** and assign a key to **Toggle Beauty Filter**. The hotkey flips
+the filter's enabled state exactly like the eye icon in the filter list, so the
+UI and the hotkey never disagree.
+
 If the effect or a GPU texture cannot be created, the property page shows a red
 error message and the source passes through unchanged (no black frame). Check
 the OBS log for the exact allocation or shader error, then reopen the filter or

@@ -19,6 +19,7 @@
 #include <graphics/graphics.h>
 #include <graphics/vec2.h>
 #include <graphics/vec4.h>
+#include <obs-hotkey.h>
 
 #include <math.h>
 #include <stdio.h>
@@ -45,6 +46,20 @@
 #define T_PRESET_STATUS_WRITE   obs_module_text("Preset.StatusWriteFailed")
 #define T_PRESET_STATUS_MISSING obs_module_text("Preset.StatusNotFound")
 #define T_PRESET_STATUS_RESET   obs_module_text("Preset.StatusReset")
+
+/* Preset files and hotkey */
+#define T_GROUP_PRESET_FILES           obs_module_text("Group.PresetFiles")
+#define T_PRESET_EXPORT                obs_module_text("Preset.Export")
+#define T_PRESET_IMPORT                obs_module_text("Preset.Import")
+#define T_PRESET_EXPORT_PATH           obs_module_text("Preset.ExportPath")
+#define T_PRESET_IMPORT_PATH           obs_module_text("Preset.ImportPath")
+#define T_PRESET_STATUS_EXPORTED       obs_module_text("Preset.StatusExported")
+#define T_PRESET_STATUS_EXPORT_EMPTY   obs_module_text("Preset.StatusExportEmpty")
+#define T_PRESET_STATUS_IMPORTED       obs_module_text("Preset.StatusImported")
+#define T_PRESET_STATUS_IMPORT_SKIPPED obs_module_text("Preset.StatusImportSkipped")
+#define T_PRESET_STATUS_IMPORT_EMPTY   obs_module_text("Preset.StatusImportEmpty")
+#define T_PRESET_STATUS_PATH_MISSING   obs_module_text("Preset.StatusPathMissing")
+#define T_HOTKEY_TOGGLE                obs_module_text("Hotkey.Toggle")
 #define T_ERROR_INFO            obs_module_text("ErrorInfo")
 
 #define T_GROUP_DIAGNOSTICS     obs_module_text("Group.Diagnostics")
@@ -122,6 +137,7 @@ static const char *beauty_technique(enum beauty_quality quality);
 
 struct beauty_filter {
 	obs_source_t *context;
+	obs_hotkey_id toggle_hotkey;
 	gs_effect_t *effect;
 
 	gs_eparam_t *p_image;
@@ -241,7 +257,7 @@ struct beauty_filter {
 	bool history_valid;
 	int mask_index;
 	uint32_t frame_counter;
-	char preset_status[192];
+	char preset_status[512];
 	char diagnostics_status[BEAUTY_DIAGNOSTICS_PATH_MAX + 192];
 
 	struct beauty_face_region auto_face;
@@ -253,6 +269,22 @@ static const char *beauty_get_name(void *unused)
 {
 	UNUSED_PARAMETER(unused);
 	return obs_module_text("BeautyFilter");
+}
+
+/* OBS shows this under Settings -> Hotkeys for the filter source.  Toggling
+ * the source's enabled state is exactly what the eye icon in the filter list
+ * does, so the hotkey and the UI stay in sync. */
+static void beauty_toggle_hotkey(void *data, obs_hotkey_id id, obs_hotkey_t *hotkey, bool pressed)
+{
+	struct beauty_filter *filter = data;
+
+	UNUSED_PARAMETER(id);
+	UNUSED_PARAMETER(hotkey);
+
+	if (!pressed || !filter || !filter->context)
+		return;
+
+	obs_source_set_enabled(filter->context, !obs_source_enabled(filter->context));
 }
 
 static float clamp_float(float value, float lo, float hi)
@@ -1308,6 +1340,91 @@ static bool delete_preset_clicked(obs_properties_t *props, obs_property_t *prope
 	return true;
 }
 
+/* Export/import use OBS' own path property, so the file picker is native on
+ * every platform without linking Qt or a platform dialog API. */
+static bool export_presets_clicked(obs_properties_t *props, obs_property_t *property, void *data)
+{
+	struct beauty_filter *filter = properties_filter(props, data);
+	obs_data_t *settings;
+	const char *path;
+	size_t count;
+
+	UNUSED_PARAMETER(property);
+
+	if (!filter || !filter->context)
+		return false;
+
+	settings = obs_source_get_settings(filter->context);
+	if (!settings)
+		return false;
+
+	path = obs_data_get_string(settings, S_PRESET_EXPORT_PATH);
+	count = beauty_custom_preset_count();
+
+	if (!path || !*path) {
+		beauty_set_status(filter, T_PRESET_STATUS_PATH_MISSING);
+	} else if (count == 0) {
+		beauty_set_status(filter, T_PRESET_STATUS_EXPORT_EMPTY);
+	} else if (!beauty_custom_presets_export(path)) {
+		beauty_set_status(filter, T_PRESET_STATUS_WRITE);
+	} else {
+		(void)snprintf(filter->preset_status, sizeof(filter->preset_status),
+			       T_PRESET_STATUS_EXPORTED, (int)count, path);
+		blog(LOG_INFO, "[obs-beauty-filter] exported %d presets to '%s'", (int)count, path);
+	}
+
+	obs_data_release(settings);
+	return true;
+}
+
+static bool import_presets_clicked(obs_properties_t *props, obs_property_t *property, void *data)
+{
+	struct beauty_filter *filter = properties_filter(props, data);
+	obs_data_t *settings;
+	const char *path;
+	size_t skipped = 0;
+	size_t imported;
+
+	UNUSED_PARAMETER(property);
+
+	if (!filter || !filter->context)
+		return false;
+
+	settings = obs_source_get_settings(filter->context);
+	if (!settings)
+		return false;
+
+	path = obs_data_get_string(settings, S_PRESET_IMPORT_PATH);
+	if (!path || !*path) {
+		beauty_set_status(filter, T_PRESET_STATUS_PATH_MISSING);
+	} else {
+		imported = beauty_custom_presets_import(path, &skipped);
+		if (imported == 0) {
+			beauty_set_status(filter, T_PRESET_STATUS_IMPORT_EMPTY);
+		} else if (skipped > 0) {
+			(void)snprintf(filter->preset_status, sizeof(filter->preset_status),
+				       T_PRESET_STATUS_IMPORT_SKIPPED, (int)imported, (int)skipped,
+				       path);
+			blog(LOG_INFO,
+			     "[obs-beauty-filter] imported %d presets from '%s' (%d skipped)",
+			     (int)imported, path, (int)skipped);
+		} else {
+			(void)snprintf(filter->preset_status, sizeof(filter->preset_status),
+				       T_PRESET_STATUS_IMPORTED, (int)imported, path);
+			blog(LOG_INFO, "[obs-beauty-filter] imported %d presets from '%s'",
+			     (int)imported, path);
+		}
+
+		/* Rebuild the properties page so the dropdown lists the new
+		 * presets without closing and reopening the filter. */
+		if (imported > 0)
+			obs_source_update(filter->context, settings);
+	}
+
+	obs_data_release(settings);
+	return true;
+}
+
 static bool beauty_mark_custom(obs_data_t *settings)
 {
 	const char *preset = obs_data_get_string(settings, S_PRESET);
@@ -1589,6 +1706,10 @@ static void add_tooltips(obs_properties_t *props)
 		{"copy_diagnostics", "Tooltip.Diagnostics"},
 		{S_PRESET, "Tooltip.Preset"},
 		{S_PRESET_NAME, "Tooltip.PresetName"},
+		{S_PRESET_EXPORT_PATH, "Tooltip.PresetExportPath"},
+		{"preset_export", "Tooltip.PresetExport"},
+		{S_PRESET_IMPORT_PATH, "Tooltip.PresetImportPath"},
+		{"preset_import", "Tooltip.PresetImport"},
 		{S_AMOUNT, "Tooltip.Amount"},
 		{S_RADIUS, "Tooltip.Radius"},
 		{S_DETAIL, "Tooltip.Detail"},
@@ -1685,6 +1806,25 @@ static obs_properties_t *beauty_properties(void *data)
 				   NULL);
 	obs_properties_add_button2(props, "preset_reset", T_PRESET_RESET, reset_settings_clicked,
 				   NULL);
+
+	/* Preset files: one row per direction, because OBS path properties keep
+	 * their own browse button and value. */
+	{
+		char *default_path = obs_module_config_path("obs-beauty-filter-presets.json");
+
+		group = obs_properties_create();
+		obs_properties_add_path(group, S_PRESET_EXPORT_PATH, T_PRESET_EXPORT_PATH,
+					OBS_PATH_FILE_SAVE, "JSON (*.json)", default_path);
+		obs_properties_add_button2(group, "preset_export", T_PRESET_EXPORT,
+					   export_presets_clicked, NULL);
+		obs_properties_add_path(group, S_PRESET_IMPORT_PATH, T_PRESET_IMPORT_PATH,
+					OBS_PATH_FILE, "JSON (*.json)", default_path);
+		obs_properties_add_button2(group, "preset_import", T_PRESET_IMPORT,
+					   import_presets_clicked, NULL);
+		obs_properties_add_group(props, "preset_files_group", T_GROUP_PRESET_FILES,
+					 OBS_GROUP_NORMAL, group);
+		bfree(default_path);
+	}
 
 	if (filter && filter->preset_status[0]) {
 		info = obs_properties_add_text(props, "preset_status_info", filter->preset_status,
@@ -1848,6 +1988,7 @@ static void *beauty_create(obs_data_t *settings, obs_source_t *context)
 	char *effect_path = obs_module_file("beauty_filter.effect");
 
 	filter->context = context;
+	filter->toggle_hotkey = OBS_INVALID_HOTKEY_ID;
 
 	if (!effect_path) {
 		blog(LOG_ERROR, "[obs-beauty-filter] Could not find 'beauty_filter.effect'. "
@@ -1923,6 +2064,8 @@ static void *beauty_create(obs_data_t *settings, obs_source_t *context)
 	}
 
 	bfree(effect_path);
+	filter->toggle_hotkey = obs_hotkey_register_source(
+		context, "obs-beauty-filter.toggle", T_HOTKEY_TOGGLE, beauty_toggle_hotkey, filter);
 	beauty_update(filter, settings);
 	return filter;
 }
@@ -1930,6 +2073,9 @@ static void *beauty_create(obs_data_t *settings, obs_source_t *context)
 static void beauty_destroy(void *data)
 {
 	struct beauty_filter *filter = data;
+
+	if (filter->toggle_hotkey != OBS_INVALID_HOTKEY_ID)
+		obs_hotkey_unregister(filter->toggle_hotkey);
 
 	obs_enter_graphics();
 	beauty_release_resources(filter);

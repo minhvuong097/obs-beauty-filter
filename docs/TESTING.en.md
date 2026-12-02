@@ -104,6 +104,12 @@ the Default preset. A schema 2 round-trip verifies that `light_balance`,
 verifies that old presets still apply with Default values for the new keys. The
 temporary files (`json`, `.tmp`, `.bak`) are removed at the end.
 
+The export/import test saves two presets, exports them, switches to a fresh
+store and imports them back to prove the round-trip goes through disk. A second
+import confirms same-name presets are replaced rather than duplicated, and a
+file with a reserved name imports only its valid entry. Name matching is
+case-insensitive.
+
 ## 4. Diagnostics unit test
 
 Pure CPU test, no graphics or clipboard required:
@@ -304,7 +310,7 @@ If a backend returns bottom-up rows (some drivers/backends may), the `pattern ey
 Open **Help → Log Files → View Current Log** and look for:
 
 - `Loading module: obs-beauty-filter` — module loaded.
-- `[obs-beauty-filter] version 1.11.0 loaded (GPL-2.0-or-later)` — the build
+- `[obs-beauty-filter] version 1.12.0 loaded (GPL-2.0-or-later)` — the build
   actually running; the same line is shown at the bottom of the properties page,
   so mention it in a bug report.
 - `Failed to load '...beauty_filter.effect'` — must **not** appear.
@@ -369,6 +375,8 @@ On first use, OBS compiles all six techniques (`MaskPass`, `MaskAnalysis`, `Blur
 | 43 | Press **Save diagnostics** on Linux/macOS | The status line shows the path; `obs-beauty-filter-diagnostics.txt` exists in the OBS config directory with the same fields |
 | 44 | Make the config directory read-only, then press again | The status line reports a failure, the OBS log has a warning, and the plugin does not crash |
 | 45 | Install the macOS arm64 package, clear quarantine, open OBS 33 | The plugin loads from `~/Library/Application Support/obs-studio/plugins/obs-beauty-filter.plugin`, the filter runs, and diagnostics write under `~/Library/Application Support/obs-studio/` |
+| 46 | Save two presets, **Export presets**, delete them, then **Import presets** | Both presets return to the menu; importing again creates no duplicates; the status line reports the counts |
+| 47 | Assign a key to **Toggle Beauty Filter** in **Settings → Hotkeys**, press it | The filter toggles like the eye icon and the state in the filter list follows |
 
 ## 9. Benchmark guide — Intel i5-1235U
 
@@ -477,7 +485,7 @@ Windows CI compiles `installer/obs-beauty-filter.iss` with Inno Setup 6 after
 packaging and then installs the setup silently into a temporary directory:
 
 ```powershell
-.\obs-beauty-filter-1.11.0-windows-x64-setup.exe /VERYSILENT /SUPPRESSMSGBOXES `
+.\obs-beauty-filter-1.12.0-windows-x64-setup.exe /VERYSILENT /SUPPRESSMSGBOXES `
   /NORESTART /SP- /DIR=C:\temp\beauty-installer-test /LOG=install.log
 ```
 

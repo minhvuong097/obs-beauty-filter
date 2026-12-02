@@ -20,6 +20,10 @@ extern "C" {
 
 #define BEAUTY_CUSTOM_PRESET_MAX_NAME 64
 
+/* Upper bound on presets accepted from one imported file.  Keeps a corrupt or
+ * hostile file from filling the config directory or the preset menu. */
+#define BEAUTY_CUSTOM_PRESET_IMPORT_MAX 256
+
 /* Trims surrounding whitespace, rejects empty/reserved/control-character
  * names and writes the cleaned name to out.  Returns false on error. */
 bool beauty_custom_preset_name_normalise(const char *name, char *out, size_t out_size);
@@ -37,6 +41,16 @@ bool beauty_custom_preset_save(const char *name, obs_data_t *settings);
 bool beauty_custom_preset_apply(obs_data_t *settings, const char *name);
 
 bool beauty_custom_preset_delete(const char *name);
+
+/* Writes every custom preset to path as a standalone JSON document that can be
+ * copied to another machine.  Returns false if the file cannot be written. */
+bool beauty_custom_presets_export(const char *path);
+
+/* Merges the presets in path into the local store, replacing entries with the
+ * same case-insensitive name.  Invalid names and entries beyond
+ * BEAUTY_CUSTOM_PRESET_IMPORT_MAX are skipped and counted in *skipped (which
+ * may be NULL).  Returns the number imported, or 0 when nothing was read. */
+size_t beauty_custom_presets_import(const char *path, size_t *skipped);
 
 /* Drops the in-memory cache.  The next call reloads from disk.  Useful for
  * tests and for picking up external edits. */

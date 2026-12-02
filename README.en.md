@@ -36,7 +36,7 @@
   <a href="#license">License</a>
 </p>
 
-A GPU beauty filter for **OBS Studio** on Windows, Linux and macOS. Windows/Linux are fully tested; the macOS arm64 package is built and packaged in CI, ad-hoc signed but **not notarized**, and has no runtime test. Version **1.11.0** runs entirely on the GPU, plugs into the standard OBS filter pipeline, uses no AI model, never reads a full-resolution frame back to the CPU, and has no third-party runtime dependency.
+A GPU beauty filter for **OBS Studio** on Windows, Linux and macOS. Windows/Linux are fully tested; the macOS arm64 package is built and packaged in CI, ad-hoc signed but **not notarized**, and has no runtime test. Version **1.12.0** runs entirely on the GPU, plugs into the standard OBS filter pipeline, uses no AI model, never reads a full-resolution frame back to the CPU, and has no third-party runtime dependency.
 
 Goal: natural-looking skin for livestreams/webcams **and high-resolution cameras** while preserving eyes, eyebrows, hair, pores and the face outline — with correct HDR handling.
 
@@ -100,6 +100,8 @@ steps are in [`assets/demo/README.md`](assets/demo/README.md).
 - **Per-group reset**: each group has its own reset button that restores that group's defaults without losing the rest of the tuning.
 - **Built-in starting presets**: Natural, Cinema, Studio, Soft, Beard, Dark skin, HDR and Default. Pick one, then fine-tune; any manual change marks the selection as **Custom**.
 - **Custom presets**: save, overwrite, reload and delete your own looks. They are stored as `custom-presets.json` in the OBS module config directory and survive scene-collection changes and restarts.
+- **Preset export/import**: write every custom preset to a JSON file for backup or another machine, then import it back; same-name presets are replaced and invalid entries are skipped.
+- **Toggle hotkey**: assign a key in **Settings → Hotkeys** to switch the filter on or off without opening the properties page.
 - **Reset button**: return every control to the Default preset without removing the filter.
 - **Safe failure**: if the effect or a GPU texture cannot be created, the properties page shows an error and the source passes through unchanged instead of rendering black.
 - **Three performance levels**: Fast / Balanced / High.
@@ -141,7 +143,7 @@ obs-beauty-filter/
 ├── tests/
 │   ├── load-test.c          # load + render + mask/face/light/HDR integration test
 │   ├── render-matrix-test.c # 8 presets x 4 resolutions + 16F golden test
-│   ├── preset-test.c        # built-in/custom preset unit test
+│   ├── preset-test.c        # built-in/custom preset + export/import unit test
 │   ├── face-region-test.c   # face-detector unit test
 │   └── golden/
 │       └── render-matrix.txt # sampled golden image used by Linux CI
@@ -182,7 +184,7 @@ Full matrix per OBS version and colour space: [docs/COMPATIBILITY.en.md](docs/CO
 
 #### Option A — installer `.exe` (recommended)
 
-Download `obs-beauty-filter-1.11.0-windows-x64-setup.exe` from
+Download `obs-beauty-filter-1.12.0-windows-x64-setup.exe` from
 **[GitHub Releases](https://github.com/minhvuong097/obs-beauty-filter/releases/latest)**
 and run it. The installer:
 
@@ -213,7 +215,7 @@ your OBS scenes, profiles and custom presets untouched.
 
 #### Option B — prebuilt ZIP (manual install)
 
-- Windows x64: `obs-beauty-filter-1.11.0-windows-x64.zip`
+- Windows x64: `obs-beauty-filter-1.12.0-windows-x64.zip`
 - Each release includes `SHA256SUMS.txt` so you can verify the download.
 
 **OBS Studio 33+ — new layout:**
@@ -353,12 +355,12 @@ set `INSTALL_LIBDIR=...` for Debian/Ubuntu multiarch).
 ### macOS
 
 The macOS package is an **arm64** build for Apple Silicon and requires macOS 13+
-with OBS Studio 33+. Download `obs-beauty-filter-1.11.0-macos-arm64.zip` from
+with OBS Studio 33+. Download `obs-beauty-filter-1.12.0-macos-arm64.zip` from
 **[GitHub Releases](https://github.com/minhvuong097/obs-beauty-filter/releases/latest)**,
 quit OBS, and extract it straight into the user plugin directory:
 
 ```bash
-unzip obs-beauty-filter-1.11.0-macos-arm64.zip \
+unzip obs-beauty-filter-1.12.0-macos-arm64.zip \
   -d "$HOME/Library/Application Support/obs-studio/plugins"
 ```
 
@@ -410,6 +412,7 @@ same `.plugin` layout manually; see [docs/TESTING.en.md](docs/TESTING.en.md).
 7. Enable **Split preview** to compare the left half (original) with the right half (processed), then drag **Split position** to place the divider where you need it and turn it off.
 8. If skin looks flat, raise **Detail preservation**, lower **Amount** or **Radius**.
 9. If the mask flickers during head motion, raise **Temporal mask stability** (`0.6–0.75`). If you see ghosting, lower it to `0.3–0.5`.
+10. To move a look to another machine, use **Export presets** / **Import presets** in the **Preset files** group. To toggle quickly while live, assign a key to **Toggle Beauty Filter** in **Settings → Hotkeys**.
 
 ## Parameters
 

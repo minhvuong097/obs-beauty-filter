@@ -88,6 +88,30 @@ static char *custom_path(void)
 #endif
 }
 
+/* os_mkdirs() creates the whole chain, but it needs the directory part on its
+ * own.  Export targets are user-chosen, so they may not exist yet. */
+static void ensure_parent_dir(const char *path)
+{
+	char *copy = bstrdup(path);
+	char *slash;
+	char *backslash;
+
+	if (!copy)
+		return;
+
+	slash = strrchr(copy, '/');
+	backslash = strrchr(copy, '\\');
+	if (backslash && (!slash || backslash > slash))
+		slash = backslash;
+
+	if (slash && slash != copy) {
+		*slash = '\0';
+		(void)os_mkdirs(copy);
+	}
+
+	bfree(copy);
+}
+
 void beauty_custom_presets_reload(void)
 {
 	if (custom_array)
@@ -420,4 +444,103 @@ bool beauty_custom_preset_delete(const char *name)
 	}
 
 	return true;
+}
+
+bool beauty_custom_presets_export(const char *path)
+{
+	obs_data_t *root;
+	bool ok;
+
+	if (!path || !*path)
+		return false;
+
+	ensure_parent_dir(path);
+
+	root = obs_data_create();
+	obs_data_set_int(root, "version", BEAUTY_CUSTOM_SCHEMA_VERSION);
+	obs_data_set_array(root, "presets", custom_array_get());
+	ok = obs_data_save_json_safe(root, path, "tmp", "bak");
+	if (!ok)
+		blog(LOG_WARNING, "[obs-beauty-filter] Could not export presets to '%s'", path);
+	obs_data_release(root);
+
+	return ok;
+}
+
+size_t beauty_custom_presets_import(const char *path, size_t *skipped)
+{
+	obs_data_t *root;
+	obs_data_array_t *loaded;
+	obs_data_array_t *array;
+	size_t count;
+	size_t imported = 0;
+	size_t bad = 0;
+
+	if (skipped)
+		*skipped = 0;
+	if (!path || !*path)
+		return 0;
+
+	root = obs_data_create_from_json_file_safe(path, "bak");
+	if (!root) {
+		blog(LOG_WARNING, "[obs-beauty-filter] Could not read presets from '%s'", path);
+		return 0;
+	}
+
+	const long long version = obs_data_get_int(root, "version");
+	if (version > BEAUTY_CUSTOM_SCHEMA_VERSION)
+		blog(LOG_WARNING,
+		     "[obs-beauty-filter] Imported preset file uses schema %lld, but this "
+		     "build understands %d; unknown keys are ignored",
+		     version, BEAUTY_CUSTOM_SCHEMA_VERSION);
+
+	loaded = obs_data_get_array(root, "presets");
+	if (!loaded) {
+		obs_data_release(root);
+		return 0;
+	}
+
+	count = obs_data_array_count(loaded);
+	if (count > BEAUTY_CUSTOM_PRESET_IMPORT_MAX) {
+		bad = count - BEAUTY_CUSTOM_PRESET_IMPORT_MAX;
+		count = BEAUTY_CUSTOM_PRESET_IMPORT_MAX;
+	}
+
+	array = custom_array_get();
+	for (size_t i = 0; i < count; i++) {
+		obs_data_t *item = obs_data_array_item(loaded, i);
+		const char *name = item ? obs_data_get_string(item, "name") : NULL;
+		char clean[BEAUTY_CUSTOM_PRESET_MAX_NAME + 1];
+		size_t index;
+
+		if (!item || !beauty_custom_preset_name_normalise(name, clean, sizeof(clean))) {
+			bad++;
+			if (item)
+				obs_data_release(item);
+			continue;
+		}
+
+		obs_data_set_string(item, "name", clean);
+		if (custom_find_index(clean, &index))
+			obs_data_array_erase(array, index);
+		obs_data_array_push_back(array, item);
+		obs_data_release(item);
+		imported++;
+	}
+
+	obs_data_array_release(loaded);
+	obs_data_release(root);
+
+	if (imported > 0 && !custom_write()) {
+		/* The in-memory list no longer matches the file. */
+		beauty_custom_presets_reload();
+		if (skipped)
+			*skipped = bad;
+		return 0;
+	}
+
+	if (skipped)
+		*skipped = bad;
+
+	return imported;
 }

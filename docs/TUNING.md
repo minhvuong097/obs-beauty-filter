@@ -199,6 +199,26 @@ Default.
 **Đặt lại mặc định** khôi phục mọi thông số về preset Default, không
 xóa preset tùy chỉnh.
 
+### Chia sẻ preset và hotkey bật/tắt
+
+Nhóm **Tệp preset** ngay dưới các nút preset có hai dòng:
+
+1. **Tệp xuất** + **Xuất preset** ghi toàn bộ preset tùy chỉnh ra một tệp
+   JSON. Mặc định tệp nằm trong thư mục cấu hình module OBS, nhưng bạn có thể
+   chọn bất kỳ thư mục nào.
+2. **Tệp nhập** + **Nhập preset** gộp preset từ tệp JSON. Preset trùng tên
+   (không phân biệt hoa thường) được thay thế; mục sai tên hoặc vượt quá 256
+   mục bị bỏ qua và dòng trạng thái cho biết số lượng.
+
+Tệp xuất dùng cùng schema với `custom-presets.json` (`version` + `presets`),
+nên có thể backup hoặc trao đổi trực tiếp. Preset có sẵn không nằm trong tệp
+xuất.
+
+Để bật/tắt nhanh filter khi đang phát, mở **Cài đặt → Phím tắt** của OBS, tìm
+mục **Beauty Filter** và gán phím cho **Bật/tắt Beauty Filter**. Phím này đổi
+trạng thái hiển thị của filter giống biểu tượng con mắt trong danh sách filter,
+nên trạng thái luôn đồng bộ với giao diện.
+
 Nếu effect hoặc texture GPU không tạo được, trang thuộc tính hiện thông báo lỗi
 màu đỏ và nguồn đi qua nguyên vẹn (không ra frame đen). Xem log OBS để biết lỗi
 cấp phát hoặc shader cụ thể, rồi mở lại filter hoặc khởi động lại OBS.

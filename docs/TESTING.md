@@ -102,6 +102,11 @@ qua save/load; một file schema 1 viết tay xác nhận preset cũ vẫn áp d
 với giá trị Default cho các khóa mới. Các file tạm (`json`, `.tmp`, `.bak`) được
 dọn ở cuối.
 
+Test xuất/nhập lưu hai preset, xuất ra file, chuyển sang store mới rồi nhập lại
+để xác nhận round-trip qua đĩa; sau đó nhập lần hai để chắc preset trùng tên
+được thay thế chứ không nhân đôi, và một file có tên dành riêng chỉ nhập mục hợp
+lệ. Tên preset được so sánh không phân biệt hoa thường.
+
 ## 4. Diagnostics unit test
 
 Test thuần CPU, không cần graphics hay clipboard:
@@ -295,7 +300,7 @@ Nếu chạy trên backend trả về bottom-up (một số driver/backend có t
 Mở **Help → Log Files → View Current Log** và tìm:
 
 - `Loading module: obs-beauty-filter` — module được load.
-- `[obs-beauty-filter] version 1.11.0 loaded (GPL-2.0-or-later)` — đúng phiên bản
+- `[obs-beauty-filter] version 1.12.0 loaded (GPL-2.0-or-later)` — đúng phiên bản
   đang chạy; dòng này cũng hiện ở cuối trang thuộc tính, dùng khi báo lỗi.
 - `Failed to load '...beauty_filter.effect'` — **không** được xuất hiện.
 - `Compiler warnings/errors for ...beauty_filter.effect` — **không** được xuất hiện.
@@ -359,6 +364,8 @@ Khi thêm filter lần đầu, OBS sẽ compile cả 6 technique (`MaskPass`, `M
 | 43 | Bấm **Lưu chẩn đoán** trên Linux/macOS | Dòng trạng thái hiện đường dẫn; `obs-beauty-filter-diagnostics.txt` tồn tại trong thư mục cấu hình OBS với cùng nội dung |
 | 44 | Thu hồi quyền ghi thư mục cấu hình rồi bấm lại | Dòng trạng thái báo lỗi, OBS log có warning, plugin không crash |
 | 45 | Cài gói macOS arm64, bỏ quarantine rồi mở OBS 33 | Plugin nạp từ `~/Library/Application Support/obs-studio/plugins/obs-beauty-filter.plugin`, filter chạy và nút chẩn đoán ghi file trong `~/Library/Application Support/obs-studio/` |
+| 46 | Lưu hai preset, **Xuất preset** ra file, xóa preset rồi **Nhập preset** | Cả hai preset quay lại menu; nhập lại lần nữa không tạo mục trùng; dòng trạng thái báo đúng số lượng |
+| 47 | Gán phím cho **Bật/tắt Beauty Filter** trong **Cài đặt → Phím tắt**, bấm phím | Filter bật/tắt như biểu tượng con mắt; trạng thái trong danh sách filter đổi theo |
 
 ## 9. Hướng dẫn benchmark — Intel i5-1235U
 
@@ -463,7 +470,7 @@ CI Windows biên dịch `installer/obs-beauty-filter.iss` bằng Inno Setup 6 sa
 bước đóng gói, rồi cài silent vào thư mục tạm:
 
 ```powershell
-.\obs-beauty-filter-1.11.0-windows-x64-setup.exe /VERYSILENT /SUPPRESSMSGBOXES `
+.\obs-beauty-filter-1.12.0-windows-x64-setup.exe /VERYSILENT /SUPPRESSMSGBOXES `
   /NORESTART /SP- /DIR=C:\temp\beauty-installer-test /LOG=install.log
 ```
 

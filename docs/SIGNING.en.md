@@ -120,7 +120,7 @@ an unsigned release with checksums.
 ### Verifying a signed build
 
 ```powershell
-Get-AuthenticodeSignature .\obs-beauty-filter-1.11.0-windows-x64-setup.exe |
+Get-AuthenticodeSignature .\obs-beauty-filter-1.12.0-windows-x64-setup.exe |
   Format-List Status, SignerCertificate
 ```
 

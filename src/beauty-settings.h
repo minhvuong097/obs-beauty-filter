@@ -12,6 +12,8 @@
 
 #define S_PRESET                "preset"
 #define S_PRESET_NAME           "preset_name"
+#define S_PRESET_EXPORT_PATH    "preset_export_path"
+#define S_PRESET_IMPORT_PATH    "preset_import_path"
 #define S_HDR_INFO              "hdr_info"
 #define S_ERROR_INFO            "error_info"
 

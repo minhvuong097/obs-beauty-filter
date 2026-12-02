@@ -36,7 +36,7 @@
   <a href="#giấy-phép">Giấy phép</a>
 </p>
 
-Plugin bộ lọc làm đẹp cho **OBS Studio** trên Windows, Linux và macOS. Windows/Linux được kiểm thử đầy đủ; gói macOS arm64 được build và đóng gói trong CI, ký ad-hoc nhưng **chưa notarize** và chưa kiểm thử runtime. Phiên bản **1.11.0** chạy hoàn toàn trên GPU, hòa vào pipeline filter tiêu chuẩn của OBS, không cần model AI, không đọc ngược frame full-resolution về CPU và không phụ thuộc runtime bên thứ ba.
+Plugin bộ lọc làm đẹp cho **OBS Studio** trên Windows, Linux và macOS. Windows/Linux được kiểm thử đầy đủ; gói macOS arm64 được build và đóng gói trong CI, ký ad-hoc nhưng **chưa notarize** và chưa kiểm thử runtime. Phiên bản **1.12.0** chạy hoàn toàn trên GPU, hòa vào pipeline filter tiêu chuẩn của OBS, không cần model AI, không đọc ngược frame full-resolution về CPU và không phụ thuộc runtime bên thứ ba.
 
 Mục tiêu: làn da mịn tự nhiên cho livestream/webcam **và camera độ phân giải cao** mà vẫn giữ chi tiết mắt, lông mày, tóc, lỗ chân lông và viền khuôn mặt; đồng thời xử lý đúng nguồn HDR.
 
@@ -100,6 +100,8 @@ của jonas.svidras; ghi công, miễn trừ và cách tạo lại nằm trong
 - **Đặt lại từng nhóm**: mỗi nhóm có nút reset riêng, trả nhóm đó về mặc định mà không mất phần chỉnh còn lại.
 - **Preset khởi đầu**: Natural, Cinema, Studio, Soft, Beard, Dark skin, HDR và Default. Chọn preset rồi tinh chỉnh; mọi thay đổi tay sẽ được đánh dấu là **Tùy chỉnh**.
 - **Preset tùy chỉnh**: lưu, ghi đè, tải lại và xóa phong cách của bạn. Dữ liệu nằm trong `custom-presets.json` ở thư mục cấu hình module OBS, tồn tại qua thay đổi scene collection và khởi động lại.
+- **Xuất/nhập preset**: ghi toàn bộ preset tùy chỉnh ra tệp JSON để backup hoặc chuyển máy, rồi nhập lại; preset trùng tên được thay thế, mục không hợp lệ bị bỏ qua.
+- **Hotkey bật/tắt**: gán phím trong **Cài đặt → Phím tắt** để bật/tắt filter mà không cần mở bảng thuộc tính.
 - **Đặt lại mặc định**: đưa toàn bộ thông số về preset Default mà không cần xóa và thêm lại filter.
 - **Lỗi an toàn**: nếu effect hoặc texture GPU không tạo được, trang thuộc tính hiện thông báo lỗi và nguồn đi qua nguyên vẹn thay vì ra frame đen.
 - **3 mức hiệu năng**: Fast / Balanced / High.
@@ -141,7 +143,7 @@ obs-beauty-filter/
 ├── tests/
 │   ├── load-test.c          # load + render + mask/face/light/HDR integration test
 │   ├── render-matrix-test.c # 8 preset x 4 độ phân giải + golden 16F
-│   ├── preset-test.c        # unit test preset có sẵn và tùy chỉnh
+│   ├── preset-test.c        # unit test preset có sẵn, tùy chỉnh, xuất/nhập
 │   ├── face-region-test.c   # unit test cho face detector
 │   └── golden/
 │       └── render-matrix.txt # golden image dạng lấy mẫu cho CI Linux
@@ -182,7 +184,7 @@ Ma trận đầy đủ theo từng phiên bản OBS và không gian màu: [docs/
 
 #### Cách A — bộ cài `.exe` (khuyến nghị)
 
-Tải `obs-beauty-filter-1.11.0-windows-x64-setup.exe` tại
+Tải `obs-beauty-filter-1.12.0-windows-x64-setup.exe` tại
 **[GitHub Releases](https://github.com/minhvuong097/obs-beauty-filter/releases/latest)**
 rồi chạy. Bộ cài sẽ:
 
@@ -213,7 +215,7 @@ hay custom preset của OBS.
 
 #### Cách B — gói ZIP build sẵn (cài thủ công)
 
-- Windows x64: `obs-beauty-filter-1.11.0-windows-x64.zip`
+- Windows x64: `obs-beauty-filter-1.12.0-windows-x64.zip`
 - Mỗi release có kèm `SHA256SUMS.txt` để kiểm tra tệp tải về.
 
 **OBS Studio 33+ — layout mới:**
@@ -350,12 +352,12 @@ Hoặc `./scripts/build-linux.sh` rồi `sudo cmake --install build` (mặc đ�
 ### macOS
 
 Gói macOS là bản **arm64** cho Apple Silicon, yêu cầu macOS 13+ và OBS Studio 33+.
-Tải `obs-beauty-filter-1.11.0-macos-arm64.zip` tại
+Tải `obs-beauty-filter-1.12.0-macos-arm64.zip` tại
 **[GitHub Releases](https://github.com/minhvuong097/obs-beauty-filter/releases/latest)**,
 đóng OBS rồi giải nén thẳng vào thư mục plugin của người dùng:
 
 ```bash
-unzip obs-beauty-filter-1.11.0-macos-arm64.zip \
+unzip obs-beauty-filter-1.12.0-macos-arm64.zip \
   -d "$HOME/Library/Application Support/obs-studio/plugins"
 ```
 
@@ -406,6 +408,7 @@ ZIP (script tự tải OBS 33.0.3 + `obs-deps`), hoặc tự đóng gói theo la
 7. Bật **Split preview** để so sánh nửa trái (gốc) và nửa phải (đã xử lý), rồi kéo **Split position** để đặt vạch chia đúng chỗ cần xem; sau đó tắt.
 8. Nếu da bị bệt: tăng **Detail preservation**, giảm **Amount** hoặc **Radius**.
 9. Nếu mask nhấp nháy khi đầu chuyển động: tăng **Temporal mask stability** (`0.6–0.75`). Nếu bị bóng mờ (ghosting), giảm xuống `0.3–0.5`.
+10. Để mang look sang máy khác, dùng **Xuất preset** / **Nhập preset** trong nhóm **Tệp preset**. Để bật/tắt nhanh khi đang phát, gán phím cho **Bật/tắt Beauty Filter** trong **Cài đặt → Phím tắt**.
 
 ## Thông số
 

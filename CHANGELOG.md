@@ -5,10 +5,22 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.12.0] - 2026-12-02
 
 ### Added
 
+- **Preset export and import.** The new **Preset files** group writes every
+  custom preset to a standalone JSON document and merges one back on another
+  machine. Import replaces same-name presets case-insensitively, skips invalid
+  names, caps a file at 256 entries and reports imported/skipped counts in the
+  status line. The file uses the same `version` + `presets` schema as
+  `custom-presets.json`.
+- **Toggle hotkey.** Each filter registers **Toggle Beauty Filter** under
+  OBS **Settings → Hotkeys**; it flips the source's enabled state, so the
+  hotkey and the eye icon in the filter list stay in sync.
+- **`beauty-preset-test` export/import coverage.** The test round-trips two
+  presets through a fresh store, checks case-insensitive replacement, reserved
+  names, missing files and safe-save `.bak` hygiene.
 - **Code signing policy and Windows version metadata.** The README now carries
   the policy SignPath Foundation requires, and the DLL embeds its product name
   and version from `BEAUTY_FILTER_VERSION`. The Windows job can sign the
@@ -17,7 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
-- `SECURITY.md` lists 1.11.x as the supported line, the issue template offers
+- `SECURITY.md` lists the current supported line, the issue template offers
   the macOS download, and `check-version.sh` now guards both from drifting
   again.
 
@@ -380,6 +392,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - OBS 33+ plugin layout on Windows, legacy layout for OBS 32 and older.
 - Linux and Windows CI builds with packaged artifacts.
 
+[1.12.0]: https://github.com/minhvuong097/obs-beauty-filter/releases/tag/v1.12.0
 [1.11.0]: https://github.com/minhvuong097/obs-beauty-filter/releases/tag/v1.11.0
 [1.10.1]: https://github.com/minhvuong097/obs-beauty-filter/releases/tag/v1.10.1
 [1.10.0]: https://github.com/minhvuong097/obs-beauty-filter/releases/tag/v1.10.0
