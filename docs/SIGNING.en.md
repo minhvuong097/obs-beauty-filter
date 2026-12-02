@@ -35,6 +35,28 @@ an individual, and the private key lives in SignPath's HSM — CI never holds it
   uploaded by hand from a personal machine.
 - The maintainer can answer questions about the build and security process.
 
+### Mandatory Terms conditions
+
+Under [SignPath Foundation's terms](https://signpath.org/terms), an application
+is only considered when it has:
+
+- A **Code signing policy** on the home page and download/release pages with the
+  exact sentence "Free code signing provided by SignPath.io, certificate by
+  SignPath Foundation", the committer/reviewer/approver roles and a privacy
+  policy. This repository has that section in the README.
+- **Metadata** on every signed binary: product name and product version. The DLL
+  gets both from `src/beauty-version.rc.in`; the installer already sets
+  `AppName` and `AppVersion` in Inno Setup.
+- A **public release process**; every signed release needs manual approver
+  confirmation.
+- **MFA** on every maintainer's GitHub and SignPath account.
+- **No malware and no proprietary components**, plus uninstallation
+  instructions.
+
+The project already meets the license, release, documentation and
+uninstallation conditions; the rest depends on the maintainer's account and
+actions.
+
 ### How to apply
 
 1. Read the Foundation page and open the application form at <https://signpath.org/>.

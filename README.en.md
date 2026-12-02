@@ -621,6 +621,24 @@ The six-petal aperture mark and the full product name on one line live in
 clearspace, minimum sizes and the mono/dark/light variants. The brand assets are
 not covered by the GPL — see that guide before reusing them.
 
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+
+- Committers and reviewers: [@minhvuong097](https://github.com/minhvuong097)
+- Approvers: [@minhvuong097](https://github.com/minhvuong097)
+
+Every external change goes through a pull request and is reviewed before merge;
+each signing request needs manual approval by an approver. Repository and
+SignPath access require MFA.
+
+**Privacy:** this program will not transfer any information to other networked
+systems unless specifically requested by the user or the person installing or
+operating it. The diagnostics report is generated locally and never uploaded,
+and the plugin opens no network connection.
+
+Current signing status and verification steps: [docs/SIGNING.en.md](docs/SIGNING.en.md).
+
 ## License
 
 GPL-2.0-or-later. See [LICENSE](LICENSE).

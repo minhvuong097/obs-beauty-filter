@@ -5,6 +5,22 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- **Code signing policy and Windows version metadata.** The README now carries
+  the policy SignPath Foundation requires, and the DLL embeds its product name
+  and version from `BEAUTY_FILTER_VERSION`. The Windows job can sign the
+  installer and the DLL through SignPath once the repository variables are
+  configured; see `docs/SIGNING.md`.
+
+### Fixed
+
+- `SECURITY.md` lists 1.11.x as the supported line, the issue template offers
+  the macOS download, and `check-version.sh` now guards both from drifting
+  again.
+
 ## [1.11.0] - 2026-12-02
 
 ### Added

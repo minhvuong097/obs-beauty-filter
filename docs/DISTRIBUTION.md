@@ -29,6 +29,11 @@ ad-hoc, **không notarize** vì cần Apple Developer Program trả phí. Khi c�
 luôn kèm hướng dẫn Gatekeeper (`Open Anyway` hoặc `xattr -dr
 com.apple.quarantine`) và ghi rõ đây là chữ ký ad-hoc.
 
+Mỗi release body phải có mục **Code signing policy** với đúng câu "Free code
+signing provided by SignPath.io, certificate by SignPath Foundation", vai trò
+committer/reviewer/approver và privacy policy. Đây là điều kiện của SignPath
+Foundation, không phải lựa chọn; xem [SIGNING.md](SIGNING.md).
+
 ## 2. Đưa lên OBS Plugin Directory
 
 OBS không có cửa hàng trả phí; directory được người dùng dùng nhiều nhất là

@@ -166,6 +166,26 @@ endif()
 target_compile_definitions(${TARGET_NAME} PRIVATE
   BEAUTY_VERSION="${BEAUTY_FILTER_VERSION}")
 
+# Windows version metadata.  SignPath Foundation requires the signed binaries
+# to carry an enforced product name and version, and Explorer shows these
+# strings on the DLL's Properties page.  Parse BEAUTY_FILTER_VERSION instead of
+# PROJECT_VERSION: in-tree builds inherit OBS' version, not ours.
+if(WIN32)
+  # .rc files need the RC language; enabling it explicitly keeps the build
+  # working whether or not the parent project (in-tree OBS builds) did.
+  enable_language(RC)
+  string(REPLACE "." ";" _beauty_version_parts "${BEAUTY_FILTER_VERSION}")
+  list(GET _beauty_version_parts 0 _beauty_version_major)
+  list(GET _beauty_version_parts 1 _beauty_version_minor)
+  list(GET _beauty_version_parts 2 _beauty_version_patch)
+  configure_file(
+    src/beauty-version.rc.in
+    "${CMAKE_CURRENT_BINARY_DIR}/beauty-version.rc"
+    @ONLY)
+  target_sources(${TARGET_NAME} PRIVATE
+    "${CMAKE_CURRENT_BINARY_DIR}/beauty-version.rc")
+endif()
+
 beauty_add_warnings(${TARGET_NAME})
 
 set_target_properties(

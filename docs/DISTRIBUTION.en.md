@@ -32,6 +32,12 @@ Program membership. When announcing it, always include the Gatekeeper steps
 (`Open Anyway` or `xattr -dr com.apple.quarantine`) and state that the
 signature is ad-hoc.
 
+Every release body must include a **Code signing policy** section with the exact
+sentence "Free code signing provided by SignPath.io, certificate by SignPath
+Foundation", the committer/reviewer/approver roles and the privacy policy. This
+is a SignPath Foundation requirement, not a choice; see
+[SIGNING.md](SIGNING.en.md).
+
 ## 2. Listing on the OBS Plugin Directory
 
 OBS has no paid store; the directory most users rely on is **OBS Forums →

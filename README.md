@@ -612,6 +612,24 @@ trong [`assets/brand`](assets/brand), kèm hướng dẫn dùng ngắn
 kích thước tối thiểu và các biến thể mono/sáng/tối. Bộ nhận diện **không** thuộc
 GPL — đọc hướng dẫn trước khi dùng lại.
 
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+
+- Committers and reviewers: [@minhvuong097](https://github.com/minhvuong097)
+- Approvers: [@minhvuong097](https://github.com/minhvuong097)
+
+Mọi thay đổi từ bên ngoài đều đi qua pull request và được review trước khi
+merge; mỗi yêu cầu ký cần approver duyệt thủ công. Quyền truy cập repository và
+SignPath yêu cầu MFA.
+
+**Privacy:** chương trình này không truyền thông tin nào sang hệ thống khác trừ
+khi người dùng hoặc người cài đặt yêu cầu rõ ràng. Báo cáo chẩn đoán được tạo
+cục bộ, không được tải lên, và plugin không mở kết nối mạng.
+
+Trạng thái ký hiện tại và cách xác minh nằm trong
+[docs/SIGNING.md](docs/SIGNING.md).
+
 ## Giấy phép
 
 GPL-2.0-or-later. Xem [LICENSE](LICENSE).

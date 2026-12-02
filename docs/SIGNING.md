@@ -34,6 +34,25 @@ khóa riêng nằm trong HSM của SignPath — máy CI không bao giờ giữ k
   upload tay từ máy cá nhân.
 - Maintainer trả lời được câu hỏi về quy trình build và bảo mật.
 
+### Điều kiện bắt buộc theo Terms
+
+Theo [điều khoản của SignPath Foundation](https://signpath.org/terms), hồ sơ
+chỉ được xét khi đáp ứng đủ:
+
+- **Code signing policy** trên trang chủ và trang tải/phát hành, ghi đúng câu
+  "Free code signing provided by SignPath.io, certificate by SignPath
+  Foundation", vai trò committer/reviewer/approver và privacy policy. Repo đã
+  có mục này trong README.
+- **Metadata** trên binary được ký: product name và product version. DLL lấy
+  hai giá trị này từ `src/beauty-version.rc.in`; installer đã có `AppName` và
+  `AppVersion` trong Inno Setup.
+- **Quy trình phát hành công khai**, mỗi bản ký cần approver duyệt thủ công.
+- **MFA** cho tài khoản GitHub và SignPath của mọi maintainer.
+- **Không có mã độc, không có thành phần độc quyền**, có hướng dẫn gỡ cài đặt.
+
+Dự án đã đáp ứng phần license, release, tài liệu và gỡ cài đặt; phần còn lại
+phụ thuộc vào tài khoản và thao tác của maintainer.
+
 ### Các bước nộp hồ sơ
 
 1. Đọc trang Foundation và mở biểu mẫu đăng ký tại <https://signpath.org/>.
