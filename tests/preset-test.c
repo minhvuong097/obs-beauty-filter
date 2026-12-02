@@ -461,7 +461,7 @@ static void check_preset_export_import(void)
 	set_custom_path(store2);
 	beauty_custom_presets_reload();
 	expect(beauty_custom_preset_count() == 0, "second store must start empty");
-	expect(beauty_custom_presets_import(exported, &skipped) == 2,
+	expect(beauty_custom_presets_import(exported, &skipped, NULL) == 2,
 	       "both exported presets must import");
 	expect(skipped == 0, "valid import must not skip entries");
 	expect(beauty_custom_preset_count() == 2, "imported presets must be listed");
@@ -473,7 +473,7 @@ static void check_preset_export_import(void)
 	expect_double(settings, S_AMOUNT, 0.21, "imported preset amount");
 
 	/* Importing the same file again replaces, never duplicates. */
-	expect(beauty_custom_presets_import(exported, &skipped) == 2,
+	expect(beauty_custom_presets_import(exported, &skipped, NULL) == 2,
 	       "second import must still report two entries");
 	expect(beauty_custom_preset_count() == 2, "second import must not duplicate presets");
 
@@ -485,13 +485,13 @@ static void check_preset_export_import(void)
 		      "{\"name\":\"Kept\",\"amount\":0.33}]}",
 		      file);
 		fclose(file);
-		expect(beauty_custom_presets_import(bad_file, &skipped) == 1,
+		expect(beauty_custom_presets_import(bad_file, &skipped, NULL) == 1,
 		       "only the valid entry must import");
 		expect(skipped == 1, "reserved name must be counted as skipped");
 		expect(beauty_custom_preset_exists("Kept"), "valid neighbour must import");
 	}
 
-	expect(beauty_custom_presets_import("beauty-preset-io-missing.json", &skipped) == 0,
+	expect(beauty_custom_presets_import("beauty-preset-io-missing.json", &skipped, NULL) == 0,
 	       "missing import file must return zero");
 
 	obs_data_release(settings);

@@ -1384,6 +1384,7 @@ static bool import_presets_clicked(obs_properties_t *props, obs_property_t *prop
 	const char *path;
 	size_t skipped = 0;
 	size_t imported;
+	bool write_failed = false;
 
 	UNUSED_PARAMETER(property);
 
@@ -1398,8 +1399,10 @@ static bool import_presets_clicked(obs_properties_t *props, obs_property_t *prop
 	if (!path || !*path) {
 		beauty_set_status(filter, T_PRESET_STATUS_PATH_MISSING);
 	} else {
-		imported = beauty_custom_presets_import(path, &skipped);
-		if (imported == 0) {
+		imported = beauty_custom_presets_import(path, &skipped, &write_failed);
+		if (write_failed) {
+			beauty_set_status(filter, T_PRESET_STATUS_WRITE);
+		} else if (imported == 0) {
 			beauty_set_status(filter, T_PRESET_STATUS_IMPORT_EMPTY);
 		} else if (skipped > 0) {
 			(void)snprintf(filter->preset_status, sizeof(filter->preset_status),

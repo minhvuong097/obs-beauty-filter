@@ -49,8 +49,10 @@ bool beauty_custom_presets_export(const char *path);
 /* Merges the presets in path into the local store, replacing entries with the
  * same case-insensitive name.  Invalid names and entries beyond
  * BEAUTY_CUSTOM_PRESET_IMPORT_MAX are skipped and counted in *skipped (which
- * may be NULL).  Returns the number imported, or 0 when nothing was read. */
-size_t beauty_custom_presets_import(const char *path, size_t *skipped);
+ * may be NULL).  Returns the number imported, or 0 when nothing was read.
+ * *write_failed (which may be NULL) is set when entries were read but the
+ * store could not be written. */
+size_t beauty_custom_presets_import(const char *path, size_t *skipped, bool *write_failed);
 
 /* Drops the in-memory cache.  The next call reloads from disk.  Useful for
  * tests and for picking up external edits. */

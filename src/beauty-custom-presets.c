@@ -467,7 +467,7 @@ bool beauty_custom_presets_export(const char *path)
 	return ok;
 }
 
-size_t beauty_custom_presets_import(const char *path, size_t *skipped)
+size_t beauty_custom_presets_import(const char *path, size_t *skipped, bool *write_failed)
 {
 	obs_data_t *root;
 	obs_data_array_t *loaded;
@@ -478,6 +478,8 @@ size_t beauty_custom_presets_import(const char *path, size_t *skipped)
 
 	if (skipped)
 		*skipped = 0;
+	if (write_failed)
+		*write_failed = false;
 	if (!path || !*path)
 		return 0;
 
@@ -536,6 +538,8 @@ size_t beauty_custom_presets_import(const char *path, size_t *skipped)
 		beauty_custom_presets_reload();
 		if (skipped)
 			*skipped = bad;
+		if (write_failed)
+			*write_failed = true;
 		return 0;
 	}
 
