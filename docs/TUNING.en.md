@@ -182,9 +182,10 @@ HDR has a wider brightness range, so Glow and Rosy can easily look excessive. St
    dropdown as `Custom: <name>` and is selected immediately.
 4. To update it later, select it, change the controls, and press Save again.
    Names are case-insensitive: saving `My Look` over `my look` replaces it.
-5. Press **Rename preset** to rename the selected preset without touching its
-   values; **Duplicate preset** copies it under a new name. **Sort presets**
-   reorders the whole list by name, case-insensitively.
+5. Edit **Preset name** to the new name, then press **Rename preset** to rename
+   the selected preset without touching its values; **Duplicate preset** copies
+   it under the name currently typed. **Sort presets** reorders the whole list
+   by name, case-insensitively.
 6. Press **Delete preset** to remove the selected preset. If it was
    active, the selection falls back to Custom.
 

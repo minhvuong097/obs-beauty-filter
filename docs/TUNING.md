@@ -182,9 +182,10 @@ HDR có dải sáng rộng hơn, nên Glow và Rosy dễ trông quá tay. Bắt 
    dạng `Tùy chỉnh: <tên>` và được chọn ngay.
 4. Muốn cập nhật, chọn preset, chỉnh thông số rồi bấm Lưu lần nữa. Tên không
    phân biệt hoa thường: lưu `My Look` đè lên `my look` sẽ thay thế mục cũ.
-5. Bấm **Đổi tên preset** để đổi tên preset đang chọn mà giữ nguyên thông
-   số; **Nhân bản preset** tạo bản sao dưới tên mới. **Sắp xếp preset** sắp
-   lại toàn bộ danh sách theo tên, không phân biệt hoa thường.
+5. Sửa **Tên preset** thành tên mới rồi bấm **Đổi tên preset** để đổi tên
+   preset đang chọn mà giữ nguyên thông số; **Nhân bản preset** tạo bản sao dưới
+   tên đang nhập. **Sắp xếp preset** sắp lại toàn bộ danh sách theo tên, không
+   phân biệt hoa thường.
 6. Bấm **Xóa preset** để xóa preset đang chọn. Nếu preset đó đang
    dùng, lựa chọn quay về Tùy chỉnh.
 
