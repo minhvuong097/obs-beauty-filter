@@ -481,8 +481,8 @@ static int compare_names_ci(const char *a, const char *b)
 
 static int compare_preset_items(const void *left, const void *right)
 {
-	obs_data_t *const *a = left;
-	obs_data_t *const *b = right;
+	obs_data_t *const *a = (obs_data_t *const *)left;
+	obs_data_t *const *b = (obs_data_t *const *)right;
 	const char *name_a = *a ? obs_data_get_string(*a, "name") : NULL;
 	const char *name_b = *b ? obs_data_get_string(*b, "name") : NULL;
 
@@ -579,7 +579,7 @@ bool beauty_custom_presets_sort(void)
 	if (count < 2)
 		return true;
 
-	items = bmalloc(count * sizeof(*items));
+	items = (obs_data_t **)bmalloc(count * sizeof(*items));
 	if (!items)
 		return false;
 
@@ -588,19 +588,19 @@ bool beauty_custom_presets_sort(void)
 		if (!items[i]) {
 			while (i > 0)
 				obs_data_release(items[--i]);
-			bfree(items);
+			bfree((void *)items);
 			return false;
 		}
 	}
 
-	qsort(items, count, sizeof(*items), compare_preset_items);
+	qsort((void *)items, count, sizeof(*items), compare_preset_items);
 
 	sorted = obs_data_array_create();
 	for (i = 0; i < count; i++) {
 		obs_data_array_push_back(sorted, items[i]);
 		obs_data_release(items[i]);
 	}
-	bfree(items);
+	bfree((void *)items);
 
 	if (custom_array)
 		obs_data_array_release(custom_array);
