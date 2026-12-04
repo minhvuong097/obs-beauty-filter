@@ -48,6 +48,7 @@ Mục tiêu: làn da mịn tự nhiên cho livestream/webcam **và camera độ 
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Luồng multi-pass, công thức shader và các quyết định thiết kế |
 | [docs/TESTING.md](docs/TESTING.md) | Test matrix, cách đọc output, benchmark và chẩn đoán |
 | [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) | Ma trận OBS, nền tảng và không gian màu đã kiểm thử |
+| [docs/AI-FACE-SPIKE.md](docs/AI-FACE-SPIKE.md) | Spike nhận diện khuôn mặt AI cục bộ: số đo, license, chi phí, khuyến nghị (chưa tích hợp) |
 | [docs/SIGNING.md](docs/SIGNING.md) | Trạng thái ký số Windows/macOS và cách bật SignPath miễn phí |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Build, test, style và quy trình phát hành |
 | [SECURITY.md](SECURITY.md) | Báo lỗi bảo mật, xác minh SHA-256 và build provenance |
@@ -533,7 +534,7 @@ Chi phí chính là fragment shader full-resolution, cộng thêm mask pass nử
 
 ## Giới hạn đã biết
 
-- **Face detection là heuristic**, không phải ML landmark/segmentation. Detector tìm component da lớn nhất và ước lượng mặt từ dải trên; có thể sai khi có nhiều người, mặt bị che, đội mũ, ánh sáng mạnh hoặc nền cùng màu da. Dùng **Show face zones** và **Manual face box** để xử lý.
+- **Face detection là heuristic**, không phải ML landmark/segmentation. Detector tìm component da lớn nhất và ước lượng mặt từ dải trên; có thể sai khi có nhiều người, mặt bị che, đội mũ, ánh sáng mạnh hoặc nền cùng màu da. Dùng **Show face zones** và **Manual face box** để xử lý. Phương án landmark nhẹ đã được đo và đánh giá trong [docs/AI-FACE-SPIKE.md](docs/AI-FACE-SPIKE.md); hiện **chưa tích hợp**.
 - **Teeth/eye zones là ellipse ước lượng**, không bám theo landmark từng răng/mí mắt. Kết quả tốt nhất khi mặt nhìn thẳng, chiếm phần lớn khung hình.
 - Skin mask vẫn dựa trên màu; coherence + face prior giảm nhưng không loại bỏ hoàn toàn gỗ/tường/quần áo màu da.
 - **Vùng quầng mắt là ellipse ước lượng** theo vị trí mắt; với khuôn mặt khác thường, vùng này có thể chạm gò má. Hạ giá trị hoặc dùng khung mặt thủ công nếu gặp.
@@ -546,7 +547,7 @@ Chi phí chính là fragment shader full-resolution, cộng thêm mask pass nử
 ## Roadmap
 
 1. Compute shader (D3D11/OpenGL) cho radius lớn ở 4K.
-2. Tuỳ chọn ML landmark/segmentation nhẹ (ONNX/MediaPipe) cho multi-face và occlusion.
+2. Tuỳ chọn ML landmark/segmentation nhẹ (ONNX/MediaPipe) cho multi-face và occlusion; xem số đo và khuyến nghị trong [docs/AI-FACE-SPIKE.md](docs/AI-FACE-SPIKE.md).
 3. Tự động chọn face box bằng landmark thay vì upper-band heuristic.
 4. Chẩn đoán thời gian GPU tuỳ chọn, tránh kiểu đọc timer đồng bộ của `gs_timer`.
 

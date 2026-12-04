@@ -48,6 +48,7 @@ Goal: natural-looking skin for livestreams/webcams **and high-resolution cameras
 | [docs/ARCHITECTURE.en.md](docs/ARCHITECTURE.en.md) | Multi-pass flow, shader math and design decisions |
 | [docs/TESTING.en.md](docs/TESTING.en.md) | Test matrix, how to read the output, benchmark and diagnostics |
 | [docs/COMPATIBILITY.en.md](docs/COMPATIBILITY.en.md) | Tested OBS, platform and colour-space matrix |
+| [docs/AI-FACE-SPIKE.en.md](docs/AI-FACE-SPIKE.en.md) | Local AI face-detection spike: measurements, licence, cost, recommendation (not integrated) |
 | [docs/SIGNING.en.md](docs/SIGNING.en.md) | Windows/macOS signing status and how to enable free SignPath signing |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Build, test, style and release process |
 | [SECURITY.md](SECURITY.md) | Reporting vulnerabilities, SHA-256 and build provenance |
@@ -537,7 +538,7 @@ The dominant cost is the full-resolution fragment shader, plus a half-resolution
 
 ## Known limitations
 
-- **Face detection is heuristic**, not ML landmark/segmentation. It finds the largest skin component and derives the face from its upper band; it can fail with multiple people, occluded faces, hats, strong lighting or skin-coloured backgrounds. Use **Show face zones** and **Manual face box**.
+- **Face detection is heuristic**, not ML landmark/segmentation. It finds the largest skin component and derives the face from its upper band; it can fail with multiple people, occluded faces, hats, strong lighting or skin-coloured backgrounds. Use **Show face zones** and **Manual face box**. A lightweight landmark option was measured and assessed in [docs/AI-FACE-SPIKE.en.md](docs/AI-FACE-SPIKE.en.md); it is **not integrated** yet.
 - **Teeth/eye zones are estimated ellipses**, not per-tooth/per-eyelid landmarks. Best results with a front-facing face that fills a good part of the frame.
 - The skin mask is still colour-based; coherence + face prior reduce but do not eliminate skin-coloured wood/walls/clothing.
 - **Under-eye zones are estimated ellipses** tied to the eye position; on an unusual face shape they can reach the upper cheek. Lower the value or use the manual box if that happens.
@@ -550,7 +551,7 @@ The dominant cost is the full-resolution fragment shader, plus a half-resolution
 ## Roadmap
 
 1. Compute shader (D3D11/OpenGL) for large radii at 4K.
-2. Optional lightweight ML landmarks/segmentation (ONNX/MediaPipe) for multi-face and occlusion.
+2. Optional lightweight ML landmarks/segmentation (ONNX/MediaPipe) for multi-face and occlusion; see the measurements and recommendation in [docs/AI-FACE-SPIKE.en.md](docs/AI-FACE-SPIKE.en.md).
 3. Landmark-driven automatic face boxes instead of the upper-band heuristic.
 4. Optional GPU timing diagnostics that avoid the synchronous timer reads used by `gs_timer`.
 

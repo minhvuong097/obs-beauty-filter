@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Local AI face-detection spike.** `docs/AI-FACE-SPIKE.md` and its English
+  twin compare libfacedetection, YuNet and MediaPipe Face Landmarker on licence,
+  package size, latency and integration cost, with measured numbers from the
+  demo images. `tools/face-spike/` contains the reproducible benchmarks. The
+  detector is **not integrated**; the report ends with the decision the
+  maintainer has to make.
 - **Locale lint in CI.** `check-locale.py` compares `en-US.ini` and
   `vi-VN.ini`: identical key sets, no duplicate or empty entries, and the same
   printf placeholder sequence. It also ensures every
