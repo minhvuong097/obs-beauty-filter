@@ -13,6 +13,11 @@ width=${2:-256}
 iters=${3:-30}
 
 root=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
+case $image in
+/*) image_path=$image ;;
+*) image_path=$root/$image ;;
+esac
+
 work=${TMPDIR:-/tmp}/beauty-face-spike
 fdt_sha=acf7b254121927e7dced30e233a2e03119f28ea2
 fdt_tar_sha=40c3a642922a8d0220a68527772e3346fddcd3c5fa03b8a4613db93a4e22e9bf
@@ -68,6 +73,6 @@ g++ -O2 "$root/tools/face-spike/bench-yunet.cpp" \
 
 # Small images are fastest with one OpenMP thread; more threads add overhead.
 echo "== libfacedetection (1 thread)"
-OMP_NUM_THREADS=1 ./bench-fdt "$root/$image" "$iters" "$width"
+OMP_NUM_THREADS=1 ./bench-fdt "$image_path" "$iters" "$width"
 echo "== YuNet / OpenCV DNN"
-OPENCV_FOR_THREADS_NUM=1 ./bench-yunet yunet.onnx "$root/$image" "$iters" "$width"
+OPENCV_FOR_THREADS_NUM=1 ./bench-yunet yunet.onnx "$image_path" "$iters" "$width"
