@@ -112,7 +112,8 @@ file with a reserved name imports only its valid entry. Name matching is
 case-insensitive. The import preview calls
 `beauty_custom_presets_inspect()` on a valid file, a file with a reserved name
 and a missing path, checking the valid/invalid/conflict counts and that the
-store is unchanged afterwards.
+store is unchanged afterwards. A 257-entry file proves the report stops at the
+256-entry import cap and counts the overflow as invalid.
 
 The management test covers rename preserving values, name collisions and
 invalid names, case-only renames, independent duplication, and case-insensitive
@@ -229,6 +230,8 @@ The test checks:
     than the source, proving the divider moved instead of staying at 0.5. The
     `top` and `bottom` cases check the vertical axis: one side stays original
     while the other is processed, so all four layouts reach the shader correctly.
+    The test also reads the default settings to prove a new filter still uses
+    `left`, a `0.5` divider and split off, leaving saved scenes unchanged.
 16. **Tuning stats**: the property page must expose `refresh_stats` and
     `stats_info` (checked with item 13), and the skin/face/gain/luma values come
     from the same mask analysis pass, so no second data source is needed.
@@ -552,3 +555,10 @@ macOS CI (`macos-26` arm64) also builds libobs 33.0.3 from source with
 `obs-beauty-filter-<version>-macos-arm64.zip`. The job has no graphics module,
 so it does not run the render/load tests; the package is also not notarized, so
 loading inside a real OBS.app remains a manual gap.
+
+The meta job checks versions across CMake/installer/README/CHANGELOG, document
+links and anchors, VI/EN pairing, and runs `check-locale.py` over both locale
+files: identical key sets, no duplicate/empty keys and the same printf
+placeholder order. After publishing, the release job downloads every public
+asset again and runs `sha256sum -c SHA256SUMS.txt`, so a missing or corrupted
+upload fails the job instead of shipping silently.

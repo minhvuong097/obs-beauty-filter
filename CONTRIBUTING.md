@@ -66,11 +66,13 @@ xvfb-run -a ./build/beauty-load-test \
 comparison (leave it unset on other GPUs/platforms). Expected output and the
 manual checklist are in [docs/TESTING.md](docs/TESTING.md).
 
-Before pushing, also run the two gates that Linux CI enforces:
+Before pushing, also run the gates that Linux CI enforces:
 
 ```bash
 cmake --build build --target format-check
 # or: clang-format --dry-run --Werror src/*.c src/*.h tests/*.c
+python3 .github/scripts/check-docs.py
+python3 .github/scripts/check-locale.py
 ```
 
 On a visual change, regenerate and review `tests/golden/render-matrix.txt`;
@@ -103,7 +105,9 @@ invariants hold.
   label. Put the sentence in `long_description` through `add_tooltips()`.
 - Add every key to **both** `data/locale/en-US.ini` and
   `data/locale/vi-VN.ini`; a missing key is skipped at runtime, which is harder
-  to notice than a compile error.
+  to notice than a compile error. `.github/scripts/check-locale.py` fails CI on
+  a missing key, an empty value or a different printf placeholder sequence, so
+  a translation cannot drop or reorder the arguments a `snprintf` call passes.
 - Vietnamese and English documentation are kept in parallel files
   (`README.md`/`README.en.md`, `docs/*.md`/`docs/*.en.md`). Update both;
   `.github/scripts/check-docs.py` fails CI on a missing twin, a broken relative

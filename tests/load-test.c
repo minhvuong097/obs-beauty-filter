@@ -19,6 +19,7 @@
 #include <graphics/graphics.h>
 #include <graphics/vec4.h>
 
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -549,6 +550,33 @@ int main(int argc, char **argv)
 			}
 		}
 		obs_properties_destroy(props);
+	}
+
+	/* Defaults are part of the public scene contract: existing scenes and
+	 * new filters must keep the original left/right split and the divider
+	 * at 50%. */
+	{
+		obs_data_t *defaults = obs_source_get_settings(filter);
+		if (!defaults) {
+			obs_source_release(filter);
+			return fail("filter settings");
+		}
+		if (strcmp(obs_data_get_string(defaults, "split_layout"), "left") != 0) {
+			obs_data_release(defaults);
+			obs_source_release(filter);
+			return fail("split layout default is not left");
+		}
+		if (fabs(obs_data_get_double(defaults, "split_position") - 0.5) > 1e-6) {
+			obs_data_release(defaults);
+			obs_source_release(filter);
+			return fail("split position default is not 0.5");
+		}
+		if (obs_data_get_bool(defaults, "split_view")) {
+			obs_data_release(defaults);
+			obs_source_release(filter);
+			return fail("split view must default to off");
+		}
+		obs_data_release(defaults);
 	}
 
 	if (argc >= 5) {

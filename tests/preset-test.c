@@ -427,6 +427,8 @@ static void check_preset_export_import(void)
 	const char *temp = "beauty-preset-io-export.json.tmp";
 	const char *bad_file = "beauty-preset-io-bad.json";
 	const char *bad_backup = "beauty-preset-io-bad.json.bak";
+	const char *bulk_file = "beauty-preset-io-bulk.json";
+	const char *bulk_backup = "beauty-preset-io-bulk.json.bak";
 	obs_data_t *settings;
 	size_t skipped = 0;
 	FILE *file;
@@ -443,6 +445,8 @@ static void check_preset_export_import(void)
 	remove(temp);
 	remove(bad_file);
 	remove(bad_backup);
+	remove(bulk_file);
+	remove(bulk_backup);
 
 	set_custom_path(store);
 	beauty_custom_presets_reload();
@@ -506,6 +510,20 @@ static void check_preset_export_import(void)
 					    false) == 0,
 	       "missing import file must return zero");
 
+	/* One entry beyond BEAUTY_CUSTOM_PRESET_IMPORT_MAX proves the dry-run
+	 * reports the same cap the real import applies. */
+	file = fopen(bulk_file, "w");
+	if (file) {
+		fputs("{\"version\":2,\"presets\":[", file);
+		for (size_t i = 0; i < BEAUTY_CUSTOM_PRESET_IMPORT_MAX + 1; i++) {
+			if (i > 0)
+				fputc(',', file);
+			fprintf(file, "{\"name\":\"Bulk %zu\",\"amount\":0.4}", i);
+		}
+		fputs("]}", file);
+		fclose(file);
+	}
+
 	/* The dry-run must report the same names the import would touch without
 	 * changing the store. */
 	{
@@ -535,6 +553,18 @@ static void check_preset_export_import(void)
 		expect(summary.valid == 1, "mixed file must report one valid entry");
 		expect(summary.invalid == 1, "mixed file must report the reserved name");
 		expect(summary.conflicts == 1, "mixed file must report the existing name");
+
+		expect(beauty_custom_presets_inspect(bulk_file, &summary),
+		       "over-limit file must be inspectable");
+		expect(summary.total == BEAUTY_CUSTOM_PRESET_IMPORT_MAX + 1,
+		       "inspect must report the real entry count");
+		expect(summary.valid == BEAUTY_CUSTOM_PRESET_IMPORT_MAX,
+		       "inspect must cap valid entries at the import limit");
+		expect(summary.invalid == 1,
+		       "inspect must count the entry past the import limit as invalid");
+		expect(summary.conflicts == 0, "bulk names must not conflict with the store");
+		expect(beauty_custom_preset_count() == 3,
+		       "inspecting an over-limit file must not change the store");
 	}
 
 	obs_data_release(settings);
@@ -547,6 +577,8 @@ static void check_preset_export_import(void)
 	remove(temp);
 	remove(bad_file);
 	remove(bad_backup);
+	remove(bulk_file);
+	remove(bulk_backup);
 	beauty_custom_presets_reload();
 }
 

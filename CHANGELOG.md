@@ -5,6 +5,28 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- **Locale lint in CI.** `check-locale.py` compares `en-US.ini` and
+  `vi-VN.ini`: identical key sets, no duplicate or empty entries, and the same
+  printf placeholder sequence. It also ensures every
+  `obs_module_text("...")` and tooltip key referenced by the sources exists in
+  both files, so a translation cannot drop or reorder format arguments.
+- **Import-cap test.** `beauty-preset-test` now inspects a 257-entry file and
+  checks that the dry-run reports 256 valid entries plus one invalid overflow.
+- **Split-default test.** `beauty-load-test` asserts that a new filter still
+  defaults to `left`, a `0.5` divider and split off.
+
+### Changed
+
+- **Release verification.** After publishing, the release job downloads every
+  public asset again and runs `sha256sum -c SHA256SUMS.txt`, so a truncated or
+  missing upload fails the workflow instead of shipping silently.
+- **Test documentation.** The VI/EN testing guides describe the locale gate,
+  the import-cap test, the split defaults and the post-publish verification.
+
 ## [1.13.0] - 2026-12-03
 
 ### Added

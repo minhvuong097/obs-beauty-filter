@@ -108,7 +108,8 @@ Test xuất/nhập lưu hai preset, xuất ra file, chuyển sang store mới r�
 lệ. Tên preset được so sánh không phân biệt hoa thường. Phần kiểm tra trước khi
 nhập gọi `beauty_custom_presets_inspect()` trên tệp hợp lệ, tệp lẫn tên dành
 riêng và đường dẫn thiếu, xác nhận số mục hợp lệ/không hợp lệ/trùng tên và store
-không đổi sau khi kiểm tra.
+không đổi sau khi kiểm tra. Một tệp 257 mục xác nhận báo cáo dừng đúng ở trần
+nhập 256 và tính mục vượt trần là không hợp lệ.
 
 Test quản lý preset kiểm tra đổi tên giữ nguyên thông số, từ chối trùng tên và
 tên không hợp lệ, cho phép đổi hoa thường; nhân bản tạo bản sao độc lập; sắp xếp
@@ -219,7 +220,9 @@ Test kiểm tra:
     chiều rộng phải bằng ảnh gốc, pixel ở 60% phải sáng hơn ảnh gốc, chứng minh
     vạch chia dời đúng chỗ thay vì cố định 0.5. Ca `top` và `bottom` kiểm tra
     trục dọc: một phía giữ nguyên ảnh gốc, phía còn lại được xử lý, nên cả bốn
-    kiểu split đều đi qua shader đúng.
+    kiểu split đều đi qua shader đúng. Test cũng đọc settings mặc định để chắc
+    filter mới vẫn là `left`, vạch chia `0.5` và split tắt, không làm đổi scene
+    đã lưu.
 16. **Thống kê chỉnh**: trang thuộc tính phải có `refresh_stats` và `stats_info`
     (được kiểm tra cùng mục 13), còn số đo vùng da/face/gain/luma lấy từ chính
     pass phân tích mask nên không cần nguồn dữ liệu thứ hai.
@@ -534,3 +537,9 @@ sau đó biên dịch plugin với `-Werror`, chạy `beauty-face-region-test`,
 và tạo `obs-beauty-filter-<version>-macos-arm64.zip`. Job này không dựng
 graphics module nên không chạy render/load test; gói cũng chưa notarize nên
 việc nạp trong OBS.app thật vẫn là khoảng trống cần kiểm thử thủ công.
+
+Job meta kiểm tra phiên bản giữa CMake/installer/README/CHANGELOG, link và anchor
+tài liệu, cặp VI/EN, rồi `check-locale.py` đối chiếu hai tệp locale: cùng tập
+khóa, không khóa trùng/rỗng và cùng thứ tự placeholder printf. Sau khi publish,
+job release tải lại toàn bộ asset công khai và chạy `sha256sum -c SHA256SUMS.txt`
+một lần nữa, nên upload thiếu hoặc hỏng sẽ làm job đỏ thay vì phát hành âm thầm.
