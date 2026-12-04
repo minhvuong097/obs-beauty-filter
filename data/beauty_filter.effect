@@ -44,6 +44,8 @@ uniform float opacity;           /* 0..1, global mix                    */
 uniform float mask_preview;      /* 0/1                                 */
 uniform float split_view;        /* 0/1, left = original                */
 uniform float split_position;    /* 0..1, split divider from the left   */
+uniform float split_axis;        /* 0 = left/right, 1 = top/bottom      */
+uniform float split_flip;        /* 0 = original on near side, 1 = far  */
 
 uniform float temporal_strength; /* 0..1 mask history blend             */
 uniform float history_valid;     /* 0/1                                 */
@@ -654,7 +656,15 @@ float4 beauty_finish(float2 uv, float4 src, float3 center, float3 base)
 
 	result = lerp(center, result, saturate(opacity));
 
-	if (split_view > 0.5 && uv.x < split_position)
+	float split_coord = (split_axis < 0.5) ? uv.x : uv.y;
+	float split_original = 0.0;
+	if (split_view > 0.5) {
+		if (split_flip < 0.5)
+			split_original = (split_coord < split_position) ? 1.0 : 0.0;
+		else
+			split_original = (split_coord > split_position) ? 1.0 : 0.0;
+	}
+	if (split_original > 0.5)
 		result = center;
 
 	if (zone_preview > 0.5) {
@@ -674,7 +684,7 @@ float4 beauty_finish(float2 uv, float4 src, float3 center, float3 base)
 	 * Bypassed and split-view-original pixels are left untouched. */
 	if (dither_strength > 0.0 && opacity > 0.0001 &&
 	    mask_preview < 0.5 && zone_preview < 0.5 &&
-	    !(split_view > 0.5 && uv.x < split_position)) {
+	    split_original < 0.5) {
 		float3 d = linear_to_srgb(saturate(result));
 		float n1 = frac(sin(dot(uv, float2(12.9898, 78.233))) * 43758.5453);
 		float n2 = frac(sin(dot(uv, float2(39.3467, 11.1351))) * 24634.6345);

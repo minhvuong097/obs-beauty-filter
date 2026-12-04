@@ -36,7 +36,7 @@
   <a href="#giấy-phép">Giấy phép</a>
 </p>
 
-Plugin bộ lọc làm đẹp cho **OBS Studio** trên Windows, Linux và macOS. Windows/Linux được kiểm thử đầy đủ; gói macOS arm64 được build và đóng gói trong CI, ký ad-hoc nhưng **chưa notarize** và chưa kiểm thử runtime. Phiên bản **1.12.0** chạy hoàn toàn trên GPU, hòa vào pipeline filter tiêu chuẩn của OBS, không cần model AI, không đọc ngược frame full-resolution về CPU và không phụ thuộc runtime bên thứ ba.
+Plugin bộ lọc làm đẹp cho **OBS Studio** trên Windows, Linux và macOS. Windows/Linux được kiểm thử đầy đủ; gói macOS arm64 được build và đóng gói trong CI, ký ad-hoc nhưng **chưa notarize** và chưa kiểm thử runtime. Phiên bản **1.13.0** chạy hoàn toàn trên GPU, hòa vào pipeline filter tiêu chuẩn của OBS, không cần model AI, không đọc ngược frame full-resolution về CPU và không phụ thuộc runtime bên thứ ba.
 
 Mục tiêu: làn da mịn tự nhiên cho livestream/webcam **và camera độ phân giải cao** mà vẫn giữ chi tiết mắt, lông mày, tóc, lỗ chân lông và viền khuôn mặt; đồng thời xử lý đúng nguồn HDR.
 
@@ -95,12 +95,12 @@ của jonas.svidras; ghi công, miễn trừ và cách tạo lại nằm trong
 - **Soft glow**: ánh sáng mềm chỉ trên highlight, vùng tối vẫn sạch.
 - **Chống dải màu**: triangular dithering cho ngõ ra 8-bit, tránh banding khi da mịn trên nền gradient.
 - **HDR-safe**: xử lý `GS_CS_709_EXTENDED`, `GS_CS_709_SCRGB` và `GS_CS_SRGB_16F` trong linear light, giữ highlight > mức trắng SDR (không bypass, không clip).
-- **Preview**: skin mask, split view (vạch chia kéo được từ 5% đến 95%) và face/eye/mouth/under-eye zones.
+- **Preview**: skin mask, split view với vạch chia kéo được từ 5% đến 95% và chọn phía ảnh gốc (trái/phải/trên/dưới), cùng face/eye/mouth/under-eye zones.
 - **Cường độ tổng**: một thanh trượt nhân toàn bộ hiệu ứng mà không đổi giá trị từng control; preset vẫn giữ nguyên look, thanh này chỉ kéo nhanh cho từng cảnh quay.
 - **Đặt lại từng nhóm**: mỗi nhóm có nút reset riêng, trả nhóm đó về mặc định mà không mất phần chỉnh còn lại.
 - **Preset khởi đầu**: Natural, Cinema, Studio, Soft, Beard, Dark skin, HDR và Default. Chọn preset rồi tinh chỉnh; mọi thay đổi tay sẽ được đánh dấu là **Tùy chỉnh**.
 - **Preset tùy chỉnh**: lưu, ghi đè, **đổi tên**, **nhân bản**, **sắp xếp theo tên**, tải lại và xóa phong cách của bạn. Dữ liệu nằm trong `custom-presets.json` ở thư mục cấu hình module OBS, tồn tại qua thay đổi scene collection và khởi động lại.
-- **Xuất/nhập preset**: ghi toàn bộ preset tùy chỉnh ra tệp JSON để backup hoặc chuyển máy, rồi nhập lại; preset trùng tên được thay thế, mục không hợp lệ bị bỏ qua. Tùy chọn **Thay thế toàn bộ preset tùy chỉnh hiện có** khôi phục đúng bản backup thay vì gộp, và tự bỏ qua nếu tệp không có mục hợp lệ.
+- **Xuất/nhập preset**: ghi toàn bộ preset tùy chỉnh ra tệp JSON để backup hoặc chuyển máy, rồi nhập lại; preset trùng tên được thay thế, mục không hợp lệ bị bỏ qua. Nút **Kiểm tra tệp nhập** báo trước số mục hợp lệ, số tên đã tồn tại và số mục lỗi mà không ghi gì. Tùy chọn **Thay thế toàn bộ preset tùy chỉnh hiện có** khôi phục đúng bản backup thay vì gộp, và tự bỏ qua nếu tệp không có mục hợp lệ.
 - **Hotkey**: gán phím trong **Cài đặt → Phím tắt** để bật/tắt filter, chuyển **preset kế tiếp/trước**, hoặc **giữ để so sánh** ảnh gốc mà không cần mở bảng thuộc tính.
 - **Đặt lại mặc định**: đưa toàn bộ thông số về preset Default mà không cần xóa và thêm lại filter.
 - **Lỗi an toàn**: nếu effect hoặc texture GPU không tạo được, trang thuộc tính hiện thông báo lỗi và nguồn đi qua nguyên vẹn thay vì ra frame đen.
@@ -110,6 +110,7 @@ của jonas.svidras; ghi công, miễn trừ và cách tạo lại nằm trong
 - **Tooltip đầy đủ**: nhãn ngắn giữ các control thẳng cột, còn hướng dẫn một câu hiện trong tooltip (biểu tượng **?**) cho từng control.
 - **Readback bất đồng bộ**: grid phân tích 64 px được map ở frame kế tiếp, không chặn pass render; scene nặng không còn giật vì CPU chờ GPU.
 - **Chẩn đoán ngoại tuyến**: nút trong nhóm **Chẩn đoán** tạo khối báo lỗi gồm phiên bản plugin/OBS, GPU, chế độ video, preset và thư mục log. Trên Windows báo cáo được sao chép vào clipboard; trên Linux/macOS được ghi thành `obs-beauty-filter-diagnostics.txt` trong thư mục cấu hình OBS. Không gửi dữ liệu qua mạng.
+- **Thống kê chỉnh trực tiếp**: nút **Cập nhật thống kê chỉnh** hiện vùng da đo được, trạng thái khóa mặt, gain cân bằng sáng và luma khung từ pass phân tích mask gần nhất, giúp chọn độ nhạy/viền mask và kiểm tra face tracking mà không cần đọc log.
 - **Phiên bản trong OBS**: log và cuối trang thuộc tính ghi rõ bản build, tiện đối chiếu khi báo lỗi.
 
 ## Cấu trúc project
@@ -184,7 +185,7 @@ Ma trận đầy đủ theo từng phiên bản OBS và không gian màu: [docs/
 
 #### Cách A — bộ cài `.exe` (khuyến nghị)
 
-Tải `obs-beauty-filter-1.12.0-windows-x64-setup.exe` tại
+Tải `obs-beauty-filter-1.13.0-windows-x64-setup.exe` tại
 **[GitHub Releases](https://github.com/minhvuong097/obs-beauty-filter/releases/latest)**
 rồi chạy. Bộ cài sẽ:
 
@@ -215,7 +216,7 @@ hay custom preset của OBS.
 
 #### Cách B — gói ZIP build sẵn (cài thủ công)
 
-- Windows x64: `obs-beauty-filter-1.12.0-windows-x64.zip`
+- Windows x64: `obs-beauty-filter-1.13.0-windows-x64.zip`
 - Mỗi release có kèm `SHA256SUMS.txt` để kiểm tra tệp tải về.
 
 **OBS Studio 33+ — layout mới:**
@@ -352,12 +353,12 @@ Hoặc `./scripts/build-linux.sh` rồi `sudo cmake --install build` (mặc đ�
 ### macOS
 
 Gói macOS là bản **arm64** cho Apple Silicon, yêu cầu macOS 13+ và OBS Studio 33+.
-Tải `obs-beauty-filter-1.12.0-macos-arm64.zip` tại
+Tải `obs-beauty-filter-1.13.0-macos-arm64.zip` tại
 **[GitHub Releases](https://github.com/minhvuong097/obs-beauty-filter/releases/latest)**,
 đóng OBS rồi giải nén thẳng vào thư mục plugin của người dùng:
 
 ```bash
-unzip obs-beauty-filter-1.12.0-macos-arm64.zip \
+unzip obs-beauty-filter-1.13.0-macos-arm64.zip \
   -d "$HOME/Library/Application Support/obs-studio/plugins"
 ```
 
@@ -405,7 +406,7 @@ ZIP (script tự tải OBS 33.0.3 + `obs-deps`), hoặc tự đóng gói theo la
 4. Bật **Show skin mask** để kiểm tra mask da. Nếu tường/gỗ màu da cũng trắng, giữ **Face-aware zones** bật và giảm **Skin sensitivity**. Nếu viền mask bị gắt, tăng **Độ mềm viền mask**; nếu mask lem sang tóc/nền, tăng **Độ tương phản mask**.
 5. Bật **Show face zones** để kiểm tra khung mặt, hai mắt và miệng. Nếu khung sai, bật **Manual face box** rồi chỉnh `Face center X/Y`, `Face width/height`.
 6. Tăng **Teeth whitening** `0.2–0.5` và **Eye brightening** `0.1–0.3`. Nếu vùng da quanh mắt/miệng bị sáng theo, giảm hai thông số này.
-7. Bật **Split preview** để so sánh nửa trái (gốc) và nửa phải (đã xử lý), rồi kéo **Split position** để đặt vạch chia đúng chỗ cần xem; sau đó tắt.
+7. Bật **Split preview** để so sánh ảnh gốc với ảnh đã xử lý, chọn **Split layout** (trái/phải/trên/dưới) và kéo **Split position** để đặt vạch chia đúng chỗ cần xem; sau đó tắt. Nếu cần kiểm tra mask/face tracking, bấm **Cập nhật thống kê chỉnh** trong nhóm **Chẩn đoán**.
 8. Nếu da bị bệt: tăng **Detail preservation**, giảm **Amount** hoặc **Radius**.
 9. Nếu mask nhấp nháy khi đầu chuyển động: tăng **Temporal mask stability** (`0.6–0.75`). Nếu bị bóng mờ (ghosting), giảm xuống `0.3–0.5`.
 10. Để mang look sang máy khác, dùng **Xuất preset** / **Nhập preset** trong nhóm **Tệp preset**. Để bật/tắt, chuyển preset hoặc so sánh nhanh khi đang phát, gán phím cho **Bật/tắt Beauty Filter**, **Preset kế tiếp**, **Preset trước** và **Giữ để so sánh** trong **Cài đặt → Phím tắt**.
@@ -441,8 +442,9 @@ ZIP (script tự tải OBS 33.0.3 + `obs-deps`), hoặc tự đóng gói theo la
 | Face width / height | 0.32 / 0.42 | 0.05–1 | Kích thước **đầy đủ** của khung mặt, chuẩn hóa |
 | Quality | Balanced | Fast/Balanced/High | Base 1/4, 1/3 hoặc 1/2 độ phân giải; High khuyến nghị cho 1440p/4K |
 | Anti-banding | On | On/Off | Triangular dithering cho ngõ ra 8-bit |
-| Split preview | Off | On/Off | Nửa trái gốc, nửa phải đã xử lý |
-| Split position | 0.5 | 0.05–0.95 | Vị trí vạch chia của split preview, tính từ mép trái |
+| Split preview | Off | On/Off | Hiện ảnh gốc ở một bên vạch chia |
+| Split layout | Left | Left/Right/Top/Bottom | Phía hiển thị ảnh gốc |
+| Split position | 0.5 | 0.05–0.95 | Vị trí vạch chia, tính từ mép trái hoặc mép trên |
 | Overall opacity | 1.0 | 0–1 | Trộn tổng với ảnh gốc |
 | Cường độ tổng | 1.0 | 0–1 | Nhân cho toàn bộ hiệu ứng mà không đổi từng control; 0 = ảnh gốc |
 

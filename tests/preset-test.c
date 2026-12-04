@@ -506,6 +506,37 @@ static void check_preset_export_import(void)
 					    false) == 0,
 	       "missing import file must return zero");
 
+	/* The dry-run must report the same names the import would touch without
+	 * changing the store. */
+	{
+		struct beauty_custom_preset_import_summary summary;
+
+		memset(&summary, 0xaa, sizeof(summary));
+		expect(!beauty_custom_presets_inspect(NULL, &summary),
+		       "NULL inspect path must be rejected");
+		expect(!summary.file_read, "failed inspect must not look readable");
+
+		expect(!beauty_custom_presets_inspect("beauty-preset-io-missing.json", &summary),
+		       "missing inspect file must return false");
+		expect(!summary.file_read, "missing inspect file must not be readable");
+
+		expect(beauty_custom_presets_inspect(exported, &summary),
+		       "exported file must be inspectable");
+		expect(summary.file_read, "exported file must report as readable");
+		expect(summary.total == 2, "inspect must count both exported entries");
+		expect(summary.valid == 2, "inspect must count both entries as valid");
+		expect(summary.invalid == 0, "inspect must not invent invalid entries");
+		expect(summary.conflicts == 2, "inspect must detect both name conflicts");
+		expect(beauty_custom_preset_count() == 3, "inspect must not change the store");
+
+		expect(beauty_custom_presets_inspect(bad_file, &summary),
+		       "mixed file must be inspectable");
+		expect(summary.total == 2, "mixed file must report both entries");
+		expect(summary.valid == 1, "mixed file must report one valid entry");
+		expect(summary.invalid == 1, "mixed file must report the reserved name");
+		expect(summary.conflicts == 1, "mixed file must report the existing name");
+	}
+
 	obs_data_release(settings);
 	remove(store);
 	remove(store_backup);

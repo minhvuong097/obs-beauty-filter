@@ -109,7 +109,10 @@ The export/import test saves two presets, exports them, switches to a fresh
 store and imports them back to prove the round-trip goes through disk. A second
 import confirms same-name presets are replaced rather than duplicated, and a
 file with a reserved name imports only its valid entry. Name matching is
-case-insensitive.
+case-insensitive. The import preview calls
+`beauty_custom_presets_inspect()` on a valid file, a file with a reserved name
+and a missing path, checking the valid/invalid/conflict counts and that the
+store is unchanged afterwards.
 
 The management test covers rename preserving values, name collisions and
 invalid names, case-only renames, independent duplication, and case-insensitive
@@ -223,7 +226,12 @@ The test checks:
     is exposed but never applied to the final result.
 15. **Split compare**: `split_view = on`, `split_position = 0.25`; the pixel at
     10% of the width must equal the source and the pixel at 60% must be brighter
-    than the source, proving the divider moved instead of staying at 0.5.
+    than the source, proving the divider moved instead of staying at 0.5. The
+    `top` and `bottom` cases check the vertical axis: one side stays original
+    while the other is processed, so all four layouts reach the shader correctly.
+16. **Tuning stats**: the property page must expose `refresh_stats` and
+    `stats_info` (checked with item 13), and the skin/face/gain/luma values come
+    from the same mask analysis pass, so no second data source is needed.
 
 If you get `0,0,0,0`, filter creation fails, or colours are far off, check the shader log below.
 
@@ -320,7 +328,7 @@ If a backend returns bottom-up rows (some drivers/backends may), the `pattern ey
 Open **Help → Log Files → View Current Log** and look for:
 
 - `Loading module: obs-beauty-filter` — module loaded.
-- `[obs-beauty-filter] version 1.12.0 loaded (GPL-2.0-or-later)` — the build
+- `[obs-beauty-filter] version 1.13.0 loaded (GPL-2.0-or-later)` — the build
   actually running; the same line is shown at the bottom of the properties page,
   so mention it in a bug report.
 - `Failed to load '...beauty_filter.effect'` — must **not** appear.
@@ -501,7 +509,7 @@ Windows CI compiles `installer/obs-beauty-filter.iss` with Inno Setup 6 after
 packaging and then installs the setup silently into a temporary directory:
 
 ```powershell
-.\obs-beauty-filter-1.12.0-windows-x64-setup.exe /VERYSILENT /SUPPRESSMSGBOXES `
+.\obs-beauty-filter-1.13.0-windows-x64-setup.exe /VERYSILENT /SUPPRESSMSGBOXES `
   /NORESTART /SP- /DIR=C:\temp\beauty-installer-test /LOG=install.log
 ```
 

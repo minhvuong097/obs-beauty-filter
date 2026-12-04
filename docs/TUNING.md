@@ -17,7 +17,8 @@
 11. **Temporal mask stability**: tăng nếu mask nhấp nháy; giảm nếu thấy bóng mờ khi đầu quay nhanh.
 12. **Giảm quầng mắt / Teeth / Eyes**: bật sau cùng, ở mức nhỏ, và kiểm tra bằng **Hiện vùng mặt** (quầng mắt màu tím).
 13. **Cường độ tổng**: khi look đã vừa ý, dùng thanh này để hạ toàn bộ hiệu ứng cho một cảnh cụ thể mà không sửa preset (`1` = giữ nguyên preset, `0` = ảnh gốc).
-14. **So sánh trái/phải** để kiểm tra, kéo **Split position** nếu cần nhìn kỹ một vùng, rồi tắt trước khi lên sóng.
+14. **So sánh ảnh gốc** để kiểm tra: chọn **Split layout** (trái/phải/trên/dưới), kéo **Split position** nếu cần nhìn kỹ một vùng, rồi tắt trước khi lên sóng.
+15. Trong nhóm **Chẩn đoán**, bấm **Cập nhật thống kê chỉnh** để xem vùng da đo được, trạng thái khóa mặt, gain cân bằng sáng và luma khung; dùng số liệu này để kiểm tra độ nhạy mask và face tracking.
 
 ## 2. Preset gợi ý
 
@@ -205,15 +206,18 @@ xóa preset tùy chỉnh.
 
 ### Chia sẻ preset và hotkey bật/tắt
 
-Nhóm **Tệp preset** ngay dưới các nút preset có ba mục:
+Nhóm **Tệp preset** ngay dưới các nút preset có bốn mục:
 
 1. **Tệp xuất** + **Xuất preset** ghi toàn bộ preset tùy chỉnh ra một tệp
    JSON. Mặc định tệp nằm trong thư mục cấu hình module OBS, nhưng bạn có thể
    chọn bất kỳ thư mục nào.
-2. **Tệp nhập** + **Nhập preset** gộp preset từ tệp JSON. Preset trùng tên
-   (không phân biệt hoa thường) được thay thế; mục sai tên hoặc vượt quá 256
-   mục bị bỏ qua và dòng trạng thái cho biết số lượng.
-3. Bật **Thay thế toàn bộ preset tùy chỉnh hiện có** trước khi nhập nếu muốn
+2. **Tệp nhập** + **Kiểm tra tệp nhập** đọc tệp và báo số mục hợp lệ, số tên
+   đã tồn tại và số mục không hợp lệ mà không thay đổi preset nào. Dùng nút này
+   trước khi nhập một tệp lạ.
+3. **Nhập preset** gộp preset từ tệp JSON. Preset trùng tên (không phân biệt
+   hoa thường) được thay thế; mục sai tên hoặc vượt quá 256 mục bị bỏ qua và
+   dòng trạng thái cho biết số lượng.
+4. Bật **Thay thế toàn bộ preset tùy chỉnh hiện có** trước khi nhập nếu muốn
    khôi phục đúng bản backup thay vì gộp. Nếu tệp không có mục hợp lệ nào,
    thao tác bị bỏ qua để không làm rỗng danh sách.
 

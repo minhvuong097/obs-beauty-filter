@@ -491,6 +491,12 @@ int main(int argc, char **argv)
 			"preset_save",
 			"preset_delete",
 			"preset_reset",
+			"preset_export",
+			"preset_import",
+			"preset_check",
+			"preset_import_replace",
+			"preset_export_path",
+			"preset_import_path",
 			"light_balance",
 			"amount",
 			"radius",
@@ -518,10 +524,13 @@ int main(int argc, char **argv)
 			"face_h",
 			"quality",
 			"split_view",
+			"split_layout",
 			"opacity",
 			"strength",
 			"split_position",
 			"anti_banding",
+			"refresh_stats",
+			"stats_info",
 			"reset_smoothing",
 			"reset_complexion",
 			"reset_detail",
@@ -743,6 +752,79 @@ int main(int argc, char **argv)
 
 		obs_source_filter_remove(color, split_filter);
 		obs_source_release(split_filter);
+
+		/* ------------------------------------------------------------- */
+		/* Split layout: top/bottom, and the side that keeps the source   */
+		/* ------------------------------------------------------------- */
+		obs_data_t *hsplit_settings = obs_data_create();
+		set_test_defaults(hsplit_settings);
+		obs_data_set_double(hsplit_settings, "brightness", 40.0);
+		obs_data_set_double(hsplit_settings, "light_balance", 0.0);
+		obs_data_set_bool(hsplit_settings, "anti_banding", false);
+		obs_data_set_bool(hsplit_settings, "split_view", true);
+		obs_data_set_double(hsplit_settings, "split_position", 0.25);
+		obs_data_set_string(hsplit_settings, "split_layout", "top");
+		obs_source_t *hsplit_filter = make_filter("beauty-hsplit-test", hsplit_settings);
+		if (!hsplit_filter) {
+			obs_source_release(color);
+			return fail("horizontal split filter creation");
+		}
+		obs_source_filter_add(color, hsplit_filter);
+
+		uint8_t hsplit_top[4];
+		uint8_t hsplit_bottom[4];
+		if (!render_pixel(color, 1280, 720, 640, 90, hsplit_top) ||
+		    !render_pixel(color, 1280, 720, 640, 630, hsplit_bottom)) {
+			obs_source_release(color);
+			obs_source_release(hsplit_filter);
+			return fail("render horizontal split");
+		}
+		if (!color_near(hsplit_top, original[0], original[1], original[2], 1)) {
+			obs_source_release(color);
+			obs_source_release(hsplit_filter);
+			return fail("top split did not keep the top side untouched");
+		}
+		if (hsplit_bottom[2] <= original[2] + 3) {
+			obs_source_release(color);
+			obs_source_release(hsplit_filter);
+			return fail("top split did not process the bottom side");
+		}
+		obs_source_filter_remove(color, hsplit_filter);
+		obs_source_release(hsplit_filter);
+
+		obs_data_t *bsplit_settings = obs_data_create();
+		set_test_defaults(bsplit_settings);
+		obs_data_set_double(bsplit_settings, "brightness", 40.0);
+		obs_data_set_double(bsplit_settings, "light_balance", 0.0);
+		obs_data_set_bool(bsplit_settings, "anti_banding", false);
+		obs_data_set_bool(bsplit_settings, "split_view", true);
+		obs_data_set_double(bsplit_settings, "split_position", 0.25);
+		obs_data_set_string(bsplit_settings, "split_layout", "bottom");
+		obs_source_t *bsplit_filter = make_filter("beauty-bsplit-test", bsplit_settings);
+		if (!bsplit_filter) {
+			obs_source_release(color);
+			return fail("bottom split filter creation");
+		}
+		obs_source_filter_add(color, bsplit_filter);
+
+		if (!render_pixel(color, 1280, 720, 640, 90, hsplit_top) ||
+		    !render_pixel(color, 1280, 720, 640, 630, hsplit_bottom)) {
+			obs_source_release(color);
+			obs_source_release(bsplit_filter);
+			return fail("render bottom split");
+		}
+		if (hsplit_top[2] <= original[2] + 3) {
+			obs_source_release(color);
+			obs_source_release(bsplit_filter);
+			return fail("bottom split did not process the top side");
+		}
+		if (!color_near(hsplit_bottom, original[0], original[1], original[2], 1)) {
+			obs_source_release(color);
+			obs_source_release(bsplit_filter);
+			return fail("bottom split did not keep the bottom side untouched");
+		}
+		obs_source_filter_remove(color, bsplit_filter);
+		obs_source_release(bsplit_filter);
 
 		/* ------------------------------------------------------------- */
 		/* Face zones: manual box + teeth/eye enhancement                 */

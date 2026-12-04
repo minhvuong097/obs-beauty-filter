@@ -105,7 +105,10 @@ Các file tạm (`json`, `.tmp`, `.bak`) được dọn ở cuối.
 Test xuất/nhập lưu hai preset, xuất ra file, chuyển sang store mới rồi nhập lại
 để xác nhận round-trip qua đĩa; sau đó nhập lần hai để chắc preset trùng tên
 được thay thế chứ không nhân đôi, và một file có tên dành riêng chỉ nhập mục hợp
-lệ. Tên preset được so sánh không phân biệt hoa thường.
+lệ. Tên preset được so sánh không phân biệt hoa thường. Phần kiểm tra trước khi
+nhập gọi `beauty_custom_presets_inspect()` trên tệp hợp lệ, tệp lẫn tên dành
+riêng và đường dẫn thiếu, xác nhận số mục hợp lệ/không hợp lệ/trùng tên và store
+không đổi sau khi kiểm tra.
 
 Test quản lý preset kiểm tra đổi tên giữ nguyên thông số, từ chối trùng tên và
 tên không hợp lệ, cho phép đổi hoa thường; nhân bản tạo bản sao độc lập; sắp xếp
@@ -214,7 +217,12 @@ Test kiểm tra:
     trượt vào kết quả cuối.
 15. **Split compare**: `split_view = on`, `split_position = 0.25`; pixel ở 10%
     chiều rộng phải bằng ảnh gốc, pixel ở 60% phải sáng hơn ảnh gốc, chứng minh
-    vạch chia dời đúng chỗ thay vì cố định 0.5.
+    vạch chia dời đúng chỗ thay vì cố định 0.5. Ca `top` và `bottom` kiểm tra
+    trục dọc: một phía giữ nguyên ảnh gốc, phía còn lại được xử lý, nên cả bốn
+    kiểu split đều đi qua shader đúng.
+16. **Thống kê chỉnh**: trang thuộc tính phải có `refresh_stats` và `stats_info`
+    (được kiểm tra cùng mục 13), còn số đo vùng da/face/gain/luma lấy từ chính
+    pass phân tích mask nên không cần nguồn dữ liệu thứ hai.
 
 Nếu ra `0,0,0,0`, filter creation fail, hoặc sai lệch màu lớn, xem log shader bên dưới.
 
@@ -309,7 +317,7 @@ Nếu chạy trên backend trả về bottom-up (một số driver/backend có t
 Mở **Help → Log Files → View Current Log** và tìm:
 
 - `Loading module: obs-beauty-filter` — module được load.
-- `[obs-beauty-filter] version 1.12.0 loaded (GPL-2.0-or-later)` — đúng phiên bản
+- `[obs-beauty-filter] version 1.13.0 loaded (GPL-2.0-or-later)` — đúng phiên bản
   đang chạy; dòng này cũng hiện ở cuối trang thuộc tính, dùng khi báo lỗi.
 - `Failed to load '...beauty_filter.effect'` — **không** được xuất hiện.
 - `Compiler warnings/errors for ...beauty_filter.effect` — **không** được xuất hiện.
@@ -485,7 +493,7 @@ CI Windows biên dịch `installer/obs-beauty-filter.iss` bằng Inno Setup 6 sa
 bước đóng gói, rồi cài silent vào thư mục tạm:
 
 ```powershell
-.\obs-beauty-filter-1.12.0-windows-x64-setup.exe /VERYSILENT /SUPPRESSMSGBOXES `
+.\obs-beauty-filter-1.13.0-windows-x64-setup.exe /VERYSILENT /SUPPRESSMSGBOXES `
   /NORESTART /SP- /DIR=C:\temp\beauty-installer-test /LOG=install.log
 ```
 

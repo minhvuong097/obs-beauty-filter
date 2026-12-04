@@ -17,7 +17,8 @@
 11. **Temporal mask stability**: raise if the mask flickers; lower if fast head turns produce ghosting.
 12. **Under-eye correction / Teeth / Eyes**: enable last, at small values, and verify with **Show face zones** (under-eye is violet).
 13. **Master intensity**: once the look is right, use this slider to soften the whole effect for one shot without editing the preset (`1` = preset as saved, `0` = source).
-14. **Split compare** to check, drag **Split position** when you need a closer look at one area, then turn it off before going live.
+14. **Split compare** to check: choose **Split layout** (left/right/top/bottom), drag **Split position** when you need a closer look at one area, then turn it off before going live.
+15. In the **Diagnostics** group, press **Refresh tuning stats** to see measured skin coverage, face-tracking state, auto gain and frame luma; use it to check mask sensitivity and face detection.
 
 ## 2. Suggested presets
 
@@ -205,15 +206,18 @@ not delete custom presets.
 
 ### Sharing presets and the toggle hotkey
 
-The **Preset files** group just below the preset buttons has three controls:
+The **Preset files** group just below the preset buttons has four controls:
 
 1. **Export file** + **Export presets** writes every custom preset to a JSON
    file. The default location is the OBS module config directory, but you can
    choose any folder.
-2. **Import file** + **Import presets** merges presets from a JSON file. A
-   preset with the same name (case-insensitive) is replaced; invalid names and
-   entries beyond 256 are skipped, and the status line reports the counts.
-3. Enable **Replace all existing custom presets** before importing to restore an
+2. **Import file** + **Check import file** reads the file and reports valid
+   entries, existing names and invalid entries without changing any preset. Use
+   it before importing a file from someone else.
+3. **Import presets** merges presets from a JSON file. A preset with the same
+   name (case-insensitive) is replaced; invalid names and entries beyond 256 are
+   skipped, and the status line reports the counts.
+4. Enable **Replace all existing custom presets** before importing to restore an
    exact backup instead of merging. If the file has no valid entry the import is
    ignored, so a bad file cannot empty the list.
 

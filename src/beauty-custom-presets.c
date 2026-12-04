@@ -731,3 +731,60 @@ size_t beauty_custom_presets_import(const char *path, size_t *skipped, bool *wri
 
 	return imported;
 }
+
+bool beauty_custom_presets_inspect(const char *path,
+				   struct beauty_custom_preset_import_summary *out)
+{
+	obs_data_t *root;
+	obs_data_array_t *loaded;
+	size_t count;
+
+	if (!out)
+		return false;
+
+	memset(out, 0, sizeof(*out));
+	if (!path || !*path)
+		return false;
+
+	root = obs_data_create_from_json_file_safe(path, "bak");
+	if (!root) {
+		blog(LOG_WARNING, "[obs-beauty-filter] Could not inspect presets from '%s'", path);
+		return false;
+	}
+
+	out->file_read = true;
+
+	loaded = obs_data_get_array(root, "presets");
+	if (!loaded) {
+		obs_data_release(root);
+		return true;
+	}
+
+	count = obs_data_array_count(loaded);
+	out->total = count;
+	if (count > BEAUTY_CUSTOM_PRESET_IMPORT_MAX) {
+		out->invalid = count - BEAUTY_CUSTOM_PRESET_IMPORT_MAX;
+		count = BEAUTY_CUSTOM_PRESET_IMPORT_MAX;
+	}
+
+	for (size_t i = 0; i < count; i++) {
+		obs_data_t *item = obs_data_array_item(loaded, i);
+		const char *name = item ? obs_data_get_string(item, "name") : NULL;
+		char clean[BEAUTY_CUSTOM_PRESET_MAX_NAME + 1];
+
+		if (!item || !beauty_custom_preset_name_normalise(name, clean, sizeof(clean))) {
+			out->invalid++;
+		} else {
+			out->valid++;
+			if (array_find_index(custom_array_get(), clean, NULL))
+				out->conflicts++;
+		}
+
+		if (item)
+			obs_data_release(item);
+	}
+
+	obs_data_array_release(loaded);
+	obs_data_release(root);
+	return true;
+}

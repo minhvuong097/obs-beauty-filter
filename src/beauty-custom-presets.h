@@ -24,6 +24,17 @@ extern "C" {
  * hostile file from filling the config directory or the preset menu. */
 #define BEAUTY_CUSTOM_PRESET_IMPORT_MAX 256
 
+/* Summary produced by beauty_custom_presets_inspect() without changing the
+ * store.  invalid counts reserved/empty names and entries past the import
+ * limit; conflicts counts valid names already present in the store. */
+struct beauty_custom_preset_import_summary {
+	size_t total;
+	size_t valid;
+	size_t invalid;
+	size_t conflicts;
+	bool file_read;
+};
+
 /* Trims surrounding whitespace, rejects empty/reserved/control-character
  * names and writes the cleaned name to out.  Returns false on error. */
 bool beauty_custom_preset_name_normalise(const char *name, char *out, size_t out_size);
@@ -82,6 +93,12 @@ bool beauty_custom_presets_export(const char *path);
  * NULL) is set when entries were read but the store could not be written. */
 size_t beauty_custom_presets_import(const char *path, size_t *skipped, bool *write_failed,
 				    bool replace);
+
+/* Reads path and reports what an import would do without writing anything.
+ * Returns false only when the file cannot be read; out->file_read is then
+ * false.  A readable file with no array yields total == 0. */
+bool beauty_custom_presets_inspect(const char *path,
+				   struct beauty_custom_preset_import_summary *out);
 
 /* Drops the in-memory cache.  The next call reloads from disk.  Useful for
  * tests and for picking up external edits. */

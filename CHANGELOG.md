@@ -5,6 +5,29 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.13.0] - 2026-12-03
+
+### Added
+
+- **Split-compare layout modes.** The split preview can now keep the original
+  frame on the left, right, top or bottom of the divider through a new **Split
+  layout** list. The shader receives `split_axis` and `split_flip` uniforms, so
+  the divider works on both axes while anti-banding and previews still skip the
+  untouched side. Existing scenes default to the original left/right behaviour.
+- **Preset import preview.** A new **Check import file** button reads the
+  selected JSON and reports valid entries, names that already exist and invalid
+  entries without writing anything. The count reflects the **Replace all
+  existing custom presets** choice, so a backup can be reviewed before it is
+  restored.
+- **Live tuning stats.** The **Diagnostics** group gains **Refresh tuning
+  stats**, which shows skin coverage, face-tracking state, auto gain and frame
+  luma measured from the latest mask analysis pass. The readout reuses the same
+  tiny GPU readback as auto light balance, so no extra pass or network access is
+  added.
+- **Test coverage.** `beauty-load-test` now renders top and bottom split
+  layouts, and `beauty-preset-test` checks the import preview counts and that
+  inspecting a file leaves the store unchanged.
+
 ## [1.12.0] - 2026-12-02
 
 ### Added
@@ -409,6 +432,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - OBS 33+ plugin layout on Windows, legacy layout for OBS 32 and older.
 - Linux and Windows CI builds with packaged artifacts.
 
+[1.13.0]: https://github.com/minhvuong097/obs-beauty-filter/releases/tag/v1.13.0
 [1.12.0]: https://github.com/minhvuong097/obs-beauty-filter/releases/tag/v1.12.0
 [1.11.0]: https://github.com/minhvuong097/obs-beauty-filter/releases/tag/v1.11.0
 [1.10.1]: https://github.com/minhvuong097/obs-beauty-filter/releases/tag/v1.10.1

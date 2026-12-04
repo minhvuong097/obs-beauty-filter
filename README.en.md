@@ -36,7 +36,7 @@
   <a href="#license">License</a>
 </p>
 
-A GPU beauty filter for **OBS Studio** on Windows, Linux and macOS. Windows/Linux are fully tested; the macOS arm64 package is built and packaged in CI, ad-hoc signed but **not notarized**, and has no runtime test. Version **1.12.0** runs entirely on the GPU, plugs into the standard OBS filter pipeline, uses no AI model, never reads a full-resolution frame back to the CPU, and has no third-party runtime dependency.
+A GPU beauty filter for **OBS Studio** on Windows, Linux and macOS. Windows/Linux are fully tested; the macOS arm64 package is built and packaged in CI, ad-hoc signed but **not notarized**, and has no runtime test. Version **1.13.0** runs entirely on the GPU, plugs into the standard OBS filter pipeline, uses no AI model, never reads a full-resolution frame back to the CPU, and has no third-party runtime dependency.
 
 Goal: natural-looking skin for livestreams/webcams **and high-resolution cameras** while preserving eyes, eyebrows, hair, pores and the face outline — with correct HDR handling.
 
@@ -95,12 +95,12 @@ steps are in [`assets/demo/README.md`](assets/demo/README.md).
 - **Soft glow** only on highlights, useful with ring lights and clean shadows.
 - **Anti-banding**: triangular dithering for 8-bit output prevents banding in smooth skin gradients.
 - **HDR-safe**: `GS_CS_709_EXTENDED`, `GS_CS_709_SCRGB` and `GS_CS_SRGB_16F` are processed in linear light; highlights above SDR white are preserved (no bypass, no clipping).
-- **Previews**: skin mask, split view (divider draggable from 5% to 95%) and face/eye/mouth/under-eye zones.
+- **Previews**: skin mask, split view (divider draggable from 5% to 95% with the original shown on the left, right, top or bottom) and face/eye/mouth/under-eye zones.
 - **Master intensity**: one slider scales the whole effect without changing the stored controls; presets keep their look and the slider dials it per shot.
 - **Per-group reset**: each group has its own reset button that restores that group's defaults without losing the rest of the tuning.
 - **Built-in starting presets**: Natural, Cinema, Studio, Soft, Beard, Dark skin, HDR and Default. Pick one, then fine-tune; any manual change marks the selection as **Custom**.
 - **Custom presets**: save, overwrite, **rename**, **duplicate**, **sort by name**, reload and delete your own looks. They are stored as `custom-presets.json` in the OBS module config directory and survive scene-collection changes and restarts.
-- **Preset export/import**: write every custom preset to a JSON file for backup or another machine, then import it back; same-name presets are replaced and invalid entries are skipped. **Replace all existing custom presets** restores an exact backup instead of merging, and is ignored when the file has no valid entry.
+- **Preset export/import**: write every custom preset to a JSON file for backup or another machine, then import it back; same-name presets are replaced and invalid entries are skipped. **Check import file** reports valid entries, existing names and invalid entries before anything is written. **Replace all existing custom presets** restores an exact backup instead of merging, and is ignored when the file has no valid entry.
 - **Hotkeys**: assign keys in **Settings → Hotkeys** to switch the filter on or off, move to the **next/previous preset**, or **hold to compare** against the original without opening the properties page.
 - **Reset button**: return every control to the Default preset without removing the filter.
 - **Safe failure**: if the effect or a GPU texture cannot be created, the properties page shows an error and the source passes through unchanged instead of rendering black.
@@ -110,6 +110,7 @@ steps are in [`assets/demo/README.md`](assets/demo/README.md).
 - **Full tooltips**: short labels keep the controls aligned, and the one-line guidance for every control appears in a tooltip (the **?** icon).
 - **Asynchronous readback**: the 64 px analysis grid is mapped on the next frame, so it never blocks the render pass; heavy scenes no longer stutter while the CPU waits for the GPU.
 - **Offline diagnostics**: a button in the **Diagnostics** group builds a bug-report block with the plugin and OBS versions, GPU, video mode, preset and log folder. On Windows the report is copied to the clipboard; on Linux/macOS it is written to `obs-beauty-filter-diagnostics.txt` in the OBS config directory. Nothing is sent over the network.
+- **Live tuning stats**: **Refresh tuning stats** shows the measured skin coverage, face-tracking state, auto gain and frame luma from the latest mask analysis pass, so sensitivity, feathering and face detection can be checked without reading the log.
 - **Version inside OBS**: the log and the bottom of the properties page name the exact build, which makes bug reports unambiguous.
 
 ## Project layout
@@ -184,7 +185,7 @@ Full matrix per OBS version and colour space: [docs/COMPATIBILITY.en.md](docs/CO
 
 #### Option A — installer `.exe` (recommended)
 
-Download `obs-beauty-filter-1.12.0-windows-x64-setup.exe` from
+Download `obs-beauty-filter-1.13.0-windows-x64-setup.exe` from
 **[GitHub Releases](https://github.com/minhvuong097/obs-beauty-filter/releases/latest)**
 and run it. The installer:
 
@@ -215,7 +216,7 @@ your OBS scenes, profiles and custom presets untouched.
 
 #### Option B — prebuilt ZIP (manual install)
 
-- Windows x64: `obs-beauty-filter-1.12.0-windows-x64.zip`
+- Windows x64: `obs-beauty-filter-1.13.0-windows-x64.zip`
 - Each release includes `SHA256SUMS.txt` so you can verify the download.
 
 **OBS Studio 33+ — new layout:**
@@ -355,12 +356,12 @@ set `INSTALL_LIBDIR=...` for Debian/Ubuntu multiarch).
 ### macOS
 
 The macOS package is an **arm64** build for Apple Silicon and requires macOS 13+
-with OBS Studio 33+. Download `obs-beauty-filter-1.12.0-macos-arm64.zip` from
+with OBS Studio 33+. Download `obs-beauty-filter-1.13.0-macos-arm64.zip` from
 **[GitHub Releases](https://github.com/minhvuong097/obs-beauty-filter/releases/latest)**,
 quit OBS, and extract it straight into the user plugin directory:
 
 ```bash
-unzip obs-beauty-filter-1.12.0-macos-arm64.zip \
+unzip obs-beauty-filter-1.13.0-macos-arm64.zip \
   -d "$HOME/Library/Application Support/obs-studio/plugins"
 ```
 
@@ -409,7 +410,7 @@ same `.plugin` layout manually; see [docs/TESTING.en.md](docs/TESTING.en.md).
 4. Enable **Show skin mask** to inspect the skin mask. If skin-coloured walls/wood also turn white, keep **Face-aware zones** on and lower **Skin sensitivity**. If the edge looks like a hard cut-out, raise **Mask feather**; if the mask leaks onto hair or background, raise **Mask contrast**.
 5. Enable **Show face zones** to inspect the face box, eyes and mouth. If the box is wrong, enable **Manual face box** and adjust `Face center X/Y`, `Face width/height`.
 6. Raise **Teeth whitening** to `0.2–0.5` and **Eye brightening** to `0.1–0.3`. If surrounding skin brightens too, reduce these values.
-7. Enable **Split preview** to compare the left half (original) with the right half (processed), then drag **Split position** to place the divider where you need it and turn it off.
+7. Enable **Split preview** to compare the original with the processed result, choose **Split layout** (left/right/top/bottom) and drag **Split position** to place the divider where you need it, then turn it off. To check the mask or face tracking, press **Refresh tuning stats** in the **Diagnostics** group.
 8. If skin looks flat, raise **Detail preservation**, lower **Amount** or **Radius**.
 9. If the mask flickers during head motion, raise **Temporal mask stability** (`0.6–0.75`). If you see ghosting, lower it to `0.3–0.5`.
 10. To move a look to another machine, use **Export presets** / **Import presets** in the **Preset files** group. To toggle, switch presets or compare quickly while live, assign keys to **Toggle Beauty Filter**, **Next preset**, **Previous preset** and **Hold to compare** in **Settings → Hotkeys**.
@@ -445,8 +446,9 @@ same `.plugin` layout manually; see [docs/TESTING.en.md](docs/TESTING.en.md).
 | Face width / height | 0.32 / 0.42 | 0.05–1 | **Full** face-box size, normalised |
 | Quality | Balanced | Fast/Balanced/High | 1/4, 1/3 or 1/2 resolution base; High recommended for 1440p/4K |
 | Anti-banding | On | On/Off | Triangular dither for 8-bit output |
-| Split preview | Off | On/Off | Left = original, right = processed |
-| Split position | 0.5 | 0.05–0.95 | Divider position of the split preview, measured from the left |
+| Split preview | Off | On/Off | Shows the original on one side of the divider |
+| Split layout | Left | Left/Right/Top/Bottom | Side that shows the original |
+| Split position | 0.5 | 0.05–0.95 | Divider position, measured from the left or top edge |
 | Overall opacity | 1.0 | 0–1 | Global mix with the original frame |
 | Master intensity | 1.0 | 0–1 | Multiplies every effect without changing the stored controls; 0 = source |
 

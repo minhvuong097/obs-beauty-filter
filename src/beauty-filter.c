@@ -69,6 +69,10 @@
 #define T_PRESET_STATUS_NEED_CUSTOM    obs_module_text("Preset.StatusNeedCustom")
 #define T_PRESET_STATUS_NAME_EXISTS    obs_module_text("Preset.StatusNameExists")
 #define T_PRESET_IMPORT_REPLACE        obs_module_text("Preset.ImportReplace")
+#define T_PRESET_CHECK                 obs_module_text("Preset.Check")
+#define T_PRESET_STATUS_PREVIEW        obs_module_text("Preset.StatusPreview")
+#define T_PRESET_STATUS_PREVIEW_ALL    obs_module_text("Preset.StatusPreviewReplace")
+#define T_PRESET_STATUS_PREVIEW_FAILED obs_module_text("Preset.StatusPreviewFailed")
 #define T_HOTKEY_TOGGLE                obs_module_text("Hotkey.Toggle")
 #define T_HOTKEY_NEXT_PRESET           obs_module_text("Hotkey.NextPreset")
 #define T_HOTKEY_PREVIOUS_PRESET       obs_module_text("Hotkey.PreviousPreset")
@@ -134,10 +138,29 @@
 #define T_QUALITY_BALANCED      obs_module_text("Quality.Balanced")
 #define T_QUALITY_HIGH          obs_module_text("Quality.High")
 
+#define T_SPLIT_LAYOUT          obs_module_text("Advanced.SplitLayout")
+#define T_SPLIT_LEFT            obs_module_text("Split.Left")
+#define T_SPLIT_RIGHT           obs_module_text("Split.Right")
+#define T_SPLIT_TOP             obs_module_text("Split.Top")
+#define T_SPLIT_BOTTOM          obs_module_text("Split.Bottom")
+
+#define T_REFRESH_STATS         obs_module_text("Diagnostics.RefreshStats")
+#define T_STATS_FORMAT          obs_module_text("Diagnostics.StatsFormat")
+#define T_STATS_FORMAT_NO_SKIN  obs_module_text("Diagnostics.StatsFormatNoSkin")
+#define T_STATS_UNAVAILABLE     obs_module_text("Diagnostics.StatsUnavailable")
+#define T_FACE_LOCKED           obs_module_text("Diagnostics.FaceLocked")
+#define T_FACE_MANUAL_STATE     obs_module_text("Diagnostics.FaceManual")
+#define T_FACE_SEARCHING        obs_module_text("Diagnostics.FaceSearching")
+#define T_FACE_OFF              obs_module_text("Diagnostics.FaceOff")
+
 /* clang-format on */
 
 #define FACE_READBACK_INTERVAL 6
 #define LIGHT_READBACK_INTERVAL 6
+/* The tuning readout is only glanced at, but it should be current when the
+ * properties page is opened.  One tiny readback per second is cheap enough to
+ * run unconditionally. */
+#define STATS_READBACK_INTERVAL 30
 #define FACE_HOLD_UPDATES 5
 #define FACE_GRID_WIDTH 64
 #define FACE_GRID_MAX_HEIGHT 64
@@ -187,6 +210,8 @@ struct beauty_filter {
 	gs_eparam_t *p_mask_preview;
 	gs_eparam_t *p_split_view;
 	gs_eparam_t *p_split_position;
+	gs_eparam_t *p_split_axis;
+	gs_eparam_t *p_split_flip;
 
 	gs_eparam_t *p_temporal_strength;
 	gs_eparam_t *p_history_valid;
@@ -240,6 +265,8 @@ struct beauty_filter {
 	bool mask_preview;
 	bool split_view;
 	float split_position;
+	bool split_axis_horizontal;
+	bool split_flip;
 	bool face_aware;
 	bool zone_preview;
 	bool face_manual;
@@ -282,6 +309,10 @@ struct beauty_filter {
 	uint32_t frame_counter;
 	char preset_status[512];
 	char diagnostics_status[BEAUTY_DIAGNOSTICS_PATH_MAX + 192];
+	char stats_status[192];
+	bool stats_valid;
+	float stats_skin_coverage;
+	float stats_frame_luma;
 
 	struct beauty_face_region auto_face;
 	bool auto_face_valid;
@@ -368,6 +399,15 @@ static void beauty_update(void *data, obs_data_t *settings)
 	filter->strength = beauty_setting_float(settings, S_STRENGTH, 0.0f, 1.0f);
 	filter->opacity = beauty_setting_float(settings, S_OPACITY, 0.0f, 1.0f);
 	filter->split_position = beauty_setting_float(settings, S_SPLIT_POSITION, 0.0f, 1.0f);
+
+	{
+		const char *layout = obs_data_get_string(settings, S_SPLIT_LAYOUT);
+
+		filter->split_axis_horizontal =
+			layout && (strcmp(layout, "top") == 0 || strcmp(layout, "bottom") == 0);
+		filter->split_flip =
+			layout && (strcmp(layout, "right") == 0 || strcmp(layout, "bottom") == 0);
+	}
 
 	filter->temporal_strength = beauty_setting_float(settings, S_TEMPORAL, 0.0f, 1.0f);
 	filter->teeth_whiten = beauty_setting_float(settings, S_TEETH, 0.0f, 1.0f);
@@ -591,6 +631,8 @@ static void beauty_check_effect_params(struct beauty_filter *filter)
 		{"mask_preview", filter->p_mask_preview},
 		{"split_view", filter->p_split_view},
 		{"split_position", filter->p_split_position},
+		{"split_axis", filter->p_split_axis},
+		{"split_flip", filter->p_split_flip},
 		{"temporal_strength", filter->p_temporal_strength},
 		{"history_valid", filter->p_history_valid},
 		{"use_mask_tex", filter->p_use_mask_tex},
@@ -665,18 +707,25 @@ static void beauty_update_auto_face(struct beauty_filter *filter, const uint8_t 
  * dominates the measurement, so a bright window behind the subject does not
  * darken the skin.
  */
-static void beauty_update_light_balance(struct beauty_filter *filter, const uint8_t *pixels,
-					uint32_t linesize)
+struct beauty_analysis_measurement {
+	double count;
+	double frame_mean;
+	double skin_mean;
+	double skin_coverage;
+};
+
+/* One pass over the <=64x64 readback supplies both the exposure control and
+ * the tuning readout.  Keeping the arithmetic here means the numbers shown in
+ * the UI are the same ones the shader feedback uses. */
+static void beauty_measure_analysis(struct beauty_filter *filter, const uint8_t *pixels,
+				    uint32_t linesize, struct beauty_analysis_measurement *out)
 {
-	const float rate = 0.25f;
 	double sum = 0.0;
 	double skin_sum = 0.0;
 	double skin_weight = 0.0;
-	double frame_mean;
-	double mean;
-	double target;
-	double gain;
 	uint32_t x, y;
+
+	memset(out, 0, sizeof(*out));
 
 	for (y = 0; y < filter->analysis_height; y++) {
 		const uint8_t *row = pixels + (size_t)y * linesize;
@@ -692,21 +741,34 @@ static void beauty_update_light_balance(struct beauty_filter *filter, const uint
 		}
 	}
 
-	const double count = (double)filter->analysis_width * (double)filter->analysis_height;
-	if (count < 1.0)
+	out->count = (double)filter->analysis_width * (double)filter->analysis_height;
+	if (out->count < 1.0)
 		return;
 
-	mean = sum / count;
-	frame_mean = mean;
-	target = 0.18;
-	if (skin_weight > count * 0.02 && skin_weight < count * 0.90) {
-		const double skin_mean = skin_sum / skin_weight;
+	out->frame_mean = sum / out->count;
+	out->skin_coverage = skin_weight / out->count;
+	out->skin_mean = skin_weight > 0.0 ? skin_sum / skin_weight : 0.0;
+}
 
+static void beauty_update_light_balance(struct beauty_filter *filter,
+					const struct beauty_analysis_measurement *measurement)
+{
+	const float rate = 0.25f;
+	double mean;
+	double target;
+	double gain;
+
+	if (!measurement || measurement->count < 1.0)
+		return;
+
+	mean = measurement->frame_mean;
+	target = 0.18;
+	if (measurement->skin_coverage > 0.02 && measurement->skin_coverage < 0.90) {
 		/* When skin is a meaningful part of the frame the face sets the
 		 * exposure, so a bright window behind the subject cannot darken
 		 * it.  Skin sits above middle grey in a well-exposed portrait,
 		 * hence the higher target for this branch. */
-		mean = skin_mean * 0.85 + frame_mean * 0.15;
+		mean = measurement->skin_mean * 0.85 + measurement->frame_mean * 0.15;
 		target = 0.30;
 	}
 
@@ -714,8 +776,8 @@ static void beauty_update_light_balance(struct beauty_filter *filter, const uint
 		(void)fprintf(stderr,
 			      "[light] frame=%.3f skin=%.3f cov=%.1f%% mean=%.3f "
 			      "target=%.2f gain=%.3f\n",
-			      frame_mean, skin_weight > 0.0 ? skin_sum / skin_weight : 0.0,
-			      100.0 * skin_weight / count, mean, target,
+			      measurement->frame_mean, measurement->skin_mean,
+			      100.0 * measurement->skin_coverage, mean, target,
 			      target / (mean > 0.004 ? mean : 0.004));
 
 	gain = target / (mean > 0.004 ? mean : 0.004);
@@ -743,6 +805,7 @@ static void beauty_consume_analysis(struct beauty_filter *filter)
 {
 	uint8_t *pixels = NULL;
 	uint32_t linesize = 0;
+	struct beauty_analysis_measurement measurement;
 
 	if (!filter->analysis_stage || !filter->analysis_stage_pending)
 		return;
@@ -753,10 +816,17 @@ static void beauty_consume_analysis(struct beauty_filter *filter)
 	if (!gs_stagesurface_map(filter->analysis_stage, &pixels, &linesize))
 		return;
 
+	beauty_measure_analysis(filter, pixels, linesize, &measurement);
+	if (measurement.count >= 1.0) {
+		filter->stats_valid = true;
+		filter->stats_skin_coverage = (float)measurement.skin_coverage;
+		filter->stats_frame_luma = (float)measurement.frame_mean;
+	}
+
 	if (filter->face_aware && !filter->face_manual)
 		beauty_update_auto_face(filter, pixels, linesize);
 	if (filter->light_balance > 0.0001f)
-		beauty_update_light_balance(filter, pixels, linesize);
+		beauty_update_light_balance(filter, &measurement);
 	gs_stagesurface_unmap(filter->analysis_stage);
 }
 
@@ -1038,8 +1108,9 @@ static void beauty_render(void *data, gs_effect_t *unused)
 				       (filter->frame_counter % FACE_READBACK_INTERVAL) == 0;
 		const bool light_tick = filter->light_balance > 0.0001f &&
 					(filter->frame_counter % LIGHT_READBACK_INTERVAL) == 0;
+		const bool stats_tick = (filter->frame_counter % STATS_READBACK_INTERVAL) == 0;
 
-		if (face_tick || light_tick)
+		if (face_tick || light_tick || stats_tick)
 			beauty_analyse_mask(filter, mask_tex);
 	}
 
@@ -1154,6 +1225,11 @@ static void beauty_render(void *data, gs_effect_t *unused)
 		gs_effect_set_float(filter->p_split_view, filter->split_view ? 1.0f : 0.0f);
 	if (filter->p_split_position)
 		gs_effect_set_float(filter->p_split_position, filter->split_position);
+	if (filter->p_split_axis)
+		gs_effect_set_float(filter->p_split_axis,
+				    filter->split_axis_horizontal ? 1.0f : 0.0f);
+	if (filter->p_split_flip)
+		gs_effect_set_float(filter->p_split_flip, filter->split_flip ? 1.0f : 0.0f);
 	if (filter->p_use_mask_tex)
 		gs_effect_set_float(filter->p_use_mask_tex, use_mask_tex ? 1.0f : 0.0f);
 	if (filter->p_face_valid)
@@ -1434,6 +1510,50 @@ static bool diagnostics_clicked(obs_properties_t *props, obs_property_t *propert
 	return true;
 }
 
+/* Builds the one-line tuning readout shown in the Diagnostics group.  The
+ * values come from the tiny analysis readback, so they describe the same mask
+ * the shader is using rather than a separate sample. */
+static void beauty_format_stats(struct beauty_filter *filter)
+{
+	const char *face;
+
+	if (!filter)
+		return;
+
+	if (!filter->face_aware)
+		face = T_FACE_OFF;
+	else if (filter->face_manual)
+		face = T_FACE_MANUAL_STATE;
+	else if (filter->auto_face_valid)
+		face = T_FACE_LOCKED;
+	else
+		face = T_FACE_SEARCHING;
+
+	if (filter->skin_detect)
+		(void)snprintf(filter->stats_status, sizeof(filter->stats_status), T_STATS_FORMAT,
+			       100.0 * (double)filter->stats_skin_coverage, face,
+			       filter->auto_gain_valid ? (double)filter->auto_gain : 1.0,
+			       (double)filter->stats_frame_luma);
+	else
+		(void)snprintf(filter->stats_status, sizeof(filter->stats_status),
+			       T_STATS_FORMAT_NO_SKIN, face,
+			       filter->auto_gain_valid ? (double)filter->auto_gain : 1.0,
+			       (double)filter->stats_frame_luma);
+}
+
+static bool refresh_stats_clicked(obs_properties_t *props, obs_property_t *property, void *data)
+{
+	struct beauty_filter *filter = properties_filter(props, data);
+
+	UNUSED_PARAMETER(property);
+
+	if (!filter)
+		return false;
+
+	beauty_format_stats(filter);
+	return true;
+}
+
 static bool save_preset_clicked(obs_properties_t *props, obs_property_t *property, void *data)
 {
 	struct beauty_filter *filter = properties_filter(props, data);
@@ -1690,6 +1810,41 @@ static bool export_presets_clicked(obs_properties_t *props, obs_property_t *prop
 	return true;
 }
 
+static bool check_presets_clicked(obs_properties_t *props, obs_property_t *property, void *data)
+{
+	struct beauty_filter *filter = properties_filter(props, data);
+	obs_data_t *settings;
+	struct beauty_custom_preset_import_summary summary;
+	const char *path;
+
+	UNUSED_PARAMETER(property);
+
+	if (!filter || !filter->context)
+		return false;
+
+	settings = obs_source_get_settings(filter->context);
+	if (!settings)
+		return false;
+
+	path = obs_data_get_string(settings, S_PRESET_IMPORT_PATH);
+	if (!path || !*path) {
+		beauty_set_status(filter, T_PRESET_STATUS_PATH_MISSING);
+	} else if (!beauty_custom_presets_inspect(path, &summary)) {
+		beauty_set_status(filter, T_PRESET_STATUS_PREVIEW_FAILED);
+	} else if (obs_data_get_bool(settings, S_PRESET_IMPORT_REPLACE)) {
+		(void)snprintf(filter->preset_status, sizeof(filter->preset_status),
+			       T_PRESET_STATUS_PREVIEW_ALL, (int)summary.valid,
+			       (int)summary.invalid);
+	} else {
+		(void)snprintf(filter->preset_status, sizeof(filter->preset_status),
+			       T_PRESET_STATUS_PREVIEW, (int)summary.valid, (int)summary.conflicts,
+			       (int)summary.invalid);
+	}
+
+	obs_data_release(settings);
+	return true;
+}
+
 static bool import_presets_clicked(obs_properties_t *props, obs_property_t *property, void *data)
 {
 	struct beauty_filter *filter = properties_filter(props, data);
@@ -1830,8 +1985,9 @@ static const struct reset_key reset_face[] = {
 };
 
 static const struct reset_key reset_advanced[] = {
-	{S_QUALITY, RESET_STRING}, {S_SPLIT_VIEW, RESET_BOOL},	 {S_SPLIT_POSITION, RESET_DOUBLE},
-	{S_OPACITY, RESET_DOUBLE}, {S_ANTI_BANDING, RESET_BOOL},
+	{S_QUALITY, RESET_STRING},	  {S_SPLIT_VIEW, RESET_BOOL},
+	{S_SPLIT_POSITION, RESET_DOUBLE}, {S_SPLIT_LAYOUT, RESET_STRING},
+	{S_OPACITY, RESET_DOUBLE},	  {S_ANTI_BANDING, RESET_BOOL},
 };
 
 static const struct {
@@ -1904,6 +2060,7 @@ static bool split_view_modified(obs_properties_t *props, obs_property_t *propert
 	beauty_set_status(obs_properties_get_param(props), NULL);
 	beauty_mark_custom(settings);
 	beauty_is_visible(props, S_SPLIT_POSITION, obs_data_get_bool(settings, S_SPLIT_VIEW));
+	beauty_is_visible(props, S_SPLIT_LAYOUT, obs_data_get_bool(settings, S_SPLIT_VIEW));
 	return false;
 }
 
@@ -2032,6 +2189,7 @@ static void add_tooltips(obs_properties_t *props)
 		{S_PRESET_IMPORT_PATH, "Tooltip.PresetImportPath"},
 		{S_PRESET_IMPORT_REPLACE, "Tooltip.PresetImportReplace"},
 		{"preset_import", "Tooltip.PresetImport"},
+		{"preset_check", "Tooltip.PresetCheck"},
 		{S_AMOUNT, "Tooltip.Amount"},
 		{S_RADIUS, "Tooltip.Radius"},
 		{S_DETAIL, "Tooltip.Detail"},
@@ -2063,6 +2221,7 @@ static void add_tooltips(obs_properties_t *props)
 		{S_STRENGTH, "Tooltip.Strength"},
 		{S_SPLIT_VIEW, "Tooltip.SplitView"},
 		{S_SPLIT_POSITION, "Tooltip.SplitPosition"},
+		{S_SPLIT_LAYOUT, "Tooltip.SplitLayout"},
 		{S_OPACITY, "Tooltip.Opacity"},
 		{S_ANTI_BANDING, "Tooltip.AntiBanding"},
 	};
@@ -2149,6 +2308,8 @@ static obs_properties_t *beauty_properties(void *data)
 		obs_properties_add_path(group, S_PRESET_IMPORT_PATH, T_PRESET_IMPORT_PATH,
 					OBS_PATH_FILE, "JSON (*.json)", default_path);
 		obs_properties_add_bool(group, S_PRESET_IMPORT_REPLACE, T_PRESET_IMPORT_REPLACE);
+		obs_properties_add_button2(group, "preset_check", T_PRESET_CHECK,
+					   check_presets_clicked, NULL);
 		obs_properties_add_button2(group, "preset_import", T_PRESET_IMPORT,
 					   import_presets_clicked, NULL);
 		obs_properties_add_group(props, "preset_files_group", T_GROUP_PRESET_FILES,
@@ -2232,6 +2393,13 @@ static obs_properties_t *beauty_properties(void *data)
 	obs_property_set_modified_callback(p, setting_modified);
 	p = obs_properties_add_bool(group, S_SPLIT_VIEW, T_SPLIT_VIEW);
 	obs_property_set_modified_callback(p, split_view_modified);
+	p = obs_properties_add_list(group, S_SPLIT_LAYOUT, T_SPLIT_LAYOUT, OBS_COMBO_TYPE_LIST,
+				    OBS_COMBO_FORMAT_STRING);
+	obs_property_list_add_string(p, T_SPLIT_LEFT, "left");
+	obs_property_list_add_string(p, T_SPLIT_RIGHT, "right");
+	obs_property_list_add_string(p, T_SPLIT_TOP, "top");
+	obs_property_list_add_string(p, T_SPLIT_BOTTOM, "bottom");
+	obs_property_set_modified_callback(p, setting_modified);
 	add_float_setting(group, S_SPLIT_POSITION, T_SPLIT_POSITION, 0.05, 0.95, 0.01);
 	add_float_setting(group, S_OPACITY, T_OPACITY, 0.0, 1.0, 0.01);
 	add_bool_setting(group, S_ANTI_BANDING, T_ANTI_BANDING);
@@ -2242,6 +2410,18 @@ static obs_properties_t *beauty_properties(void *data)
 
 	/* --- Diagnostics ---------------------------------------------------- */
 	group = obs_properties_create();
+	obs_properties_add_button2(group, "refresh_stats", T_REFRESH_STATS, refresh_stats_clicked,
+				   NULL);
+	if (filter && filter->stats_valid) {
+		beauty_format_stats(filter);
+		info = obs_properties_add_text(group, "stats_info", filter->stats_status,
+					       OBS_TEXT_INFO);
+	} else {
+		info = obs_properties_add_text(group, "stats_info", T_STATS_UNAVAILABLE,
+					       OBS_TEXT_INFO);
+	}
+	obs_property_text_set_info_type(info, OBS_TEXT_INFO_NORMAL);
+	obs_property_text_set_info_word_wrap(info, true);
 	obs_properties_add_button2(group, "copy_diagnostics", T_DIAGNOSTICS, diagnostics_clicked,
 				   NULL);
 	if (filter && filter->diagnostics_status[0]) {
@@ -2258,6 +2438,7 @@ static obs_properties_t *beauty_properties(void *data)
 				 filter ? filter->face_aware : true,
 				 filter ? filter->face_manual : false);
 	beauty_is_visible(props, S_SPLIT_POSITION, filter ? filter->split_view : false);
+	beauty_is_visible(props, S_SPLIT_LAYOUT, filter ? filter->split_view : false);
 
 	/* Same identity as the log line, for when the user cannot find the log. */
 	{
@@ -2313,6 +2494,7 @@ static void beauty_defaults(obs_data_t *settings)
 	obs_data_set_default_double(settings, S_STRENGTH, 1.0);
 	obs_data_set_default_bool(settings, S_SPLIT_VIEW, false);
 	obs_data_set_default_double(settings, S_SPLIT_POSITION, 0.5);
+	obs_data_set_default_string(settings, S_SPLIT_LAYOUT, "left");
 	obs_data_set_default_double(settings, S_OPACITY, 1.0);
 	obs_data_set_default_bool(settings, S_ANTI_BANDING, true);
 }
@@ -2392,6 +2574,8 @@ static void *beauty_create(obs_data_t *settings, obs_source_t *context)
 		filter->p_split_view = gs_effect_get_param_by_name(filter->effect, "split_view");
 		filter->p_split_position =
 			gs_effect_get_param_by_name(filter->effect, "split_position");
+		filter->p_split_axis = gs_effect_get_param_by_name(filter->effect, "split_axis");
+		filter->p_split_flip = gs_effect_get_param_by_name(filter->effect, "split_flip");
 		filter->p_temporal_strength =
 			gs_effect_get_param_by_name(filter->effect, "temporal_strength");
 		filter->p_history_valid =
