@@ -14,6 +14,7 @@
 #include "beauty-filter.h"
 #include "beauty-presets.h"
 #include "beauty-settings.h"
+#include "face-detect.h"
 #include "face-region.h"
 
 #include <graphics/graphics.h>
@@ -113,6 +114,7 @@
 
 #define T_GROUP_FACE            obs_module_text("Group.Face")
 #define T_FACE_AWARE            obs_module_text("Face.Enable")
+#define T_FACE_ASSIST           obs_module_text("Face.Assist")
 #define T_TEMPORAL              obs_module_text("Face.Temporal")
 #define T_TEETH                 obs_module_text("Face.Teeth")
 #define T_EYES                  obs_module_text("Face.Eyes")
@@ -149,6 +151,7 @@
 #define T_STATS_FORMAT_NO_SKIN  obs_module_text("Diagnostics.StatsFormatNoSkin")
 #define T_STATS_UNAVAILABLE     obs_module_text("Diagnostics.StatsUnavailable")
 #define T_FACE_LOCKED           obs_module_text("Diagnostics.FaceLocked")
+#define T_FACE_ASSIST_STATE     obs_module_text("Diagnostics.FaceAssist")
 #define T_FACE_MANUAL_STATE     obs_module_text("Diagnostics.FaceManual")
 #define T_FACE_SEARCHING        obs_module_text("Diagnostics.FaceSearching")
 #define T_FACE_OFF              obs_module_text("Diagnostics.FaceOff")
@@ -157,6 +160,12 @@
 
 #define FACE_READBACK_INTERVAL 6
 #define LIGHT_READBACK_INTERVAL 6
+/* Face assist runs its CNN on a downscaled copy roughly twice per second.
+ * The readback is small (<= 320 px on the long edge) and the inference runs on
+ * the detector's own thread, so the render thread only copies pixels. */
+#define DETECT_READBACK_INTERVAL 15
+#define DETECT_MAX_SIZE 320
+#define LANDMARK_HOLD_UPDATES 4
 /* The tuning readout is only glanced at, but it should be current when the
  * properties page is opened.  One tiny readback per second is cheap enough to
  * run unconditionally. */
@@ -179,7 +188,6 @@ struct beauty_filter {
 	obs_hotkey_id next_preset_hotkey;
 	obs_hotkey_id previous_preset_hotkey;
 	obs_hotkey_id compare_hotkey;
-	bool compare_was_enabled;
 	gs_effect_t *effect;
 
 	gs_eparam_t *p_image;
@@ -220,6 +228,9 @@ struct beauty_filter {
 	gs_eparam_t *p_face_valid;
 	gs_eparam_t *p_face_center;
 	gs_eparam_t *p_face_size;
+	gs_eparam_t *p_landmark_valid;
+	gs_eparam_t *p_eye_zones;
+	gs_eparam_t *p_mouth_zone;
 	gs_eparam_t *p_teeth_whiten;
 	gs_eparam_t *p_eye_brighten;
 	gs_eparam_t *p_under_eye;
@@ -228,6 +239,21 @@ struct beauty_filter {
 	gs_eparam_t *p_is_hdr;
 	gs_eparam_t *p_base_valid;
 	gs_eparam_t *p_dither;
+
+	/* Graphics resources, created lazily on the render thread. */
+	gs_texrender_t *src_texrender;
+	gs_texrender_t *analysis_texrender;
+	gs_texrender_t *base_texrender;
+	gs_stagesurf_t *analysis_stage;
+	gs_texture_t *white_tex;
+
+	/* Face assist readback: a small RGBA copy of the frame that the
+	 * detector thread turns into BGR.  Kept separate from the 64x64 mask
+	 * analysis because the CNN needs more pixels. */
+	gs_texrender_t *detect_texrender;
+	gs_stagesurf_t *detect_stage;
+	struct beauty_face_detector *detector;
+	gs_texrender_t *mask_texrender[2];
 
 	float amount;
 	float radius;
@@ -249,7 +275,6 @@ struct beauty_filter {
 	/* Measured exposure gain for the automatic light balance.  Smoothed
 	 * between analysis updates so the image follows the subject. */
 	float auto_gain;
-	bool auto_gain_valid;
 
 	float temporal_strength;
 	float teeth_whiten;
@@ -260,35 +285,19 @@ struct beauty_filter {
 	float face_cy;
 	float face_w;
 	float face_h;
-
-	bool skin_detect;
-	bool mask_preview;
-	bool split_view;
 	float split_position;
-	bool split_axis_horizontal;
-	bool split_flip;
-	bool face_aware;
-	bool zone_preview;
-	bool face_manual;
-	bool anti_banding;
+
+	float dither_strength;
+	float stats_skin_coverage;
+	float stats_frame_luma;
 
 	enum beauty_quality quality;
 	enum beauty_quality quality_at_alloc;
-
-	/* Graphics resources, created lazily on the render thread. */
-	gs_texrender_t *src_texrender;
-	gs_texrender_t *mask_texrender[2];
-	gs_texrender_t *analysis_texrender;
-	gs_texrender_t *base_texrender;
-	gs_stagesurf_t *analysis_stage;
-	/* The staged copy is mapped on the next rendered frame instead of the
-	 * frame that submitted it, so Map never waits on a copy that was just
-	 * queued. */
-	bool analysis_stage_pending;
-	gs_texture_t *white_tex;
-
 	enum gs_color_space space;
 	enum gs_color_format src_format;
+
+	uint32_t detect_width;
+	uint32_t detect_height;
 	uint32_t width;
 	uint32_t height;
 	uint32_t mask_width;
@@ -298,25 +307,45 @@ struct beauty_filter {
 	uint32_t base_width;
 	uint32_t base_height;
 	uint32_t base_divisor;
+	uint32_t frame_counter;
+	int mask_index;
+	int landmark_miss_updates;
+	int face_miss_updates;
 
-	float dither_strength;
+	struct beauty_face_region auto_face;
+	struct beauty_face_landmarks landmarks;
 
+	/* Flags last so the compiler does not insert padding between the
+	 * pointer/float fields above.  The strings close the struct because
+	 * their byte alignment fills the tail. */
+	bool compare_was_enabled;
+	bool auto_gain_valid;
+	bool skin_detect;
+	bool mask_preview;
+	bool split_view;
+	bool split_axis_horizontal;
+	bool split_flip;
+	bool face_aware;
+	bool zone_preview;
+	bool face_assist;
+	bool face_manual;
+	bool anti_banding;
+	/* The staged copies are mapped on the next rendered frame instead of
+	 * the frame that submitted them, so Map never waits on a copy that was
+	 * just queued. */
+	bool analysis_stage_pending;
+	bool detect_stage_pending;
+	bool landmark_valid;
 	bool resources_ready;
 	bool effect_failed;
 	bool resource_failed;
 	bool history_valid;
-	int mask_index;
-	uint32_t frame_counter;
+	bool stats_valid;
+	bool auto_face_valid;
+
 	char preset_status[512];
 	char diagnostics_status[BEAUTY_DIAGNOSTICS_PATH_MAX + 192];
 	char stats_status[192];
-	bool stats_valid;
-	float stats_skin_coverage;
-	float stats_frame_luma;
-
-	struct beauty_face_region auto_face;
-	bool auto_face_valid;
-	int face_miss_updates;
 };
 
 static const char *beauty_get_name(void *unused)
@@ -424,7 +453,12 @@ static void beauty_update(void *data, obs_data_t *settings)
 	filter->split_view = obs_data_get_bool(settings, S_SPLIT_VIEW);
 	filter->face_aware = obs_data_get_bool(settings, S_FACE_AWARE);
 	filter->zone_preview = obs_data_get_bool(settings, S_ZONE_PREVIEW);
+	filter->face_assist = obs_data_get_bool(settings, S_FACE_ASSIST);
 	filter->face_manual = obs_data_get_bool(settings, S_FACE_MANUAL);
+	if (!filter->face_assist || !filter->face_aware) {
+		filter->landmark_valid = false;
+		filter->landmark_miss_updates = 0;
+	}
 	filter->anti_banding = obs_data_get_bool(settings, S_ANTI_BANDING);
 
 	quality = obs_data_get_string(settings, S_QUALITY);
@@ -450,6 +484,8 @@ static void beauty_release_resources(struct beauty_filter *filter)
 	gs_texrender_destroy(filter->analysis_texrender);
 	gs_texrender_destroy(filter->base_texrender);
 	gs_stagesurface_destroy(filter->analysis_stage);
+	gs_texrender_destroy(filter->detect_texrender);
+	gs_stagesurface_destroy(filter->detect_stage);
 	gs_texture_destroy(filter->white_tex);
 
 	filter->src_texrender = NULL;
@@ -459,6 +495,11 @@ static void beauty_release_resources(struct beauty_filter *filter)
 	filter->base_texrender = NULL;
 	filter->analysis_stage = NULL;
 	filter->analysis_stage_pending = false;
+	filter->detect_texrender = NULL;
+	filter->detect_stage = NULL;
+	filter->detect_stage_pending = false;
+	filter->detect_width = 0;
+	filter->detect_height = 0;
 	filter->white_tex = NULL;
 	filter->base_width = 0;
 	filter->base_height = 0;
@@ -470,6 +511,9 @@ static void beauty_release_resources(struct beauty_filter *filter)
 	filter->frame_counter = 0;
 	filter->auto_face_valid = false;
 	filter->face_miss_updates = 0;
+	filter->landmark_valid = false;
+	filter->landmark_miss_updates = 0;
+	memset(&filter->landmarks, 0, sizeof(filter->landmarks));
 	memset(&filter->auto_face, 0, sizeof(filter->auto_face));
 }
 
@@ -548,6 +592,18 @@ static bool beauty_ensure_resources(struct beauty_filter *filter, uint32_t width
 	if (filter->analysis_height > FACE_GRID_MAX_HEIGHT)
 		filter->analysis_height = FACE_GRID_MAX_HEIGHT;
 
+	{
+		uint32_t longest = width > height ? width : height;
+		double scale =
+			longest > DETECT_MAX_SIZE ? (double)DETECT_MAX_SIZE / (double)longest : 1.0;
+		filter->detect_width = (uint32_t)lround((double)width * scale);
+		filter->detect_height = (uint32_t)lround((double)height * scale);
+		if (filter->detect_width < 2)
+			filter->detect_width = 2;
+		if (filter->detect_height < 2)
+			filter->detect_height = 2;
+	}
+
 	filter->src_texrender = gs_texrender_create(filter->src_format, GS_ZS_NONE);
 	filter->mask_texrender[0] = gs_texrender_create(GS_RGBA, GS_ZS_NONE);
 	filter->mask_texrender[1] = gs_texrender_create(GS_RGBA, GS_ZS_NONE);
@@ -555,11 +611,14 @@ static bool beauty_ensure_resources(struct beauty_filter *filter, uint32_t width
 	filter->base_texrender = gs_texrender_create(base_format, GS_ZS_NONE);
 	filter->analysis_stage =
 		gs_stagesurface_create(filter->analysis_width, filter->analysis_height, GS_RGBA);
+	filter->detect_texrender = gs_texrender_create(GS_RGBA, GS_ZS_NONE);
+	filter->detect_stage =
+		gs_stagesurface_create(filter->detect_width, filter->detect_height, GS_RGBA);
 	filter->white_tex = gs_texture_create(1, 1, GS_RGBA, 1, &white_ptr, 0);
 
 	if (!filter->src_texrender || !filter->mask_texrender[0] || !filter->mask_texrender[1] ||
 	    !filter->analysis_texrender || !filter->base_texrender || !filter->analysis_stage ||
-	    !filter->white_tex) {
+	    !filter->detect_texrender || !filter->detect_stage || !filter->white_tex) {
 		if (!filter->resource_failed) {
 			blog(LOG_ERROR,
 			     "[obs-beauty-filter] Failed to allocate GPU resources for %ux%u; "
@@ -640,6 +699,9 @@ static void beauty_check_effect_params(struct beauty_filter *filter)
 		{"face_valid", filter->p_face_valid},
 		{"face_center", filter->p_face_center},
 		{"face_size", filter->p_face_size},
+		{"landmark_valid", filter->p_landmark_valid},
+		{"eye_zones", filter->p_eye_zones},
+		{"mouth_zone", filter->p_mouth_zone},
 		{"teeth_whiten", filter->p_teeth_whiten},
 		{"eye_brighten", filter->p_eye_brighten},
 		{"under_eye", filter->p_under_eye},
@@ -673,8 +735,16 @@ static void beauty_check_effect_params(struct beauty_filter *filter)
 static void beauty_update_auto_face(struct beauty_filter *filter, const uint8_t *data,
 				    uint32_t linesize)
 {
-	struct beauty_face_region region = beauty_face_region_detect(
-		data, linesize, filter->analysis_width, filter->analysis_height, 64);
+	struct beauty_face_region region;
+
+	/* Face assist owns the box while it has a lock: its landmarks are more
+	 * accurate than the skin-mask component heuristic.  When the detector
+	 * misses too many updates, this function takes over again. */
+	if (filter->face_assist && filter->detector && filter->landmark_valid)
+		return;
+
+	region = beauty_face_region_detect(data, linesize, filter->analysis_width,
+					   filter->analysis_height, 64);
 
 	if (region.valid) {
 		if (filter->auto_face_valid) {
@@ -871,6 +941,139 @@ static void beauty_analyse_mask(struct beauty_filter *filter, gs_texture_t *mask
 	gs_enable_framebuffer_srgb(previous_fb);
 }
 
+static void beauty_apply_landmarks(struct beauty_filter *filter)
+{
+	const float blend = 0.45f;
+	struct beauty_face_landmarks *lm = &filter->landmarks;
+
+	if (!lm->valid)
+		return;
+
+	if (filter->auto_face_valid) {
+		filter->auto_face.center_x += (lm->center_x - filter->auto_face.center_x) * blend;
+		filter->auto_face.center_y += (lm->center_y - filter->auto_face.center_y) * blend;
+		filter->auto_face.half_w += (lm->half_w - filter->auto_face.half_w) * blend;
+		filter->auto_face.half_h += (lm->half_h - filter->auto_face.half_h) * blend;
+	} else {
+		filter->auto_face.center_x = lm->center_x;
+		filter->auto_face.center_y = lm->center_y;
+		filter->auto_face.half_w = lm->half_w;
+		filter->auto_face.half_h = lm->half_h;
+	}
+	filter->auto_face.valid = true;
+	filter->auto_face_valid = true;
+	filter->face_miss_updates = 0;
+}
+
+/* Maps the staged detection frame and copies it into the detector queue.  The
+ * map happens on the frame after the copy was queued, so it never waits on a
+ * GPU that is still finishing the current frame. */
+static void beauty_consume_detect(struct beauty_filter *filter)
+{
+	uint8_t *pixels = NULL;
+	uint32_t linesize = 0;
+	struct beauty_face_landmarks detected;
+
+	if (!filter->detector || !filter->detect_stage)
+		return;
+
+	if (filter->detect_stage_pending) {
+		filter->detect_stage_pending = false;
+		if (gs_stagesurface_map(filter->detect_stage, &pixels, &linesize)) {
+			beauty_face_detector_submit(filter->detector, pixels, filter->detect_width,
+						    filter->detect_height, linesize);
+			gs_stagesurface_unmap(filter->detect_stage);
+		}
+	}
+
+	if (!filter->face_assist || !filter->face_aware || filter->face_manual) {
+		filter->landmark_valid = false;
+		filter->landmark_miss_updates = 0;
+		return;
+	}
+
+	if (!beauty_face_detector_poll(filter->detector, &detected))
+		return;
+
+	if (detected.valid) {
+		if (filter->landmark_valid) {
+			const float blend = 0.50f;
+			struct beauty_face_landmarks *lm = &filter->landmarks;
+
+			lm->center_x += (detected.center_x - lm->center_x) * blend;
+			lm->center_y += (detected.center_y - lm->center_y) * blend;
+			lm->half_w += (detected.half_w - lm->half_w) * blend;
+			lm->half_h += (detected.half_h - lm->half_h) * blend;
+			lm->eye_right_x += (detected.eye_right_x - lm->eye_right_x) * blend;
+			lm->eye_right_y += (detected.eye_right_y - lm->eye_right_y) * blend;
+			lm->eye_left_x += (detected.eye_left_x - lm->eye_left_x) * blend;
+			lm->eye_left_y += (detected.eye_left_y - lm->eye_left_y) * blend;
+			lm->mouth_x += (detected.mouth_x - lm->mouth_x) * blend;
+			lm->mouth_y += (detected.mouth_y - lm->mouth_y) * blend;
+			lm->mouth_half_w += (detected.mouth_half_w - lm->mouth_half_w) * blend;
+			lm->score = detected.score;
+		} else {
+			filter->landmarks = detected;
+		}
+		filter->landmarks.valid = true;
+		filter->landmark_valid = true;
+		filter->landmark_miss_updates = 0;
+		beauty_apply_landmarks(filter);
+	} else if (filter->landmark_valid) {
+		if (++filter->landmark_miss_updates >= LANDMARK_HOLD_UPDATES) {
+			filter->landmark_valid = false;
+			filter->landmark_miss_updates = 0;
+		}
+	}
+}
+
+/* Renders a downscaled, display-referred copy of the frame into the detection
+ * stage.  The copy is queued here and mapped by beauty_consume_detect(). */
+static void beauty_analyse_face(struct beauty_filter *filter, gs_texture_t *src_tex,
+				float hdr_scale)
+{
+	if (!src_tex || !filter->detect_texrender || !filter->detect_stage)
+		return;
+
+	/* gs_technique_end() clears every effect uniform each pass, so the
+	 * detector copy needs hdr_scale again even though the mask pass set
+	 * it earlier in the frame. */
+	if (filter->p_hdr_scale)
+		gs_effect_set_float(filter->p_hdr_scale, hdr_scale);
+
+	if (filter->p_image) {
+		if (gs_is_srgb_format(filter->src_format))
+			gs_effect_set_texture_srgb(filter->p_image, src_tex);
+		else
+			gs_effect_set_texture(filter->p_image, src_tex);
+	}
+
+	const bool previous_fb = gs_framebuffer_srgb_enabled();
+	gs_enable_framebuffer_srgb(false);
+	gs_blend_state_push();
+	gs_blend_function(GS_BLEND_ONE, GS_BLEND_ZERO);
+
+	gs_texrender_reset(filter->detect_texrender);
+	if (!gs_texrender_begin(filter->detect_texrender, filter->detect_width,
+				filter->detect_height)) {
+		gs_blend_state_pop();
+		gs_enable_framebuffer_srgb(previous_fb);
+		return;
+	}
+
+	gs_ortho(0.0f, (float)filter->detect_width, 0.0f, (float)filter->detect_height, -100.0f,
+		 100.0f);
+	beauty_draw_technique(filter, "DetectCopy", filter->detect_width, filter->detect_height,
+			      src_tex);
+	gs_texrender_end(filter->detect_texrender);
+
+	gs_stage_texture(filter->detect_stage, gs_texrender_get_texture(filter->detect_texrender));
+	filter->detect_stage_pending = true;
+
+	gs_blend_state_pop();
+	gs_enable_framebuffer_srgb(previous_fb);
+}
+
 static void beauty_render(void *data, gs_effect_t *unused)
 {
 	struct beauty_filter *filter = data;
@@ -896,12 +1099,17 @@ static void beauty_render(void *data, gs_effect_t *unused)
 	float face_cy = 0.0f;
 	float face_hw = 0.0f;
 	float face_hh = 0.0f;
+	bool landmark_render_valid = false;
+	struct vec4 eye_zones;
+	struct vec4 mouth_zone;
 	bool split_linear;
 
 	UNUSED_PARAMETER(unused);
 
 	vec2_zero(&face_center);
 	vec2_zero(&face_size);
+	vec4_zero(&eye_zones);
+	vec4_zero(&mouth_zone);
 
 	if (!filter->effect) {
 		obs_source_skip_video_filter(filter->context);
@@ -951,6 +1159,7 @@ static void beauty_render(void *data, gs_effect_t *unused)
 	/* Consume the analysis staged on the previous frame before submitting
 	 * new GPU work, so the Map call never waits on a fresh copy. */
 	beauty_consume_analysis(filter);
+	beauty_consume_detect(filter);
 
 	/* 1. Capture the source into a texture we control. */
 	gs_texrender_reset(filter->src_texrender);
@@ -1058,6 +1267,17 @@ static void beauty_render(void *data, gs_effect_t *unused)
 		}
 		vec2_set(&face_center, face_cx, face_cy);
 		vec2_set(&face_size, face_hw, face_hh);
+		if (filter->face_aware && !filter->face_manual && filter->landmark_valid &&
+		    filter->landmarks.valid) {
+			landmark_render_valid = true;
+			eye_zones.x = filter->landmarks.eye_right_x;
+			eye_zones.y = filter->landmarks.eye_right_y;
+			eye_zones.z = filter->landmarks.eye_left_x;
+			eye_zones.w = filter->landmarks.eye_left_y;
+			mouth_zone.x = filter->landmarks.mouth_x;
+			mouth_zone.y = filter->landmarks.mouth_y;
+			mouth_zone.z = filter->landmarks.mouth_half_w;
+		}
 		if (filter->p_face_valid)
 			gs_effect_set_float(filter->p_face_valid, face_valid ? 1.0f : 0.0f);
 		if (filter->p_face_aware)
@@ -1066,6 +1286,13 @@ static void beauty_render(void *data, gs_effect_t *unused)
 			gs_effect_set_vec2(filter->p_face_center, &face_center);
 		if (filter->p_face_size)
 			gs_effect_set_vec2(filter->p_face_size, &face_size);
+		if (filter->p_landmark_valid)
+			gs_effect_set_float(filter->p_landmark_valid,
+					    landmark_render_valid ? 1.0f : 0.0f);
+		if (filter->p_eye_zones)
+			gs_effect_set_vec4(filter->p_eye_zones, &eye_zones);
+		if (filter->p_mouth_zone)
+			gs_effect_set_vec4(filter->p_mouth_zone, &mouth_zone);
 
 		gs_enable_framebuffer_srgb(false);
 		gs_blend_state_push();
@@ -1109,9 +1336,14 @@ static void beauty_render(void *data, gs_effect_t *unused)
 		const bool light_tick = filter->light_balance > 0.0001f &&
 					(filter->frame_counter % LIGHT_READBACK_INTERVAL) == 0;
 		const bool stats_tick = (filter->frame_counter % STATS_READBACK_INTERVAL) == 0;
+		const bool detect_tick = filter->face_aware && filter->face_assist &&
+					 filter->detector && !filter->face_manual &&
+					 (filter->frame_counter % DETECT_READBACK_INTERVAL) == 0;
 
 		if (face_tick || light_tick || stats_tick)
 			beauty_analyse_mask(filter, mask_tex);
+		if (detect_tick)
+			beauty_analyse_face(filter, src_tex, hdr_scale);
 	}
 
 	/* 3. Low-resolution bilateral base for frequency separation.  This is
@@ -1240,6 +1472,12 @@ static void beauty_render(void *data, gs_effect_t *unused)
 		gs_effect_set_vec2(filter->p_face_center, &face_center);
 	if (filter->p_face_size)
 		gs_effect_set_vec2(filter->p_face_size, &face_size);
+	if (filter->p_landmark_valid)
+		gs_effect_set_float(filter->p_landmark_valid, landmark_render_valid ? 1.0f : 0.0f);
+	if (filter->p_eye_zones)
+		gs_effect_set_vec4(filter->p_eye_zones, &eye_zones);
+	if (filter->p_mouth_zone)
+		gs_effect_set_vec4(filter->p_mouth_zone, &mouth_zone);
 	if (filter->p_teeth_whiten)
 		gs_effect_set_float(filter->p_teeth_whiten, filter->teeth_whiten);
 	if (filter->p_eye_brighten)
@@ -1524,6 +1762,8 @@ static void beauty_format_stats(struct beauty_filter *filter)
 		face = T_FACE_OFF;
 	else if (filter->face_manual)
 		face = T_FACE_MANUAL_STATE;
+	else if (filter->face_assist && filter->landmark_valid)
+		face = T_FACE_ASSIST_STATE;
 	else if (filter->auto_face_valid)
 		face = T_FACE_LOCKED;
 	else
@@ -1978,10 +2218,10 @@ static const struct reset_key reset_detail[] = {
 };
 
 static const struct reset_key reset_face[] = {
-	{S_FACE_AWARE, RESET_BOOL},  {S_TEMPORAL, RESET_DOUBLE},  {S_TEETH, RESET_DOUBLE},
-	{S_EYES, RESET_DOUBLE},	     {S_UNDER_EYE, RESET_DOUBLE}, {S_ZONE_PREVIEW, RESET_BOOL},
-	{S_FACE_MANUAL, RESET_BOOL}, {S_FACE_CX, RESET_DOUBLE},	  {S_FACE_CY, RESET_DOUBLE},
-	{S_FACE_W, RESET_DOUBLE},    {S_FACE_H, RESET_DOUBLE},
+	{S_FACE_AWARE, RESET_BOOL},   {S_FACE_ASSIST, RESET_BOOL}, {S_TEMPORAL, RESET_DOUBLE},
+	{S_TEETH, RESET_DOUBLE},      {S_EYES, RESET_DOUBLE},	   {S_UNDER_EYE, RESET_DOUBLE},
+	{S_ZONE_PREVIEW, RESET_BOOL}, {S_FACE_MANUAL, RESET_BOOL}, {S_FACE_CX, RESET_DOUBLE},
+	{S_FACE_CY, RESET_DOUBLE},    {S_FACE_W, RESET_DOUBLE},	   {S_FACE_H, RESET_DOUBLE},
 };
 
 static const struct reset_key reset_advanced[] = {
@@ -2113,6 +2353,7 @@ static void beauty_update_visibility(obs_properties_t *props, bool skin_detect, 
 	beauty_is_visible(props, S_MASK_PREVIEW, skin_or_face);
 
 	beauty_is_visible(props, S_TEMPORAL, face_aware);
+	beauty_is_visible(props, S_FACE_ASSIST, face_aware && !face_manual);
 	beauty_is_visible(props, S_TEETH, face_aware);
 	beauty_is_visible(props, S_EYES, face_aware);
 	beauty_is_visible(props, S_UNDER_EYE, face_aware);
@@ -2207,6 +2448,7 @@ static void add_tooltips(obs_properties_t *props)
 		{S_GLOW, "Tooltip.Glow"},
 		{S_LIGHT_BALANCE, "Tooltip.LightBalance"},
 		{S_FACE_AWARE, "Tooltip.FaceEnable"},
+		{S_FACE_ASSIST, "Tooltip.FaceAssist"},
 		{S_TEMPORAL, "Tooltip.Temporal"},
 		{S_TEETH, "Tooltip.Teeth"},
 		{S_EYES, "Tooltip.Eyes"},
@@ -2369,6 +2611,8 @@ static obs_properties_t *beauty_properties(void *data)
 	group = obs_properties_create();
 	p = obs_properties_add_bool(group, S_FACE_AWARE, T_FACE_AWARE);
 	obs_property_set_modified_callback(p, face_aware_modified);
+	p = obs_properties_add_bool(group, S_FACE_ASSIST, T_FACE_ASSIST);
+	obs_property_set_modified_callback(p, face_aware_modified);
 	add_float_setting(group, S_TEMPORAL, T_TEMPORAL, 0.0, 1.0, 0.01);
 	add_float_setting(group, S_TEETH, T_TEETH, 0.0, 1.0, 0.01);
 	add_float_setting(group, S_EYES, T_EYES, 0.0, 1.0, 0.01);
@@ -2479,6 +2723,7 @@ static void beauty_defaults(obs_data_t *settings)
 	obs_data_set_default_double(settings, S_EVEN_TONE, 0.0);
 
 	obs_data_set_default_bool(settings, S_FACE_AWARE, true);
+	obs_data_set_default_bool(settings, S_FACE_ASSIST, false);
 	obs_data_set_default_double(settings, S_TEMPORAL, 0.60);
 	obs_data_set_default_double(settings, S_TEETH, 0.0);
 	obs_data_set_default_double(settings, S_EYES, 0.0);
@@ -2586,6 +2831,10 @@ static void *beauty_create(obs_data_t *settings, obs_source_t *context)
 		filter->p_face_valid = gs_effect_get_param_by_name(filter->effect, "face_valid");
 		filter->p_face_center = gs_effect_get_param_by_name(filter->effect, "face_center");
 		filter->p_face_size = gs_effect_get_param_by_name(filter->effect, "face_size");
+		filter->p_landmark_valid =
+			gs_effect_get_param_by_name(filter->effect, "landmark_valid");
+		filter->p_eye_zones = gs_effect_get_param_by_name(filter->effect, "eye_zones");
+		filter->p_mouth_zone = gs_effect_get_param_by_name(filter->effect, "mouth_zone");
 		filter->p_teeth_whiten =
 			gs_effect_get_param_by_name(filter->effect, "teeth_whiten");
 		filter->p_eye_brighten =
@@ -2607,6 +2856,16 @@ static void *beauty_create(obs_data_t *settings, obs_source_t *context)
 	}
 
 	bfree(effect_path);
+
+	/* Face assist is optional and self-contained.  Starting the worker even
+	 * while the setting is off costs one idle thread; it keeps the property
+	 * usable the moment the box is ticked. */
+	filter->detector = beauty_face_detector_create();
+	if (!filter->detector) {
+		blog(LOG_INFO, "[obs-beauty-filter] face assist is unavailable on this CPU/build; "
+			       "the heuristic face box stays active");
+	}
+
 	beauty_register_hotkeys(filter);
 	beauty_update(filter, settings);
 	return filter;
@@ -2630,6 +2889,7 @@ static void beauty_destroy(void *data)
 	gs_effect_destroy(filter->effect);
 	obs_leave_graphics();
 
+	beauty_face_detector_destroy(filter->detector);
 	bfree(filter);
 }
 

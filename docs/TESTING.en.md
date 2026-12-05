@@ -183,8 +183,13 @@ chroma contrast before:         50 (luma 8)
 chroma contrast off/on:         38 / 13 (luma 7 / 9)
 light balance luma:            161 -> 117
 light balance dark luma:       69 -> 105
-OK: module loaded, filter created, effect compiled, filter rendered, mask/opacity/face zones/texture/even tone/under-eye/light balance/master intensity/split compare/HDR verified
+OK: module loaded, filter created, effect compiled, filter rendered, mask/opacity/face zones/face assist/texture/even tone/under-eye/light balance/master intensity/split compare/HDR verified
 ```
+
+The test also renders **40 frames with `face_assist` on** to exercise the
+readback and worker thread; that step only requires a valid frame (alpha 255),
+not an exact pixel, because the heuristic result on a flat frame depends on the
+content.
 
 The test checks:
 
@@ -469,14 +474,15 @@ frame times and OBS version. See the compatibility matrix in
 1. Use OBS **Stats** (View → Stats) for FPS and dropped frames.
 2. Compare the three Quality levels on the same scene.
 3. Compare Face-aware On/Off (mask pass + small readback).
-4. If GPU load > 90% or FPS drops:
+4. Toggle **Offline face assist** and compare CPU load; when on, the plugin adds inference about twice per second on a worker thread.
+5. If GPU load > 90% or FPS drops:
    - lower Quality;
    - lower Radius;
    - disable Glow;
    - disable Face-aware if not using teeth/eye;
    - check other filters (denoise, sharpen).
 
-The plugin never reads back a full frame. CPU cost is only the 64×N grid (at most 16 KB) every 6 frames when automatic face-aware detection is on.
+The plugin never reads back a full frame. With automatic face-aware detection on, CPU cost is the 64×N grid (at most 16 KB) every 6 frames. **Face Assist** adds one copy of at most 320 px on the long edge every 15 frames, processed off the render thread.
 
 ## 11. Image-quality checks
 

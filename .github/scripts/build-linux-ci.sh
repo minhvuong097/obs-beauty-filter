@@ -92,4 +92,5 @@ ASAN_OPTIONS=detect_leaks=0:abort_on_error=1 \
   ./build-fuzz/beauty-preset-name-fuzz -runs=200000 -max_len=256 -timeout=10
 
 cmake --install build --prefix package
+cp THIRD-PARTY-NOTICES.md package/
 tar -C package -czf obs-beauty-filter-linux-x86_64.tar.gz .

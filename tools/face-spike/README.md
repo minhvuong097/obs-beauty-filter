@@ -55,8 +55,8 @@ the matching SIMD define (`_ENABLE_AVX2` or `_ENABLE_NEON`).
 | `yunet.onnx` | `8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4` |
 
 YuNet's model is MIT-licensed; libfacedetection is BSD-3-Clause. The plugin is
-GPL-2.0-or-later, so both are compatible, but the licence notice must ship if
-the detector is integrated.
+GPL-2.0-or-later, so both are compatible. Face Assist uses libfacedetection, and
+its BSD notice ships in `src/third_party/libfacedetection/LICENSE`.
 
 ## Reading the output
 

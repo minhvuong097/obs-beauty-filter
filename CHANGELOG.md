@@ -5,16 +5,24 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.14.0] - 2026-12-05
 
 ### Added
 
+- **Face Assist (offline, optional).** A small libfacedetection model is now
+  vendored as a static library (BSD-3-Clause) and runs on a worker thread at
+  about 2 Hz on a copy of the frame capped at 320 px on the long edge. It
+  returns the face box, both eye centres and the mouth, so the teeth, eye and
+  under-eye zones follow the real landmarks instead of ellipses derived from
+  the box. It is **off by default**, uses no network or telemetry, never blocks
+  render, and falls back to the heuristic after 4 missed updates. SIMD is chosen
+  per architecture (NEON on ARM64, AVX2 on x86 with a runtime CPU check).
+  Documented in `docs/FACE-ASSIST.md` and its English twin.
 - **Local AI face-detection spike.** `docs/AI-FACE-SPIKE.md` and its English
   twin compare libfacedetection, YuNet and MediaPipe Face Landmarker on licence,
   package size, latency and integration cost, with measured numbers from the
   demo images. `tools/face-spike/` contains the reproducible benchmarks. The
-  detector is **not integrated**; the report ends with the decision the
-  maintainer has to make.
+  measurements led to the Face Assist implementation above.
 - **Locale lint in CI.** `check-locale.py` compares `en-US.ini` and
   `vi-VN.ini`: identical key sets, no duplicate or empty entries, and the same
   printf placeholder sequence. It also ensures every
@@ -27,11 +35,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **Face-aware zones use landmarks when Face Assist is locked**, including the
+  under-eye and mouth ellipses. Without a lock the previous heuristic is used
+  unchanged, and the manual box still wins over both.
+- **Build:** the plugin now links a small C++ static library, so a standalone
+  build needs a C++11 compiler in addition to the C compiler.
 - **Release verification.** After publishing, the release job downloads every
   public asset again and runs `sha256sum -c SHA256SUMS.txt`, so a truncated or
   missing upload fails the workflow instead of shipping silently.
 - **Test documentation.** The VI/EN testing guides describe the locale gate,
   the import-cap test, the split defaults and the post-publish verification.
+
+### Notes
+
+- The beauty pipeline remains GPU-only. Face Assist is an optional CPU
+  pre-pass, off by default, which only reads a small image and does not take
+  part in per-pixel rendering. No model is downloaded at runtime.
 
 ## [1.13.0] - 2026-12-03
 
@@ -460,6 +479,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - OBS 33+ plugin layout on Windows, legacy layout for OBS 32 and older.
 - Linux and Windows CI builds with packaged artifacts.
 
+[1.14.0]: https://github.com/minhvuong097/obs-beauty-filter/releases/tag/v1.14.0
 [1.13.0]: https://github.com/minhvuong097/obs-beauty-filter/releases/tag/v1.13.0
 [1.12.0]: https://github.com/minhvuong097/obs-beauty-filter/releases/tag/v1.12.0
 [1.11.0]: https://github.com/minhvuong097/obs-beauty-filter/releases/tag/v1.11.0

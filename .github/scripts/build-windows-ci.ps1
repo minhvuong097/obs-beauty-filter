@@ -258,6 +258,8 @@ $InstalledDll = Join-Path $PackageDir "obs-beauty-filter\obs-beauty-filter.dll"
 if (-not (Test-Path $InstalledDll)) {
   throw "Installed plugin DLL not found at $InstalledDll"
 }
+Copy-Item (Join-Path $RootDir "THIRD-PARTY-NOTICES.md") `
+  (Join-Path $PackageDir "obs-beauty-filter\THIRD-PARTY-NOTICES.md")
 
 $VersionMatch = Select-String -Path (Join-Path $RootDir "CMakeLists.txt") `
   -Pattern 'set\(BEAUTY_FILTER_VERSION "([0-9]+\.[0-9]+\.[0-9]+)"\)'

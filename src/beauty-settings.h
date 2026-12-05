@@ -44,6 +44,7 @@
 #define S_EYES                  "eye_brighten"
 #define S_UNDER_EYE             "under_eye"
 #define S_ZONE_PREVIEW          "zone_preview"
+#define S_FACE_ASSIST           "face_assist"
 #define S_FACE_MANUAL           "face_manual"
 #define S_FACE_CX               "face_cx"
 #define S_FACE_CY               "face_cy"

@@ -160,6 +160,7 @@ rm -rf "$BUNDLE"
 mkdir -p "$BUNDLE/Contents/MacOS" "$BUNDLE/Contents/Resources"
 cp "$PLUGIN_FILE" "$BUNDLE_BIN"
 cp -R "$PLUGIN_DATA/." "$BUNDLE/Contents/Resources/"
+cp "$ROOT_DIR/THIRD-PARTY-NOTICES.md" "$BUNDLE/Contents/Resources/THIRD-PARTY-NOTICES.md"
 
 cat > "$BUNDLE/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>

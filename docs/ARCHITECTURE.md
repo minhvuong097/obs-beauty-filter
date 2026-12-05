@@ -24,11 +24,11 @@ Mỗi frame, `beauty_render()` thực hiện:
    ```
 
    Color space khác (ví dụ HLG/PQ không được map) sẽ được `obs_source_skip_video_filter()`.
-3. Cấp phát (lazy) `src_texrender`, hai `mask_texrender`, `analysis_texrender`, `base_texrender`, `analysis_stage` và `white_tex` nếu kích thước, color space hoặc quality thay đổi.
+3. Cấp phát (lazy) `src_texrender`, hai `mask_texrender`, `analysis_texrender`, `detect_texrender`, `base_texrender`, `analysis_stage`, `detect_stage` và `white_tex` nếu kích thước, color space hoặc quality thay đổi.
 4. **Capture**: render target vào `src_texrender` bằng
    `gs_texrender_begin_with_color_space(..., gs_get_color_space())`. Dùng **output space** để OBS tự chuyển đổi/tonemap nguồn (kể cả scRGB) và tránh scale hai lần; dùng `obs_source_default_render()` cho input thông thường, hoặc `obs_source_video_render()` cho custom/async source.
 5. **MaskPass** (nếu cần mask): render mask nửa resolution vào `mask_texrender[mask_index]`, lấy history từ texture còn lại.
-6. **MaskAnalysis** (định kỳ): lấy trung bình mask và kênh luma (b) vào grid 64×N, stage lại rồi map ở frame kế tiếp để cập nhật face box và cân bằng sáng tự động.
+6. **MaskAnalysis** (định kỳ): lấy trung bình mask và kênh luma (b) vào grid 64×N, stage lại rồi map ở frame kế tiếp để cập nhật face box và cân bằng sáng tự động. Khi bật **Face Assist**, **DetectCopy** cũng render bản sao tối đa 320 px vào `detect_texrender`, stage và đưa sang worker thread ở frame sau.
 7. **BlurBase**: render base bilateral độ phân giải thấp vào `base_texrender` (1/2–1/4 độ phân giải, RGBA16F).
 8. **Main pass**: chọn `DrawFast` / `DrawBalanced` / `DrawHigh`, set toàn bộ uniform rồi vẽ fullscreen quad, tái tạo chi tiết full-resolution trên base.
 9. Khôi phục blend state, framebuffer sRGB và linear sRGB.
@@ -147,9 +147,9 @@ Face prior **chỉ áp lên stabilized mask**, không áp lên raw mask. Nhờ v
 
 ## 3. Face region heuristic
 
-### 3.1. Vì sao không dùng ML?
+### 3.1. Vì sao mặc định dùng heuristic?
 
-Mục tiêu là plugin nhẹ, không model, không dependency. Một detector heuristic đủ tốt cho webcam một người, và luôn có **manual face box** làm fallback. ML landmark/segmentation được để ở roadmap.
+Mục tiêu là plugin nhẹ, không dependency và không bắt người dùng chạy model. Một detector heuristic đủ tốt cho webcam một người, và luôn có **manual face box** làm fallback. Từ 1.14.0, **Face Assist** cung cấp tùy chọn model nhúng sẵn để lấy landmark thật; nó mặc định tắt và không thay đổi pipeline GPU. Chi tiết: [FACE-ASSIST.md](FACE-ASSIST.md).
 
 ### 3.2. Grid và readback
 
@@ -213,9 +213,30 @@ Mục tiêu là plugin nhẹ, không model, không dependency. Một detector he
 - Khi detect thất bại, giữ box cũ tối đa **5 lần cập nhật** rồi mới vô hiệu hoá. Điều này tránh mất teeth/eye zones khi mặt quay nhẹ hoặc bị che tạm thời.
 - Khi `face_manual` bật, auto detection không chạy; box thủ công (`face_cx`, `face_cy`, `face_w`, `face_h`) được dùng trực tiếp. `face_w/h` là kích thước đầy đủ, chuẩn hóa.
 
-### 3.5. Giới hạn
+### 3.5. Face Assist (tùy chọn)
 
-Detector không phân biệt mặt với cánh tay/cổ áo cùng màu da, không xử lý nhiều mặt, và có thể chọn nhầm component lớn hơn (ví dụ tường). Vì vậy:
+Khi bật `face_assist`, plugin thêm một pass `DetectCopy` render bản sao
+display-referred của frame vào texrender tối đa **320 px cạnh dài** (RGBA8).
+Bản copy được stage và map ở frame sau, rồi đưa vào worker thread:
+
+1. `beauty_face_detector_submit()` chuyển RGBA → BGR và trả về ngay; nếu worker
+   còn bận thì frame đó bị bỏ.
+2. Worker chạy `facedetect_cnn()` với ngưỡng score **60** và lấy khuôn mặt có
+   score cao nhất.
+3. `beauty_face_detector_poll()` trả box + 5 landmark (2 mắt, mũi, 2 khóe
+   miệng). Plugin làm mượt box/landmark và dùng chúng thay cho ellipse suy ra
+   từ box.
+
+Khi không có kết quả trong **4 lần cập nhật** liên tiếp, landmark bị vô hiệu
+hoá và heuristic tiếp quản. `face_manual` luôn được ưu tiên hơn cả hai.
+Inference chạy khoảng 2 lần/giây; readback thêm tối đa 320×180×4 ≈ 230 KB mỗi
+0,5 giây và không bao giờ chặn render thread.
+
+### 3.6. Giới hạn
+
+Detector heuristic không phân biệt mặt với cánh tay/cổ áo cùng màu da, không
+xử lý nhiều mặt, và có thể chọn nhầm component lớn hơn (ví dụ tường). Face
+Assist chỉ bám một mặt và chỉ cho 5 landmark, không có contour. Vì vậy:
 
 - Face prior chỉ nhân mềm (`90%`), không cắt cứng.
 - Teeth/eye chỉ hoạt động khi có box hợp lệ.
@@ -237,6 +258,10 @@ eye_zone = max(eye_l, eye_r) * face_ok;
 mouth_zone = ellipse(uv, face_center + (0, 0.44fh.y),
                      radii = (0.55fh.x, 0.22fh.y)) * face_ok;
 ```
+
+Khi `landmark_valid > 0.5` (Face Assist đang bám mặt), tâm hai mắt lấy từ
+`eye_zones.xy/zw` và tâm miệng từ `mouth_zone.xy`, bán kính miệng lấy
+`max(mouth_zone.z * 1.5, 0.28fh.x)`. Bán kính ellipse vẫn suy ra từ face size.
 
 `ellipse_zone` dùng falloff mềm `1 - smoothstep(0.72, 1.0, length(d))`.
 

@@ -55,7 +55,8 @@ claiming support.
 | Alpha | Preserved, tested |
 | Dolby Vision / other HDR transport | Not supported |
 | 10-bit integer sources | Converted by OBS before the filter; not a native path |
-| Multi-face tracking | Not supported (heuristic single face box) |
+| Multi-face tracking | Not supported (one face box; Face Assist follows the highest-scoring face) |
+| CPU for Face Assist | Optional; AVX2 on x86 (runtime check) or NEON on ARM64, heuristic fallback otherwise |
 | Compute shaders | Not used; works on OpenGL 3.3 / D3D11 feature level 10+ |
 
 ## Quality levels

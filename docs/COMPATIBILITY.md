@@ -55,7 +55,8 @@ bố hỗ trợ.
 | Alpha | Được giữ nguyên, đã test |
 | Dolby Vision / HDR transport khác | Không hỗ trợ |
 | Nguồn 10-bit integer | OBS chuyển đổi trước filter; không phải đường xử lý native |
-| Theo dõi nhiều khuôn mặt | Không hỗ trợ (chỉ một face box heuristic) |
+| Theo dõi nhiều khuôn mặt | Không hỗ trợ (một face box; Face Assist bám mặt có score cao nhất) |
+| CPU cho Face Assist | Tùy chọn; AVX2 trên x86 (kiểm tra lúc chạy) hoặc NEON trên ARM64, fallback heuristic nếu không có |
 | Compute shader | Không dùng; chạy trên OpenGL 3.3 / D3D11 feature level 10+ |
 
 ## Mức chất lượng

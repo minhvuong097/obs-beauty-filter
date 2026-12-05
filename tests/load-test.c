@@ -382,6 +382,7 @@ static void set_test_defaults(obs_data_t *settings)
 	obs_data_set_double(settings, "glow", 0.05);
 	obs_data_set_double(settings, "even_tone", 0.0);
 	obs_data_set_bool(settings, "face_aware", true);
+	obs_data_set_bool(settings, "face_assist", false);
 	obs_data_set_double(settings, "temporal_strength", 0.60);
 	obs_data_set_double(settings, "teeth_whiten", 0.0);
 	obs_data_set_double(settings, "eye_brighten", 0.0);
@@ -513,6 +514,7 @@ int main(int argc, char **argv)
 			"clarity",
 			"glow",
 			"face_aware",
+			"face_assist",
 			"temporal_strength",
 			"teeth_whiten",
 			"eye_brighten",
@@ -575,6 +577,11 @@ int main(int argc, char **argv)
 			obs_data_release(defaults);
 			obs_source_release(filter);
 			return fail("split view must default to off");
+		}
+		if (obs_data_get_bool(defaults, "face_assist")) {
+			obs_data_release(defaults);
+			obs_source_release(filter);
+			return fail("face assist must default to off");
 		}
 		obs_data_release(defaults);
 	}
@@ -686,6 +693,44 @@ int main(int argc, char **argv)
 
 		obs_source_filter_remove(color, opacity_filter);
 		obs_source_release(opacity_filter);
+
+		/* ------------------------------------------------------------- */
+		/* Face Assist: the optional CPU detector must run without       */
+		/* stalling or crashing even when the frame has no real face.    */
+		/* Render enough frames for a detection tick and the staging map. */
+		/* ------------------------------------------------------------- */
+		obs_data_t *assist_settings = obs_data_create();
+		set_test_defaults(assist_settings);
+		obs_data_set_bool(assist_settings, "face_assist", true);
+		obs_source_t *assist_filter = make_filter("beauty-assist-test", assist_settings);
+		if (!assist_filter) {
+			obs_source_release(color);
+			return fail("face assist filter creation");
+		}
+
+		obs_source_filter_add(color, assist_filter);
+
+		uint8_t assist_pixel[4] = {0, 0, 0, 0};
+		for (int frame = 0; frame < 40; frame++) {
+			if (!render_center(color, 1280, 720, assist_pixel)) {
+				obs_source_filter_remove(color, assist_filter);
+				obs_source_release(assist_filter);
+				obs_source_release(color);
+				return fail("render with face assist");
+			}
+		}
+		printf("center pixel RGBA (face assist): %u %u %u %u\n", assist_pixel[0],
+		       assist_pixel[1], assist_pixel[2], assist_pixel[3]);
+
+		if (assist_pixel[3] < 250) {
+			obs_source_filter_remove(color, assist_filter);
+			obs_source_release(assist_filter);
+			obs_source_release(color);
+			return fail("face assist produced an invalid frame");
+		}
+
+		obs_source_filter_remove(color, assist_filter);
+		obs_source_release(assist_filter);
 
 		/* ------------------------------------------------------------- */
 		/* Master intensity: 0 bypasses every effect, 1 keeps the full    */
@@ -1531,9 +1576,9 @@ int main(int argc, char **argv)
 
 	printf("OK: module loaded, filter created, effect compiled");
 	if (argc >= 5)
-		printf(", filter rendered, mask/opacity/face zones/texture/even "
-		       "tone/under-eye/light balance/master intensity/split "
-		       "compare/HDR verified");
+		printf(", filter rendered, mask/opacity/face zones/face assist/"
+		       "texture/even tone/under-eye/light balance/master "
+		       "intensity/split compare/HDR verified");
 	printf("\n");
 
 	obs_shutdown();

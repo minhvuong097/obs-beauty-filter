@@ -2,10 +2,11 @@
 
 **[Tiếng Việt](AI-FACE-SPIKE.md) | English**
 
-> **Status:** investigation only, **not integrated into the plugin**. This
-> document answers "should we do it, which technology, what does it cost"; it
-> does not change the current behaviour, release artifacts or claims of OBS
-> Beauty Filter.
+> **Status:** investigation. Option **A (libfacedetection)** has been shipped
+> since **1.14.0** as the optional **Face Assist**; see
+> [FACE-ASSIST.en.md](FACE-ASSIST.en.md). This document keeps the original
+> measurements and comparison as the design rationale; it does not change the
+> plugin's default behaviour.
 >
 > Measured on 2026-12-04. The benchmark sources and reproduction steps live in
 > [`tools/face-spike/`](../tools/face-spike/README.md).
@@ -222,14 +223,17 @@ Shared risks:
 "Face Assist", default off; keep C on the 2.x roadmap if users really need
 contours. Do not do B.
 
-## 8. Decision needed
+## 8. Decision
+
+Option **2 (do A)** was chosen: Face Assist shipped in **1.14.0**, off by
+default, with tests and documentation. The alternatives are kept for reference:
 
 1. **Keep** the "no AI model" claim → do not integrate, close the spike.
-2. **Do A** → implement Face Assist as in section 5, with tests and docs.
+2. **Do A** → implement Face Assist as in section 5.
 3. **Do C** → run a separate Windows/macOS spike first; longer schedule.
 
-Only bump the version/tag after you choose. This spike creates no tag or
-release.
+This document only records the survey and the design rationale; it creates no
+tag or release.
 
 ## 9. Reproduce
 

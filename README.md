@@ -15,7 +15,7 @@
   <a href="LICENSE"><img alt="License: GPL-2.0-or-later" src="https://img.shields.io/badge/license-GPL--2.0--or--later-blue?style=flat-square"></a>
   <a href="https://obsproject.com"><img alt="OBS Studio 30.2+" src="https://img.shields.io/badge/OBS%20Studio-30.2%2B-6b46c1?style=flat-square"></a>
   <a href="#cài-đặt"><img alt="Platform: Windows | Linux | macOS" src="https://img.shields.io/badge/Windows%20%7C%20Linux%20%7C%20macOS-0078d4?style=flat-square"></a>
-  <a href="#kiến-trúc-kỹ-thuật"><img alt="Renderer: GPU-only, no AI" src="https://img.shields.io/badge/GPU--only%20%C2%B7%20no%20AI-success?style=flat-square"></a>
+  <a href="#kiến-trúc-kỹ-thuật"><img alt="Renderer: GPU pipeline, optional offline face assist" src="https://img.shields.io/badge/GPU%20pipeline%20%C2%B7%20offline%20face%20assist-success?style=flat-square"></a>
   <a href="https://en.wikipedia.org/wiki/C_(programming_language)"><img alt="C" src="https://img.shields.io/badge/C-A8B9CC?logo=c&logoColor=white&style=flat-square"></a>
   <a href="https://learn.microsoft.com/en-us/windows/win32/direct3dhlsl/dx-graphics-hlsl"><img alt="HLSL" src="https://img.shields.io/badge/HLSL-5C2D91?style=flat-square"></a>
   <a href="https://cmake.org"><img alt="CMake" src="https://img.shields.io/badge/CMake-064F8C?logo=cmake&logoColor=white&style=flat-square"></a>
@@ -36,7 +36,7 @@
   <a href="#giấy-phép">Giấy phép</a>
 </p>
 
-Plugin bộ lọc làm đẹp cho **OBS Studio** trên Windows, Linux và macOS. Windows/Linux được kiểm thử đầy đủ; gói macOS arm64 được build và đóng gói trong CI, ký ad-hoc nhưng **chưa notarize** và chưa kiểm thử runtime. Phiên bản **1.13.0** chạy hoàn toàn trên GPU, hòa vào pipeline filter tiêu chuẩn của OBS, không cần model AI, không đọc ngược frame full-resolution về CPU và không phụ thuộc runtime bên thứ ba.
+Plugin bộ lọc làm đẹp cho **OBS Studio** trên Windows, Linux và macOS. Windows/Linux được kiểm thử đầy đủ; gói macOS arm64 được build và đóng gói trong CI, ký ad-hoc nhưng **chưa notarize** và chưa kiểm thử runtime. Phiên bản **1.14.0** xử lý làm đẹp hoàn toàn trên GPU, hòa vào pipeline filter tiêu chuẩn của OBS, không đọc ngược frame full-resolution về CPU và không phụ thuộc runtime bên thứ ba. **Face Assist** là tùy chọn ngoại tuyến, mặc định tắt: một model nhỏ chạy trên CPU để đặt vùng mắt/miệng chính xác hơn.
 
 Mục tiêu: làn da mịn tự nhiên cho livestream/webcam **và camera độ phân giải cao** mà vẫn giữ chi tiết mắt, lông mày, tóc, lỗ chân lông và viền khuôn mặt; đồng thời xử lý đúng nguồn HDR.
 
@@ -48,7 +48,9 @@ Mục tiêu: làn da mịn tự nhiên cho livestream/webcam **và camera độ 
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Luồng multi-pass, công thức shader và các quyết định thiết kế |
 | [docs/TESTING.md](docs/TESTING.md) | Test matrix, cách đọc output, benchmark và chẩn đoán |
 | [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) | Ma trận OBS, nền tảng và không gian màu đã kiểm thử |
-| [docs/AI-FACE-SPIKE.md](docs/AI-FACE-SPIKE.md) | Spike nhận diện khuôn mặt AI cục bộ: số đo, license, chi phí, khuyến nghị (chưa tích hợp) |
+| [docs/AI-FACE-SPIKE.md](docs/AI-FACE-SPIKE.md) | Spike nhận diện khuôn mặt AI cục bộ: số đo, license, chi phí, khuyến nghị |
+| [docs/FACE-ASSIST.md](docs/FACE-ASSIST.md) | Face Assist ngoại tuyến: cách bật, quyền riêng tư, hiệu năng và giới hạn |
+| [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) | Giấy phép thành phần bên thứ ba (libfacedetection, BSD-3-Clause) |
 | [docs/SIGNING.md](docs/SIGNING.md) | Trạng thái ký số Windows/macOS và cách bật SignPath miễn phí |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Build, test, style và quy trình phát hành |
 | [SECURITY.md](SECURITY.md) | Báo lỗi bảo mật, xác minh SHA-256 và build provenance |
@@ -85,6 +87,7 @@ của jonas.svidras; ghi công, miễn trừ và cách tạo lại nằm trong
 - **Làm mịn edge-preserving**: bilateral filter 9/13/25 mẫu, giảm mụn nhẹ và se khít lỗ chân lông nhưng không làm mất cạnh.
 - **Skin mask nhiều tầng**: nhận diện tông da trong YCbCr, thêm **neighbourhood coherence**, **loại gradient/texture** (tóc, vân gỗ) và **temporal stabilisation** để giảm nhấp nháy. **Độ mềm viền mask** và **Độ tương phản mask** tinh chỉnh riêng phần chuyển tiếp ở quai hàm/cổ mà không đổi ngưỡng nhận diện.
 - **Face region heuristic**: ước lượng khung mặt từ connected component của skin mask trên grid nhỏ 64×N, có temporal smoothing và **khung mặt thủ công** khi tự nhận diện sai. Không cần ONNX/MediaPipe.
+- **Face Assist (tùy chọn, ngoại tuyến)**: model nhỏ nhúng sẵn trong plugin lấy khung mặt, tâm hai mắt và miệng; chạy 2 lần/giây trên thread riêng, không mạng, không telemetry, tự quay về heuristic khi không thấy mặt. Xem [docs/FACE-ASSIST.md](docs/FACE-ASSIST.md).
 - **Face prior**: giảm nhận nhầm tường/gỗ/quần áo màu da bằng ellipse mặt + cổ.
 - **Teeth whitening**: làm trắng vùng răng trong ellipse miệng, chỉ trên pixel sáng, ít bão hòa và trung tính.
 - **Eye brightening**: làm sáng lòng trắng và nâng nhẹ iris/pupil trong hai ellipse mắt.
@@ -134,11 +137,15 @@ obs-beauty-filter/
 │   ├── beauty-presets.c     # preset khởi đầu có sẵn
 │   ├── beauty-presets.h
 │   ├── beauty-settings.h    # tên setting obs_data dùng chung
+│   ├── face-detect.cpp      # Face Assist: worker thread + libfacedetection wrapper
+│   ├── face-detect.h
 │   ├── face-region.c        # heuristic face-box estimation (CPU, tiny grid)
 │   ├── face-region.h
+│   ├── third_party/
+│   │   └── libfacedetection/ # model nhúng, BSD-3-Clause
 │   └── plugin-main.c        # module entry point
 ├── data/
-│   ├── beauty_filter.effect # OBS effect: MaskPass / MaskAnalysis / BlurBase / Draw*
+│   ├── beauty_filter.effect # OBS effect: MaskPass / MaskAnalysis / DetectCopy / BlurBase / Draw*
 │   └── locale/
 │       ├── en-US.ini
 │       └── vi-VN.ini
@@ -175,8 +182,8 @@ obs-beauty-filter/
 | Windows | Windows 10/11 x64, GPU hỗ trợ D3D11 |
 | Linux | x86_64, driver OpenGL 3.3, X11 hoặc XWayland |
 | macOS | macOS 13+ trên Apple Silicon (arm64), OBS Studio 33+; gói `.plugin` ký ad-hoc, **chưa notarize** và chưa kiểm thử runtime |
-| Runtime | Không cần Python, .NET, ONNX hay model AI — chỉ cần `libobs` của OBS |
-| Build từ source | CMake 3.28, trình biên dịch C99, OBS SDK 30.2+ |
+| Runtime | Không cần Python, .NET hay ONNX runtime; chỉ cần `libobs` của OBS. Face Assist dùng model nhúng sẵn, không tải file |
+| Build từ source | CMake 3.28, trình biên dịch C99 + C++11, OBS SDK 30.2+ |
 
 Ma trận đầy đủ theo từng phiên bản OBS và không gian màu: [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).
 
@@ -186,7 +193,7 @@ Ma trận đầy đủ theo từng phiên bản OBS và không gian màu: [docs/
 
 #### Cách A — bộ cài `.exe` (khuyến nghị)
 
-Tải `obs-beauty-filter-1.13.0-windows-x64-setup.exe` tại
+Tải `obs-beauty-filter-1.14.0-windows-x64-setup.exe` tại
 **[GitHub Releases](https://github.com/minhvuong097/obs-beauty-filter/releases/latest)**
 rồi chạy. Bộ cài sẽ:
 
@@ -217,7 +224,7 @@ hay custom preset của OBS.
 
 #### Cách B — gói ZIP build sẵn (cài thủ công)
 
-- Windows x64: `obs-beauty-filter-1.13.0-windows-x64.zip`
+- Windows x64: `obs-beauty-filter-1.14.0-windows-x64.zip`
 - Mỗi release có kèm `SHA256SUMS.txt` để kiểm tra tệp tải về.
 
 **OBS Studio 33+ — layout mới:**
@@ -354,12 +361,12 @@ Hoặc `./scripts/build-linux.sh` rồi `sudo cmake --install build` (mặc đ�
 ### macOS
 
 Gói macOS là bản **arm64** cho Apple Silicon, yêu cầu macOS 13+ và OBS Studio 33+.
-Tải `obs-beauty-filter-1.13.0-macos-arm64.zip` tại
+Tải `obs-beauty-filter-1.14.0-macos-arm64.zip` tại
 **[GitHub Releases](https://github.com/minhvuong097/obs-beauty-filter/releases/latest)**,
 đóng OBS rồi giải nén thẳng vào thư mục plugin của người dùng:
 
 ```bash
-unzip obs-beauty-filter-1.13.0-macos-arm64.zip \
+unzip obs-beauty-filter-1.14.0-macos-arm64.zip \
   -d "$HOME/Library/Application Support/obs-studio/plugins"
 ```
 
@@ -405,7 +412,7 @@ ZIP (script tự tải OBS 33.0.3 + `obs-deps`), hoặc tự đóng gói theo la
    - **Cường độ tổng** `1.0` (hạ xuống để giảm toàn bộ hiệu ứng cho cảnh đó mà không đổi preset)
 3. Khi đã vừa ý, nhập tên vào **Tên preset** và bấm **Lưu preset**; preset xuất hiện trong menu dưới dạng `Tùy chỉnh: <tên>`. **Đặt lại mặc định** đưa mọi thông số về Default, còn **Đặt lại nhóm** chỉ trả riêng nhóm đó về mặc định.
 4. Bật **Show skin mask** để kiểm tra mask da. Nếu tường/gỗ màu da cũng trắng, giữ **Face-aware zones** bật và giảm **Skin sensitivity**. Nếu viền mask bị gắt, tăng **Độ mềm viền mask**; nếu mask lem sang tóc/nền, tăng **Độ tương phản mask**.
-5. Bật **Show face zones** để kiểm tra khung mặt, hai mắt và miệng. Nếu khung sai, bật **Manual face box** rồi chỉnh `Face center X/Y`, `Face width/height`.
+5. Bật **Show face zones** để kiểm tra khung mặt, hai mắt và miệng. Nếu khung sai, bật **Offline face assist** để lấy landmark thật; nếu vẫn sai (mặt bị che, quay đi), bật **Manual face box** rồi chỉnh `Face center X/Y`, `Face width/height`.
 6. Tăng **Teeth whitening** `0.2–0.5` và **Eye brightening** `0.1–0.3`. Nếu vùng da quanh mắt/miệng bị sáng theo, giảm hai thông số này.
 7. Bật **Split preview** để so sánh ảnh gốc với ảnh đã xử lý, chọn **Split layout** (trái/phải/trên/dưới) và kéo **Split position** để đặt vạch chia đúng chỗ cần xem; sau đó tắt. Nếu cần kiểm tra mask/face tracking, bấm **Cập nhật thống kê chỉnh** trong nhóm **Chẩn đoán**.
 8. Nếu da bị bệt: tăng **Detail preservation**, giảm **Amount** hoặc **Radius**.
@@ -433,6 +440,7 @@ ZIP (script tự tải OBS 33.0.3 + `obs-deps`), hoặc tự đóng gói theo la
 | Soft glow | 0.05 | 0–1 | Ánh sáng mềm |
 | Cân bằng sáng tự động | 0.35 | 0–1 | Nâng/hạ phơi sáng theo độ sáng đo được; 0 = tắt, 1 = mạnh nhất |
 | Face-aware zones | On | On/Off | Bật face prior + teeth/eye zones |
+| Offline face assist | Off | On/Off | Model nhỏ chạy cục bộ để đặt mắt/miệng; không mạng, tự fallback |
 | Temporal mask stability | 0.60 | 0–1 | Trộn mask với history; cao = ổn định hơn, ít nhấp nháy hơn |
 | Teeth whitening | 0 | 0–1 | Làm trắng răng trong vùng miệng |
 | Eye brightening | 0 | 0–1 | Làm sáng mắt trong vùng mắt |
@@ -507,7 +515,7 @@ Output (giữ alpha, giữ giá trị > SDR white trên HDR)
 
 - **Không còn một pass duy nhất**: mask pass chạy ở nửa resolution, analysis pass ở 64×N, base pass ở 1/2–1/4 resolution, main pass ở full resolution.
 - **Frequency separation**: base pass làm mờ mảng da lớn ở độ phân giải thấp với 25 mẫu Vogel disk; pass cuối lấy lại chi tiết full-resolution, ưu tiên luma hơn chroma. Cách này giữ lỗ chân lông, giảm halo và tránh kernel quá thưa ở 1440p/4K.
-- **Không readback full frame**: chỉ đọc grid 64×N (tối đa 64×64 RGBA = 16 KB) mỗi 6 frame, map ở frame kế tiếp để không chặn GPU, và chỉ khi cần face box hoặc đang bật **Cân bằng sáng tự động**.
+- **Không readback full frame**: chỉ đọc grid 64×N (tối đa 64×64 RGBA = 16 KB) mỗi 6 frame, map ở frame kế tiếp để không chặn GPU, và chỉ khi cần face box hoặc đang bật **Cân bằng sáng tự động**. Khi bật **Face Assist**, thêm một bản copy tối đa 320 px cạnh dài mỗi 15 frame (~0,5 giây), cũng map ở frame sau và xử lý trên worker thread.
 - **Ping-pong mask texture** cung cấp history cho temporal stabilisation mà không cấp phát mỗi frame.
 - **Base texture RGBA16F** ngay cả với SDR để tránh lượng tử hoá linear 8-bit trong vùng tối trước khi encode sRGB.
 - Bán kính được chuẩn hóa theo chiều cao frame (1080p là mốc), giúp cùng một bộ thông số cho kết quả tương đương ở 720p/1080p/4K.
@@ -534,7 +542,8 @@ Chi phí chính là fragment shader full-resolution, cộng thêm mask pass nử
 
 ## Giới hạn đã biết
 
-- **Face detection là heuristic**, không phải ML landmark/segmentation. Detector tìm component da lớn nhất và ước lượng mặt từ dải trên; có thể sai khi có nhiều người, mặt bị che, đội mũ, ánh sáng mạnh hoặc nền cùng màu da. Dùng **Show face zones** và **Manual face box** để xử lý. Phương án landmark nhẹ đã được đo và đánh giá trong [docs/AI-FACE-SPIKE.md](docs/AI-FACE-SPIKE.md); hiện **chưa tích hợp**.
+- **Face detection mặc định là heuristic**, không phải ML landmark/segmentation. Detector tìm component da lớn nhất và ước lượng mặt từ dải trên; có thể sai khi có nhiều người, mặt bị che, đội mũ, ánh sáng mạnh hoặc nền cùng màu da. Bật **Offline face assist** để dùng landmark thật, hoặc **Manual face box** khi detector vẫn sai. Chi tiết và số đo: [docs/FACE-ASSIST.md](docs/FACE-ASSIST.md), [docs/AI-FACE-SPIKE.md](docs/AI-FACE-SPIKE.md).
+- **Face Assist chỉ bám một khuôn mặt** (điểm tin cậy cao nhất) và chỉ cho 5 landmark, không có contour mí mắt/môi hay head pose. Vùng mắt/miệng vẫn là ellipse đặt theo landmark.
 - **Teeth/eye zones là ellipse ước lượng**, không bám theo landmark từng răng/mí mắt. Kết quả tốt nhất khi mặt nhìn thẳng, chiếm phần lớn khung hình.
 - Skin mask vẫn dựa trên màu; coherence + face prior giảm nhưng không loại bỏ hoàn toàn gỗ/tường/quần áo màu da.
 - **Vùng quầng mắt là ellipse ước lượng** theo vị trí mắt; với khuôn mặt khác thường, vùng này có thể chạm gò má. Hạ giá trị hoặc dùng khung mặt thủ công nếu gặp.
@@ -547,8 +556,8 @@ Chi phí chính là fragment shader full-resolution, cộng thêm mask pass nử
 ## Roadmap
 
 1. Compute shader (D3D11/OpenGL) cho radius lớn ở 4K.
-2. Tuỳ chọn ML landmark/segmentation nhẹ (ONNX/MediaPipe) cho multi-face và occlusion; xem số đo và khuyến nghị trong [docs/AI-FACE-SPIKE.md](docs/AI-FACE-SPIKE.md).
-3. Tự động chọn face box bằng landmark thay vì upper-band heuristic.
+2. MediaPipe Face Landmarker cho contour mắt/miệng, blink và head pose (roadmap 2.x); xem số đo và khuyến nghị trong [docs/AI-FACE-SPIKE.md](docs/AI-FACE-SPIKE.md).
+3. ~~Tự động chọn face box bằng landmark thay vì upper-band heuristic~~ — đã có trong 1.14.0 dưới dạng **Face Assist** tùy chọn.
 4. Chẩn đoán thời gian GPU tuỳ chọn, tránh kiểu đọc timer đồng bộ của `gs_timer`.
 
 ### Đang chờ dịch vụ miễn phí

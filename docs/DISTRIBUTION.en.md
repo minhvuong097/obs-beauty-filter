@@ -63,13 +63,15 @@ below and paste it into the form.
 
 English description to paste:
 
-> OBS Beauty Filter is a GPU-only beauty filter for OBS Studio 30.2+. It
+> OBS Beauty Filter is a GPU-accelerated beauty filter for OBS Studio 30.2+. It
 > smooths skin while preserving eyes, eyebrows, hair, pores and the face
 > outline, with HDR-safe processing and a split-compare preview. Eight starting
 > presets cover natural, cinema, studio, soft, beard, dark skin and HDR looks;
-> custom presets are saved per user. Windows x64, Linux x86_64 and macOS arm64
-> builds are provided; the macOS bundle is ad-hoc signed and not notarized.
-> GPL-2.0-or-later, no AI model, no telemetry and no third-party runtime.
+> custom presets are saved per user. An optional offline face assist improves
+> eye and mouth placement with an embedded model, off by default. Windows x64,
+> Linux x86_64 and macOS arm64 builds are provided; the macOS bundle is ad-hoc
+> signed and not notarized. GPL-2.0-or-later, no telemetry and no third-party
+> runtime.
 
 ### 2.2. Images and attachments
 

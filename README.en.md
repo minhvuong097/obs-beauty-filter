@@ -15,7 +15,7 @@
   <a href="LICENSE"><img alt="License: GPL-2.0-or-later" src="https://img.shields.io/badge/license-GPL--2.0--or--later-blue?style=flat-square"></a>
   <a href="https://obsproject.com"><img alt="OBS Studio 30.2+" src="https://img.shields.io/badge/OBS%20Studio-30.2%2B-6b46c1?style=flat-square"></a>
   <a href="#installation"><img alt="Platform: Windows | Linux | macOS" src="https://img.shields.io/badge/Windows%20%7C%20Linux%20%7C%20macOS-0078d4?style=flat-square"></a>
-  <a href="#technical-architecture"><img alt="Renderer: GPU-only, no AI" src="https://img.shields.io/badge/GPU--only%20%C2%B7%20no%20AI-success?style=flat-square"></a>
+  <a href="#technical-architecture"><img alt="Renderer: GPU pipeline, optional offline face assist" src="https://img.shields.io/badge/GPU%20pipeline%20%C2%B7%20offline%20face%20assist-success?style=flat-square"></a>
   <a href="https://en.wikipedia.org/wiki/C_(programming_language)"><img alt="C" src="https://img.shields.io/badge/C-A8B9CC?logo=c&logoColor=white&style=flat-square"></a>
   <a href="https://learn.microsoft.com/en-us/windows/win32/direct3dhlsl/dx-graphics-hlsl"><img alt="HLSL" src="https://img.shields.io/badge/HLSL-5C2D91?style=flat-square"></a>
   <a href="https://cmake.org"><img alt="CMake" src="https://img.shields.io/badge/CMake-064F8C?logo=cmake&logoColor=white&style=flat-square"></a>
@@ -36,7 +36,7 @@
   <a href="#license">License</a>
 </p>
 
-A GPU beauty filter for **OBS Studio** on Windows, Linux and macOS. Windows/Linux are fully tested; the macOS arm64 package is built and packaged in CI, ad-hoc signed but **not notarized**, and has no runtime test. Version **1.13.0** runs entirely on the GPU, plugs into the standard OBS filter pipeline, uses no AI model, never reads a full-resolution frame back to the CPU, and has no third-party runtime dependency.
+A GPU beauty filter for **OBS Studio** on Windows, Linux and macOS. Windows/Linux are fully tested; the macOS arm64 package is built and packaged in CI, ad-hoc signed but **not notarized**, and has no runtime test. Version **1.14.0** runs the beauty processing entirely on the GPU, plugs into the standard OBS filter pipeline, never reads a full-resolution frame back to the CPU, and has no third-party runtime dependency. **Face Assist** is an optional offline pass, off by default: a small model runs on the CPU to place the eye and mouth zones more accurately.
 
 Goal: natural-looking skin for livestreams/webcams **and high-resolution cameras** while preserving eyes, eyebrows, hair, pores and the face outline — with correct HDR handling.
 
@@ -48,7 +48,9 @@ Goal: natural-looking skin for livestreams/webcams **and high-resolution cameras
 | [docs/ARCHITECTURE.en.md](docs/ARCHITECTURE.en.md) | Multi-pass flow, shader math and design decisions |
 | [docs/TESTING.en.md](docs/TESTING.en.md) | Test matrix, how to read the output, benchmark and diagnostics |
 | [docs/COMPATIBILITY.en.md](docs/COMPATIBILITY.en.md) | Tested OBS, platform and colour-space matrix |
-| [docs/AI-FACE-SPIKE.en.md](docs/AI-FACE-SPIKE.en.md) | Local AI face-detection spike: measurements, licence, cost, recommendation (not integrated) |
+| [docs/AI-FACE-SPIKE.en.md](docs/AI-FACE-SPIKE.en.md) | Local AI face-detection spike: measurements, licence, cost, recommendation |
+| [docs/FACE-ASSIST.en.md](docs/FACE-ASSIST.en.md) | Offline Face Assist: how to enable, privacy, performance and limits |
+| [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) | Third-party licences (libfacedetection, BSD-3-Clause) |
 | [docs/SIGNING.en.md](docs/SIGNING.en.md) | Windows/macOS signing status and how to enable free SignPath signing |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Build, test, style and release process |
 | [SECURITY.md](SECURITY.md) | Reporting vulnerabilities, SHA-256 and build provenance |
@@ -85,6 +87,7 @@ steps are in [`assets/demo/README.md`](assets/demo/README.md).
 - **Edge-preserving skin smoothing**: 9/13/25-tap bilateral filter that softens pores and minor blemishes without erasing edges.
 - **Layered skin mask**: YCbCr skin detection plus **neighbourhood coherence**, **gradient/texture rejection** (hair, wood grain) and **temporal stabilisation** to reduce flicker. **Mask feather** and **mask contrast** refine the jaw/neck transition without changing the detection threshold.
 - **Heuristic face region**: estimates a face box from the largest connected skin component on a tiny 64×N grid, with temporal smoothing and a **manual face box** fallback. No ONNX/MediaPipe required.
+- **Face Assist (optional, offline)**: a small embedded model provides the face box, both eye centres and the mouth; it runs twice per second on its own thread, uses no network or telemetry, and falls back to the heuristic when no face is found. See [docs/FACE-ASSIST.en.md](docs/FACE-ASSIST.en.md).
 - **Face prior**: an ellipse over the face and neck rejects most skin-coloured walls, furniture and clothing.
 - **Teeth whitening**: brightens neutral, low-chroma, bright pixels inside the mouth ellipse.
 - **Eye brightening**: lifts the sclera and gently raises the iris/pupil inside two eye ellipses.
@@ -134,11 +137,15 @@ obs-beauty-filter/
 │   ├── beauty-presets.c     # built-in starting presets
 │   ├── beauty-presets.h
 │   ├── beauty-settings.h    # shared obs_data setting names
+│   ├── face-detect.cpp      # Face Assist: worker thread + libfacedetection wrapper
+│   ├── face-detect.h
 │   ├── face-region.c        # heuristic face-box estimation (CPU, tiny grid)
 │   ├── face-region.h
+│   ├── third_party/
+│   │   └── libfacedetection/ # embedded model, BSD-3-Clause
 │   └── plugin-main.c        # module entry point
 ├── data/
-│   ├── beauty_filter.effect # OBS effect: MaskPass / MaskAnalysis / BlurBase / Draw*
+│   ├── beauty_filter.effect # OBS effect: MaskPass / MaskAnalysis / DetectCopy / BlurBase / Draw*
 │   └── locale/
 │       ├── en-US.ini
 │       └── vi-VN.ini
@@ -175,8 +182,8 @@ obs-beauty-filter/
 | Windows | Windows 10/11 x64 with a D3D11-capable GPU |
 | Linux | x86_64, OpenGL 3.3 driver, X11 or XWayland |
 | macOS | macOS 13+ on Apple Silicon (arm64), OBS Studio 33+; ad-hoc signed `.plugin`, **not notarized**, no runtime test |
-| Runtime | No Python, .NET, ONNX or AI model — only OBS `libobs` |
-| Building from source | CMake 3.28, a C99 compiler, OBS SDK 30.2+ |
+| Runtime | No Python, .NET or ONNX runtime — only OBS `libobs`. Face Assist uses an embedded model and downloads nothing |
+| Building from source | CMake 3.28, a C99 + C++11 compiler, OBS SDK 30.2+ |
 
 Full matrix per OBS version and colour space: [docs/COMPATIBILITY.en.md](docs/COMPATIBILITY.en.md).
 
@@ -186,7 +193,7 @@ Full matrix per OBS version and colour space: [docs/COMPATIBILITY.en.md](docs/CO
 
 #### Option A — installer `.exe` (recommended)
 
-Download `obs-beauty-filter-1.13.0-windows-x64-setup.exe` from
+Download `obs-beauty-filter-1.14.0-windows-x64-setup.exe` from
 **[GitHub Releases](https://github.com/minhvuong097/obs-beauty-filter/releases/latest)**
 and run it. The installer:
 
@@ -217,7 +224,7 @@ your OBS scenes, profiles and custom presets untouched.
 
 #### Option B — prebuilt ZIP (manual install)
 
-- Windows x64: `obs-beauty-filter-1.13.0-windows-x64.zip`
+- Windows x64: `obs-beauty-filter-1.14.0-windows-x64.zip`
 - Each release includes `SHA256SUMS.txt` so you can verify the download.
 
 **OBS Studio 33+ — new layout:**
@@ -357,12 +364,12 @@ set `INSTALL_LIBDIR=...` for Debian/Ubuntu multiarch).
 ### macOS
 
 The macOS package is an **arm64** build for Apple Silicon and requires macOS 13+
-with OBS Studio 33+. Download `obs-beauty-filter-1.13.0-macos-arm64.zip` from
+with OBS Studio 33+. Download `obs-beauty-filter-1.14.0-macos-arm64.zip` from
 **[GitHub Releases](https://github.com/minhvuong097/obs-beauty-filter/releases/latest)**,
 quit OBS, and extract it straight into the user plugin directory:
 
 ```bash
-unzip obs-beauty-filter-1.13.0-macos-arm64.zip \
+unzip obs-beauty-filter-1.14.0-macos-arm64.zip \
   -d "$HOME/Library/Application Support/obs-studio/plugins"
 ```
 
@@ -409,7 +416,7 @@ same `.plugin` layout manually; see [docs/TESTING.en.md](docs/TESTING.en.md).
    - **Master intensity** `1.0` (lower it to soften the whole effect for one shot without editing the preset)
 3. When the look is right, type a name under **Preset name** and press **Save preset**; it appears in the dropdown as `Custom: <name>`. **Reset to defaults** returns everything to Default, while **Reset group** restores only that group.
 4. Enable **Show skin mask** to inspect the skin mask. If skin-coloured walls/wood also turn white, keep **Face-aware zones** on and lower **Skin sensitivity**. If the edge looks like a hard cut-out, raise **Mask feather**; if the mask leaks onto hair or background, raise **Mask contrast**.
-5. Enable **Show face zones** to inspect the face box, eyes and mouth. If the box is wrong, enable **Manual face box** and adjust `Face center X/Y`, `Face width/height`.
+5. Enable **Show face zones** to inspect the face box, eyes and mouth. If the box is wrong, enable **Offline face assist** for real landmarks; if it is still wrong (occluded or turned away), enable **Manual face box** and adjust `Face center X/Y`, `Face width/height`.
 6. Raise **Teeth whitening** to `0.2–0.5` and **Eye brightening** to `0.1–0.3`. If surrounding skin brightens too, reduce these values.
 7. Enable **Split preview** to compare the original with the processed result, choose **Split layout** (left/right/top/bottom) and drag **Split position** to place the divider where you need it, then turn it off. To check the mask or face tracking, press **Refresh tuning stats** in the **Diagnostics** group.
 8. If skin looks flat, raise **Detail preservation**, lower **Amount** or **Radius**.
@@ -437,6 +444,7 @@ same `.plugin` layout manually; see [docs/TESTING.en.md](docs/TESTING.en.md).
 | Soft glow | 0.05 | 0–1 | Soft skin glow |
 | Auto light balance | 0.35 | 0–1 | Lifts/lowers exposure from measured scene brightness; 0 = off, 1 = strongest |
 | Face-aware zones | On | On/Off | Enables face prior + teeth/eye zones |
+| Offline face assist | Off | On/Off | Small local model places the eyes/mouth; no network, automatic fallback |
 | Temporal mask stability | 0.60 | 0–1 | Blends mask with history; higher = more stable, less flicker |
 | Teeth whitening | 0 | 0–1 | Whitens teeth inside the mouth zone |
 | Eye brightening | 0 | 0–1 | Brightens eyes inside the eye zones |
@@ -511,7 +519,7 @@ Output (alpha preserved, values > SDR white preserved on HDR)
 
 - **No longer a single pass**: the mask pass runs at half resolution, the analysis pass at 64×N, the base pass at 1/2–1/4 resolution, and the main pass at full resolution.
 - **Frequency separation**: the base pass blurs broad skin areas at reduced resolution with a 25-tap Vogel disk; the final pass restores full-resolution detail, weighting luma more than chroma. This preserves pores, reduces halos and avoids sparse kernels at 1440p/4K.
-- **No full-frame readback**: only the 64×N grid (at most 64×64 RGBA = 16 KB) is read back once every 6 frames and mapped on the following frame so it never stalls the GPU; it runs only when the face box or **Auto light balance** needs it.
+- **No full-frame readback**: only the 64×N grid (at most 64×64 RGBA = 16 KB) is read back once every 6 frames and mapped on the following frame so it never stalls the GPU; it runs only when the face box or **Auto light balance** needs it. Enabling **Face Assist** adds one copy of at most 320 px on the long edge every 15 frames (~0.5 s), also mapped on the next frame and processed on a worker thread.
 - **Ping-pong mask textures** provide history for temporal stabilisation without per-frame allocation.
 - **The base is RGBA16F** even for SDR, avoiding linear 8-bit quantisation in shadows before the sRGB encode.
 - Radius is normalised to frame height (1080p reference), so one preset behaves similarly at 720p/1080p/4K.
@@ -538,7 +546,8 @@ The dominant cost is the full-resolution fragment shader, plus a half-resolution
 
 ## Known limitations
 
-- **Face detection is heuristic**, not ML landmark/segmentation. It finds the largest skin component and derives the face from its upper band; it can fail with multiple people, occluded faces, hats, strong lighting or skin-coloured backgrounds. Use **Show face zones** and **Manual face box**. A lightweight landmark option was measured and assessed in [docs/AI-FACE-SPIKE.en.md](docs/AI-FACE-SPIKE.en.md); it is **not integrated** yet.
+- **Face detection is heuristic by default**, not ML landmark/segmentation. It finds the largest skin component and derives the face from its upper band; it can fail with multiple people, occluded faces, hats, strong lighting or skin-coloured backgrounds. Enable **Offline face assist** to use real landmarks, or **Manual face box** when detection is still wrong. Details and measurements: [docs/FACE-ASSIST.en.md](docs/FACE-ASSIST.en.md), [docs/AI-FACE-SPIKE.en.md](docs/AI-FACE-SPIKE.en.md).
+- **Face Assist tracks one face** (the highest-confidence one) and provides 5 landmarks only, with no eyelid/lip contour or head pose. Eye and mouth zones remain ellipses placed by those landmarks.
 - **Teeth/eye zones are estimated ellipses**, not per-tooth/per-eyelid landmarks. Best results with a front-facing face that fills a good part of the frame.
 - The skin mask is still colour-based; coherence + face prior reduce but do not eliminate skin-coloured wood/walls/clothing.
 - **Under-eye zones are estimated ellipses** tied to the eye position; on an unusual face shape they can reach the upper cheek. Lower the value or use the manual box if that happens.
@@ -551,8 +560,8 @@ The dominant cost is the full-resolution fragment shader, plus a half-resolution
 ## Roadmap
 
 1. Compute shader (D3D11/OpenGL) for large radii at 4K.
-2. Optional lightweight ML landmarks/segmentation (ONNX/MediaPipe) for multi-face and occlusion; see the measurements and recommendation in [docs/AI-FACE-SPIKE.en.md](docs/AI-FACE-SPIKE.en.md).
-3. Landmark-driven automatic face boxes instead of the upper-band heuristic.
+2. MediaPipe Face Landmarker for eyelid/lip contours, blink and head pose (2.x roadmap); see the measurements and recommendation in [docs/AI-FACE-SPIKE.en.md](docs/AI-FACE-SPIKE.en.md).
+3. ~~Landmark-driven automatic face boxes instead of the upper-band heuristic~~ — shipped in 1.14.0 as the optional **Face Assist**.
 4. Optional GPU timing diagnostics that avoid the synchronous timer reads used by `gs_timer`.
 
 ### Pending a free service

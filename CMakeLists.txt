@@ -5,10 +5,10 @@ cmake_minimum_required(VERSION 3.28...3.30)
 #      add_core_module(obs-beauty-filter) to plugins/CMakeLists.txt.
 #   2. Standalone: point CMAKE_PREFIX_PATH at an OBS build/install tree that
 #      provides libobsConfig.cmake.
-set(BEAUTY_FILTER_VERSION "1.13.0")
+set(BEAUTY_FILTER_VERSION "1.14.0")
 
 if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
-  project(obs-beauty-filter VERSION ${BEAUTY_FILTER_VERSION} LANGUAGES C)
+  project(obs-beauty-filter VERSION ${BEAUTY_FILTER_VERSION} LANGUAGES C CXX)
   set(BEAUTY_FILTER_STANDALONE ON)
   find_package(libobs REQUIRED)
 else()
@@ -92,6 +92,69 @@ endif()
 
 option(BEAUTY_WERROR "Treat compiler warnings as errors" OFF)
 
+# --- Vendored offline face detector ----------------------------------------
+# libfacedetection embeds its weights in facedetectcnn-data.cpp, so this is a
+# static library with no runtime files to ship or locate.  The wrapper runs the
+# CNN on its own thread and checks AVX2 at runtime, so an old x86 CPU simply
+# keeps the heuristic face box instead of crashing.
+#
+# Keep the SIMD kernels in their own sources.  The wrapper and the CPU check
+# stay baseline so an old x86 CPU can call beauty_face_detector_supported()
+# without executing an AVX2 instruction before the runtime check.
+set(BEAUTY_FDT_SOURCES
+  src/third_party/libfacedetection/facedetectcnn.cpp
+  src/third_party/libfacedetection/facedetectcnn-data.cpp
+  src/third_party/libfacedetection/facedetectcnn-model.cpp
+)
+add_library(
+  beauty-facedetection STATIC
+  src/face-detect.cpp
+  src/face-detect.h
+  ${BEAUTY_FDT_SOURCES}
+  src/third_party/libfacedetection/facedetectcnn.h
+  src/third_party/libfacedetection/facedetection_export.h
+)
+target_include_directories(beauty-facedetection
+  PUBLIC src
+  PRIVATE src/third_party/libfacedetection)
+set_target_properties(beauty-facedetection PROPERTIES
+  CXX_STANDARD 11
+  CXX_STANDARD_REQUIRED ON
+  POSITION_INDEPENDENT_CODE ON)
+
+# Pick the SIMD kernel that matches the target architecture.  Universal macOS
+# builds fall back to the portable C++ path because one translation unit cannot
+# carry both NEON and AVX2.
+set(BEAUTY_FDT_ARCH "${CMAKE_SYSTEM_PROCESSOR}")
+if(APPLE AND CMAKE_OSX_ARCHITECTURES)
+  list(LENGTH CMAKE_OSX_ARCHITECTURES BEAUTY_FDT_ARCH_COUNT)
+  if(BEAUTY_FDT_ARCH_COUNT EQUAL 1)
+    set(BEAUTY_FDT_ARCH "${CMAKE_OSX_ARCHITECTURES}")
+  else()
+    set(BEAUTY_FDT_ARCH "universal")
+  endif()
+endif()
+string(TOLOWER "${BEAUTY_FDT_ARCH}" BEAUTY_FDT_ARCH)
+if(BEAUTY_FDT_ARCH MATCHES "^(arm64|aarch64|armv8|arm)")
+  if(NOT MSVC)
+    target_compile_definitions(beauty-facedetection PRIVATE _ENABLE_NEON)
+  endif()
+elseif(BEAUTY_FDT_ARCH MATCHES "^(x86_64|amd64|x86|i[3-6]86)$")
+  if(MSVC)
+    target_compile_definitions(beauty-facedetection PRIVATE _ENABLE_AVX2)
+    set_source_files_properties(${BEAUTY_FDT_SOURCES}
+      PROPERTIES COMPILE_OPTIONS "/arch:AVX2;/EHsc;/O2")
+  else()
+    include(CheckCXXCompilerFlag)
+    check_cxx_compiler_flag("-mavx2" BEAUTY_HAVE_AVX2_FLAG)
+    if(BEAUTY_HAVE_AVX2_FLAG)
+      target_compile_definitions(beauty-facedetection PRIVATE _ENABLE_AVX2)
+      set_source_files_properties(${BEAUTY_FDT_SOURCES}
+        PROPERTIES COMPILE_OPTIONS "-mavx2;-mfma;-O3")
+    endif()
+  endif()
+endif()
+
 set(TARGET_NAME obs-beauty-filter)
 
 # One warning policy for the plugin, the demo renderer and every test binary.
@@ -146,12 +209,13 @@ target_sources(
     src/beauty-presets.c
     src/beauty-presets.h
     src/beauty-settings.h
+    src/face-detect.h
     src/face-region.c
     src/face-region.h
     src/plugin-main.c
 )
 
-target_link_libraries(${TARGET_NAME} PRIVATE OBS::libobs)
+target_link_libraries(${TARGET_NAME} PRIVATE OBS::libobs beauty-facedetection)
 target_compile_features(${TARGET_NAME} PRIVATE c_std_99)
 
 # The diagnostics button uses the Win32 clipboard on Windows.  MSVC already
@@ -194,6 +258,7 @@ set_target_properties(
     OUTPUT_NAME obs-beauty-filter
     PREFIX ""
     C_VISIBILITY_PRESET default
+    LINKER_LANGUAGE CXX
 )
 
 # The macOS bundle is loaded by OBS.app, whose libobs.framework lives in

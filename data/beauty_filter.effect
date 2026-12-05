@@ -56,6 +56,9 @@ uniform float face_aware;        /* 0/1 face-zone processing            */
 uniform float face_valid;        /* 0/1 face rectangle available        */
 uniform float2 face_center;      /* normalised face centre              */
 uniform float2 face_size;        /* normalised half width/height        */
+uniform float landmark_valid;    /* 0/1 detector supplied eye/mouth    */
+uniform float4 eye_zones;        /* xy/zw: detector eye centres         */
+uniform float4 mouth_zone;       /* xy: mouth centre, z: half width     */
 uniform float teeth_whiten;      /* 0..1                                */
 uniform float eye_brighten;      /* 0..1                                */
 uniform float under_eye;         /* 0..1                                */
@@ -298,6 +301,19 @@ float4 PSMaskAnalysis(VertOut vert_in) : TARGET
 	float m = sum_mask * (1.0 / 16.0);
 	float luma = sum_luma * (1.0 / 16.0);
 	return float4(m, m, luma, 1.0);
+}
+
+/* ------------------------------------------------------------------------- */
+/* Face assist readback                                                       */
+/* ------------------------------------------------------------------------- */
+
+/* Small, display-referred copy of the frame for the CPU detector.  Using the
+ * same linear-to-sRGB conversion as the mask keeps skin tones natural even on
+ * HDR sources, which is what the CNN was trained on. */
+float4 PSDetectCopy(VertOut vert_in) : TARGET
+{
+	float3 c = linear_to_srgb(analysis_color(sample_linear(vert_in.uv)));
+	return float4(saturate(c), 1.0);
 }
 
 /* ------------------------------------------------------------------------- */
@@ -580,6 +596,12 @@ float4 beauty_finish(float2 uv, float4 src, float3 center, float3 base)
 	float eye_dx = 0.40 * fh.x;
 	float2 eye_l_c = float2(face_center.x - eye_dx, eye_y);
 	float2 eye_r_c = float2(face_center.x + eye_dx, eye_y);
+	if (landmark_valid > 0.5) {
+		/* The detector returns the subject's right eye first, which is
+		 * the one on the left side of the image. */
+		eye_l_c = eye_zones.xy;
+		eye_r_c = eye_zones.zw;
+	}
 	float2 eye_r = float2(0.30 * fh.x, 0.22 * fh.y);
 	float eye_l = ellipse_zone(uv, eye_l_c, eye_r);
 	float eye_r_zone = ellipse_zone(uv, eye_r_c, eye_r);
@@ -595,8 +617,13 @@ float4 beauty_finish(float2 uv, float4 src, float3 center, float3 base)
 	                       ellipse_zone(uv, under_r_c, under_r)) * face_ok;
 
 	float2 mouth_c = float2(face_center.x, face_center.y + 0.44 * fh.y);
-	float mouth_zone = ellipse_zone(uv, mouth_c,
-	                                float2(0.55 * fh.x, 0.22 * fh.y)) * face_ok;
+	float mouth_rx = 0.55 * fh.x;
+	if (landmark_valid > 0.5) {
+		mouth_c = mouth_zone.xy;
+		mouth_rx = max(mouth_zone.z * 1.50, 0.28 * fh.x);
+	}
+	float mouth_mask = ellipse_zone(uv, mouth_c,
+	                                float2(mouth_rx, 0.24 * fh.y)) * face_ok;
 
 	float3 display = linear_to_srgb(analysis_color(result));
 	float dmax = max(display.r, max(display.g, display.b));
@@ -606,7 +633,7 @@ float4 beauty_finish(float2 uv, float4 src, float3 center, float3 base)
 
 	/* Teeth: bright, low-chroma, neutral pixels inside the mouth zone. */
 	float neutral = 1.0 - smoothstep(0.030, 0.100, display.r - display.g);
-	float teeth = mouth_zone *
+	float teeth = mouth_mask *
 	              smoothstep(0.52, 0.74, display_luma) *
 	              (1.0 - smoothstep(0.06, 0.16, chroma)) * neutral;
 	teeth = saturate(teeth * teeth_whiten);
@@ -673,7 +700,7 @@ float4 beauty_finish(float2 uv, float4 src, float3 center, float3 base)
 		preview += float3(0.10, 0.55, 0.15) * prior * face_ok * 0.35;
 		preview += float3(0.15, 0.35, 1.00) * eye_zone * 0.65;
 		preview += float3(0.85, 0.25, 1.00) * under_zone * 0.55;
-		preview += float3(1.00, 0.80, 0.10) * mouth_zone * 0.65;
+		preview += float3(1.00, 0.80, 0.10) * mouth_mask * 0.65;
 		result = srgb_to_linear(saturate(preview));
 	}
 
@@ -759,6 +786,15 @@ technique MaskAnalysis
 	{
 		vertex_shader = VSDefault(vert_in);
 		pixel_shader  = PSMaskAnalysis(vert_in);
+	}
+}
+
+technique DetectCopy
+{
+	pass
+	{
+		vertex_shader = VSDefault(vert_in);
+		pixel_shader  = PSDetectCopy(vert_in);
 	}
 }
 

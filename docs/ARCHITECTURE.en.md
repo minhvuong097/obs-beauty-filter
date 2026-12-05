@@ -24,11 +24,11 @@ Each frame, `beauty_render()`:
    ```
 
    Any other colour space (for example an unmapped HLG/PQ source) is passed through with `obs_source_skip_video_filter()`.
-3. Lazily allocates `src_texrender`, two `mask_texrender`s, `analysis_texrender`, `base_texrender`, `analysis_stage` and `white_tex` when size, colour space or quality changes.
+3. Lazily allocates `src_texrender`, two `mask_texrender`s, `analysis_texrender`, `detect_texrender`, `base_texrender`, `analysis_stage`, `detect_stage` and `white_tex` when size, colour space or quality changes.
 4. **Capture**: renders the target into `src_texrender` with
    `gs_texrender_begin_with_color_space(..., gs_get_color_space())`. Using the **output space** lets OBS perform source conversion/tonemapping (including scRGB) and avoids double scaling; it uses `obs_source_default_render()` for ordinary inputs and `obs_source_video_render()` for custom/async sources.
 5. **MaskPass** (when a mask is needed): renders a half-resolution mask into `mask_texrender[mask_index]`, sampling history from the other texture.
-6. **MaskAnalysis** (periodic): averages the mask and the luma (b) channel into a 64×N grid, stages it, and maps it on the next frame to update the face box and the automatic light balance.
+6. **MaskAnalysis** (periodic): averages the mask and the luma (b) channel into a 64×N grid, stages it, and maps it on the next frame to update the face box and the automatic light balance. With **Face Assist** enabled, **DetectCopy** also renders a copy of at most 320 px into `detect_texrender`, stages it and hands it to the worker thread on the next frame.
 7. **BlurBase**: renders the low-resolution bilateral base into `base_texrender` (1/2–1/4 resolution, RGBA16F).
 8. **Main pass**: selects `DrawFast` / `DrawBalanced` / `DrawHigh`, sets all uniforms and draws a fullscreen quad, reconstructing full-resolution detail on top of the base.
 9. Restores blend state, framebuffer sRGB and linear sRGB.
@@ -147,9 +147,9 @@ The face prior is applied **only to the stabilised mask**, never to the raw mask
 
 ## 3. Heuristic face region
 
-### 3.1. Why not ML?
+### 3.1. Why heuristic by default?
 
-The goal is a lightweight plugin with no model and no dependency. A heuristic detector is good enough for a single-person webcam, and a **manual face box** is always available as a fallback. ML landmarks/segmentation are left on the roadmap.
+The goal is a lightweight plugin with no dependency that does not force the user to run a model. A heuristic detector is good enough for a single-person webcam, and a **manual face box** is always available as a fallback. Since 1.14.0, **Face Assist** provides an optional embedded model for real landmarks; it is off by default and does not change the GPU pipeline. Details: [FACE-ASSIST.en.md](FACE-ASSIST.en.md).
 
 ### 3.2. Grid and readback
 
@@ -217,9 +217,32 @@ The goal is a lightweight plugin with no model and no dependency. A heuristic de
 - On a failed detection, the old box is held for at most **5 updates** before being invalidated. This avoids losing teeth/eye zones when the face turns slightly or is briefly occluded.
 - With `face_manual` on, automatic detection is skipped and the manual box (`face_cx`, `face_cy`, `face_w`, `face_h`) is used directly. `face_w/h` are full, normalised dimensions.
 
-### 3.5. Limitations
+### 3.5. Face Assist (optional)
 
-The detector cannot distinguish a face from an arm or skin-coloured clothing, does not handle multiple faces, and may pick a larger component (for example a wall). Therefore:
+With `face_assist` on, the plugin adds a `DetectCopy` pass that renders a
+display-referred copy of the frame into a texrender of at most **320 px on the
+long edge** (RGBA8). The copy is staged, mapped on the following frame and sent
+to a worker thread:
+
+1. `beauty_face_detector_submit()` converts RGBA → BGR and returns immediately;
+   if the worker is still busy, the frame is skipped.
+2. The worker runs `facedetect_cnn()` with a **score threshold of 60** and keeps
+   the highest-scoring face.
+3. `beauty_face_detector_poll()` returns the box plus 5 landmarks (two eyes,
+   nose, two mouth corners). The plugin smooths the box/landmarks and uses them
+   instead of the ellipses derived from the box.
+
+If no result arrives for **4 consecutive updates**, the landmarks are
+invalidated and the heuristic takes over. `face_manual` always wins over both.
+Inference runs about twice per second; the extra readback is at most
+320×180×4 ≈ 230 KB every 0.5 s and never blocks the render thread.
+
+### 3.6. Limitations
+
+The heuristic cannot tell a face from an arm or skin-coloured clothing, does
+not handle multiple faces, and may pick a larger component (for example a
+wall). Face Assist tracks a single face and only provides 5 landmarks, with no
+contour. Therefore:
 
 - The face prior is a soft multiplier (`90%`), not a hard mask.
 - Teeth/eye processing only runs with a valid box.
@@ -241,6 +264,11 @@ eye_zone = max(eye_l, eye_r) * face_ok;
 mouth_zone = ellipse(uv, face_center + (0, 0.44fh.y),
                      radii = (0.55fh.x, 0.22fh.y)) * face_ok;
 ```
+
+With `landmark_valid > 0.5` (Face Assist locked on a face), the eye centres come
+from `eye_zones.xy/zw` and the mouth centre from `mouth_zone.xy`; the mouth
+radius becomes `max(mouth_zone.z * 1.5, 0.28fh.x)`. The ellipse radii are still
+derived from the face size.
 
 `ellipse_zone` uses a soft falloff `1 - smoothstep(0.72, 1.0, length(d))`.
 

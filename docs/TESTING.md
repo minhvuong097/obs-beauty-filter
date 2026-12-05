@@ -178,8 +178,12 @@ chroma contrast before:         50 (luma 8)
 chroma contrast off/on:         38 / 13 (luma 7 / 9)
 light balance luma:            161 -> 117
 light balance dark luma:       69 -> 105
-OK: module loaded, filter created, effect compiled, filter rendered, mask/opacity/face zones/texture/even tone/under-eye/light balance/master intensity/split compare/HDR verified
+OK: module loaded, filter created, effect compiled, filter rendered, mask/opacity/face zones/face assist/texture/even tone/under-eye/light balance/master intensity/split compare/HDR verified
 ```
+
+Test cũng render **40 frame với `face_assist` bật** để chạy readback + worker
+thread; bước này chỉ yêu cầu frame hợp lệ (alpha 255), không so pixel vì kết
+quả heuristic trên nền phẳng phụ thuộc nội dung.
 
 Test kiểm tra:
 
@@ -453,14 +457,15 @@ bản OBS. Xem ma trận tương thích tại [COMPATIBILITY.md](COMPATIBILITY.m
 1. Dùng **Stats** của OBS (View → Stats) để xem FPS và dropped frames.
 2. So sánh 3 mức Quality với cùng scene.
 3. So sánh Face-aware On/Off (mask pass + readback nhỏ).
-4. Nếu GPU load > 90% hoặc FPS tụt:
+4. Bật/tắt **Offline face assist** và so sánh CPU load; khi bật, plugin thêm inference ~2 lần/giây trên worker thread.
+5. Nếu GPU load > 90% hoặc FPS tụt:
    - hạ Quality;
    - giảm Radius;
    - tắt Glow;
    - tắt Face-aware nếu không dùng teeth/eye;
    - kiểm tra filter khác (denoise, sharpen) đang chạy.
 
-Không có CPU readback full-frame trong plugin. Chi phí CPU chỉ là grid 64×N (tối đa 16 KB) mỗi 6 frame khi auto face-aware bật.
+Không có CPU readback full-frame trong plugin. Khi auto face-aware bật, chi phí CPU là grid 64×N (tối đa 16 KB) mỗi 6 frame. Khi bật **Face Assist**, thêm một bản copy tối đa 320 px cạnh dài mỗi 15 frame, xử lý ngoài render thread.
 
 ## 11. Kiểm tra chất lượng hình ảnh
 

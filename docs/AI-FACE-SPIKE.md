@@ -2,9 +2,10 @@
 
 **Tiếng Việt | [English](AI-FACE-SPIKE.en.md)**
 
-> **Trạng thái:** spike khảo sát, **chưa tích hợp vào plugin**. Tài liệu này chỉ
-> trả lời câu hỏi "có nên làm, chọn công nghệ nào, chi phí bao nhiêu"; nó không
-> thay đổi hành vi, gói phát hành hay tuyên bố hiện tại của OBS Beauty Filter.
+> **Trạng thái:** spike khảo sát. Phương án **A (libfacedetection)** đã được
+> triển khai từ **1.14.0** dưới dạng **Face Assist** tùy chọn; xem
+> [FACE-ASSIST.md](FACE-ASSIST.md). Tài liệu này giữ nguyên số đo và so sánh
+> ban đầu để làm căn cứ thiết kế, không thay đổi hành vi mặc định của plugin.
 >
 > Ngày đo: 2026-12-04. Mã nguồn benchmark và cách tái lập nằm trong
 > [`tools/face-spike/`](../tools/face-spike/README.md).
@@ -211,13 +212,17 @@ Rủi ro chung:
 "Face Assist", mặc định tắt; giữ C trong roadmap cho bản 2.x nếu người dùng
 thật sự cần contour. Không làm B.
 
-## 8. Cần bạn quyết
+## 8. Quyết định
+
+Phương án **2 (làm A)** đã được chọn: Face Assist phát hành trong **1.14.0**,
+mặc định tắt, kèm test và tài liệu. Các lựa chọn dưới đây được giữ lại để tham
+khảo:
 
 1. **Giữ nguyên** tuyên bố "no AI model" → không tích hợp, đóng spike.
-2. **Làm A** → mình triển khai Face Assist theo mục 5, kèm test và tài liệu.
+2. **Làm A** → triển khai Face Assist theo mục 5.
 3. **Làm C** → cần spike riêng trên Windows/macOS trước, thời gian dài hơn.
 
-Chỉ sau khi bạn chọn mới nên đổi version/tag. Spike này không tạo tag hay
+Tài liệu này chỉ ghi lại khảo sát và lý do thiết kế; nó không tạo tag hay
 release.
 
 ## 9. Tái lập
