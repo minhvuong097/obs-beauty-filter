@@ -51,7 +51,7 @@ xvfb-run -a ./build/beauty-render-matrix-test \
 # Memory/UB check.  Leak detection is disabled because libobs and Mesa keep
 # process-lifetime allocations that are not owned by this plugin.  The
 # sanitizer build is separate so the packaged binary stays optimised.
-CC=clang cmake -S . -B build-sanitize \
+CC=clang CXX=clang++ cmake -S . -B build-sanitize \
   -DCMAKE_BUILD_TYPE=Debug \
   -DBEAUTY_BUILD_TESTS=ON \
   -DBEAUTY_SANITIZE=address,undefined
@@ -82,7 +82,7 @@ xvfb-run -a ./build-sanitize/beauty-render-matrix-test \
 
 # Coverage-guided fuzzing of the preset-name parser.  A fixed iteration count
 # keeps the job deterministic and bounded while still exercising new inputs.
-CC=clang cmake -S . -B build-fuzz \
+CC=clang CXX=clang++ cmake -S . -B build-fuzz \
   -DCMAKE_BUILD_TYPE=RelWithDebInfo \
   -DBEAUTY_BUILD_FUZZERS=ON
 cmake --build build-fuzz -j"$(nproc)"
