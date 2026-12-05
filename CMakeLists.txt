@@ -337,6 +337,18 @@ if(BEAUTY_BUILD_TESTS)
   target_compile_features(beauty-diagnostics-test PRIVATE c_std_99)
   beauty_add_warnings(beauty-diagnostics-test)
 
+  # The plugin module contains C++ (the face-assist wrapper and the vendored
+  # detector).  UBSan instruments C++ object accesses with vptr checks, whose
+  # runtime lives in Clang's C++ UBSan library.  A C-only sanitizer host links
+  # just the C runtime, so dlopen would fail on
+  # __ubsan_handle_dynamic_type_cache_miss.  Link the two harnesses that load
+  # the module with the C++ driver so the symbol is available; the sources
+  # themselves stay C.
+  if(BEAUTY_SANITIZE MATCHES "undefined")
+    set_target_properties(beauty-load-test beauty-render-matrix-test PROPERTIES
+                          LINKER_LANGUAGE CXX)
+  endif()
+
   # OBS 33 deprecates obs_add_data_path, but it has no public replacement for
   # pointing libobs at a build-tree data directory.  The plugin and the unit
   # tests use current APIs; only these two rendering harnesses need the old
