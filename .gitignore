@@ -22,3 +22,7 @@ release/
 compile_commands.json
 .cache/
 CMakeUserPresets.json
+
+# Python bytecode (tools/brand/gen.py)
+__pycache__/
+*.pyc
