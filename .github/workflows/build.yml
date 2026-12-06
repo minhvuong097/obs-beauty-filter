@@ -50,6 +50,39 @@ jobs:
       - name: Check locale parity
         run: python3 .github/scripts/check-locale.py
 
+  tsan:
+    name: Face Assist ThreadSanitizer
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      # The Linux build runs in an Alpine/musl container, where TSan is not
+      # available, so this dependency-free check needs its own glibc job.
+      # Install the distro clang instead of relying on a versioned binary name
+      # from the runner image.
+      - name: Install Clang
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang
+
+      # Ubuntu 24.04 raises the mmap randomisation bits and TSan can fail to
+      # map its shadow memory with the default.  Lower it for this job only;
+      # if the sysctl is unavailable the TSan probe below still decides.
+      - name: Relax ASLR for TSan
+        run: |
+          sudo sysctl vm.mmap_rnd_bits=28 ||
+            echo "warning: could not lower vm.mmap_rnd_bits; TSan may fail"
+
+      # TSAN_REQUIRED turns a missing/broken TSan runtime into a failure so
+      # this job cannot silently pass without running the check.
+      - name: Run face-assist stress test under TSan
+        env:
+          CXX: clang++
+          TSAN_REQUIRED: "1"
+        run: sh tests/face-detect-tsan.sh
+
   linux:
     name: Linux x86_64 (Alpine 3.21, OBS 30.2)
     runs-on: ubuntu-24.04
@@ -220,7 +253,7 @@ jobs:
   release:
     name: Publish GitHub release
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [linux, macos, windows, meta]
+    needs: [linux, macos, windows, tsan, meta]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:

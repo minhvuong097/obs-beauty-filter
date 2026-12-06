@@ -1,6 +1,6 @@
 ---
 # Static analysis policy for the plugin sources.  CI runs
-#   clang-tidy -p build src/*.c
+#   clang-tidy -p build src/*.c src/*.cpp
 # and fails on every finding from the groups below.
 #
 # Kept deliberately narrow so the signal stays actionable:

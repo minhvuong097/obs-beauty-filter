@@ -19,7 +19,7 @@
 - [ ] `xvfb-run -a ./build/beauty-load-test ...`
 - [ ] `BEAUTY_MATRIX_GOLDEN=tests/golden/render-matrix.txt xvfb-run -a ./build/beauty-render-matrix-test ...`
 - [ ] Built with `-DBEAUTY_WERROR=ON`
-- [ ] Ran `clang-format --dry-run --Werror src/*.c src/*.h tests/*.c`
+- [ ] Ran `clang-format --dry-run --Werror src/*.c src/*.cpp src/*.h tests/*.c tests/*.cpp`
 
 ## Visual evidence
 

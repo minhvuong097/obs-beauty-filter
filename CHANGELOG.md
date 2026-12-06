@@ -5,6 +5,33 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.14.1] - 2026-12-06
+
+### Fixed
+
+- **Face Assist: data race between filter instances.** libfacedetection fills
+  its process-wide filter tables on first use without a lock, and every filter
+  instance owns its own worker thread, so two instances could initialise those
+  tables at once. All inference now goes through one mutex that is never held
+  together with the detector lock, so the render thread still never waits.
+- **Face Assist: C++ exceptions can no longer escape.** A `std::bad_alloc` in
+  the worker or in `beauty_face_detector_submit()` (called from C on the
+  render thread) used to reach `std::terminate()` or cross the `extern "C"`
+  boundary. The worker now reports "no face" and `submit()` drops the frame.
+
+### Added
+
+- **`beauty-face-detect-test`** runs four detectors concurrently without
+  libobs. `tests/face-detect-tsan.sh` builds and runs it under ThreadSanitizer.
+  Against the previous `face-detect.cpp` it reported the race at
+  `param_initialized` in most runs.
+- **Stronger CI coverage.** The worker test runs on Linux, Windows and macOS and
+  under ASan/UBSan on Linux. A dedicated Ubuntu job runs the ThreadSanitizer
+  script with `TSAN_REQUIRED=1`, so a missing TSan runtime fails the job
+  instead of skipping it; the Alpine job still skips that script. The test now
+  releases its start barrier when a detector cannot be created, reporting a
+  failure instead of hanging.
+
 ## [1.14.0] - 2026-12-05
 
 ### Added
@@ -479,6 +506,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - OBS 33+ plugin layout on Windows, legacy layout for OBS 32 and older.
 - Linux and Windows CI builds with packaged artifacts.
 
+[1.14.1]: https://github.com/minhvuong097/obs-beauty-filter/releases/tag/v1.14.1
 [1.14.0]: https://github.com/minhvuong097/obs-beauty-filter/releases/tag/v1.14.0
 [1.13.0]: https://github.com/minhvuong097/obs-beauty-filter/releases/tag/v1.13.0
 [1.12.0]: https://github.com/minhvuong097/obs-beauty-filter/releases/tag/v1.12.0

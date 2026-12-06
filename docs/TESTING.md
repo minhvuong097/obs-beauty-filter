@@ -34,10 +34,13 @@ OBS 32 trở xuống.
 AddressSanitizer và UndefinedBehaviorSanitizer là tùy chọn:
 
 ```bash
-cmake -S . -B build-sanitize -DCMAKE_BUILD_TYPE=Debug \
+CC=clang CXX=clang++ cmake -S . -B build-sanitize -DCMAKE_BUILD_TYPE=Debug \
   -DBEAUTY_BUILD_TESTS=ON -DBEAUTY_SANITIZE=address,undefined
 cmake --build build-sanitize -j"$(nproc)"
 
+ASAN_OPTIONS=detect_leaks=0:abort_on_error=1 \
+UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 \
+./build-sanitize/beauty-face-detect-test
 ASAN_OPTIONS=detect_leaks=0:abort_on_error=1 \
 UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 \
 xvfb-run -a ./build-sanitize/beauty-load-test \
@@ -49,7 +52,7 @@ xvfb-run -a ./build-sanitize/beauty-load-test \
 
 Dùng `-DBEAUTY_SANITIZE=undefined` khi runtime ASan không map được shadow
 memory (ví dụ trong một số container). Trên musl/Alpine, cấu hình với
-`CC=clang`; GCC của Alpine không kèm `libasan`/`libubsan`. Tắt leak detection
+`CC=clang CXX=clang++`; GCC của Alpine không kèm `libasan`/`libubsan`. Tắt leak detection
 vì libobs và Mesa giữ các allocation tồn tại đến hết process mà plugin không
 sở hữu.
 
@@ -525,8 +528,11 @@ Có thể chạy job Linux:
 - ./build/beauty-face-region-test
 - ./build/beauty-preset-test
 - ./build/beauty-diagnostics-test
+- ./build/beauty-face-detect-test
 - xvfb-run -a ./build/beauty-load-test ...
 ```
+
+`beauty-face-detect-test` chạy nhiều detector Face Assist cùng lúc và không cần libobs. Để bắt data race giữa các worker, chạy thêm `sh tests/face-detect-tsan.sh` (cần trình biên dịch có ThreadSanitizer trên glibc; nếu không dùng được, script in `SKIP` và thoát thành công). Đặt `TSAN_REQUIRED=1` để biến việc thiếu TSan thành lỗi, giống job CI Ubuntu.
 
 Windows CI cần OBS deps + libobs package; dùng cùng quy trình với
 `obs-plugintemplate`. CI của repo này build OBS 33.0.3 từ source với

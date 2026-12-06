@@ -129,6 +129,7 @@ export DYLD_FALLBACK_LIBRARY_PATH="$DEPS_DIR/lib${DYLD_FALLBACK_LIBRARY_PATH:+:$
 "$BUILD_DIR/beauty-face-region-test"
 "$BUILD_DIR/beauty-preset-test"
 "$BUILD_DIR/beauty-diagnostics-test"
+"$BUILD_DIR/beauty-face-detect-test"
 
 cmake --install "$BUILD_DIR" --prefix "$PACKAGE_DIR"
 

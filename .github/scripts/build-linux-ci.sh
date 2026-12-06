@@ -21,7 +21,8 @@ rm -rf build build-sanitize package
 
 # Formatting is checked before compiling so a style failure is reported
 # immediately instead of after several minutes of OBS-dependent work.
-clang-format --dry-run --Werror src/*.c src/*.h tests/*.c tests/fuzz/*.c
+clang-format --dry-run --Werror src/*.c src/*.cpp src/*.h tests/*.c tests/*.cpp \
+  tests/fuzz/*.c
 
 cmake -S . -B build \
   -DCMAKE_BUILD_TYPE=RelWithDebInfo \
@@ -33,11 +34,12 @@ cmake --build build -j"$(nproc)"
 
 # Static analysis on the production sources.  The .clang-tidy file enables the
 # bugprone/cert/clang-analyzer/performance groups and promotes them to errors.
-clang-tidy -p build src/*.c
+clang-tidy -p build src/*.c src/*.cpp
 
 ./build/beauty-face-region-test
 ./build/beauty-preset-test
 ./build/beauty-diagnostics-test
+./build/beauty-face-detect-test
 xvfb-run -a ./build/beauty-load-test \
   ./build/obs-beauty-filter.so \
   ./build/rundir/share/obs/obs-plugins/obs-beauty-filter \
@@ -66,6 +68,11 @@ UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 \
 ASAN_OPTIONS=detect_leaks=0:abort_on_error=1 \
 UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 \
 ./build-sanitize/beauty-diagnostics-test
+# Exercise the face-assist workers and the submit() exception path under
+# ASan/UBSan.  This test needs no libobs, so it runs before the X server.
+ASAN_OPTIONS=detect_leaks=0:abort_on_error=1 \
+UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 \
+./build-sanitize/beauty-face-detect-test
 ASAN_OPTIONS=detect_leaks=0:abort_on_error=1 \
 UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 \
 xvfb-run -a ./build-sanitize/beauty-load-test \
@@ -90,6 +97,10 @@ cmake --build build-fuzz -j"$(nproc)"
 # owned by the harness, so leak detection is disabled just like the load test.
 ASAN_OPTIONS=detect_leaks=0:abort_on_error=1 \
   ./build-fuzz/beauty-preset-name-fuzz -runs=200000 -max_len=256 -timeout=10
+
+# Face-assist workers under ThreadSanitizer.  The script skips itself, with a
+# message, when the toolchain has no usable TSan runtime (for example musl).
+CXX=clang++ sh tests/face-detect-tsan.sh
 
 cmake --install build --prefix package
 cp THIRD-PARTY-NOTICES.md package/

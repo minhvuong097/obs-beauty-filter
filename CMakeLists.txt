@@ -5,7 +5,7 @@ cmake_minimum_required(VERSION 3.28...3.30)
 #      add_core_module(obs-beauty-filter) to plugins/CMakeLists.txt.
 #   2. Standalone: point CMAKE_PREFIX_PATH at an OBS build/install tree that
 #      provides libobsConfig.cmake.
-set(BEAUTY_FILTER_VERSION "1.14.0")
+set(BEAUTY_FILTER_VERSION "1.14.1")
 
 if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
   project(obs-beauty-filter VERSION ${BEAUTY_FILTER_VERSION} LANGUAGES C CXX)
@@ -184,15 +184,17 @@ if(BEAUTY_FILTER_STANDALONE)
   if(BEAUTY_CLANG_FORMAT)
     file(GLOB BEAUTY_FORMAT_SOURCES CONFIGURE_DEPENDS
          "${CMAKE_CURRENT_SOURCE_DIR}/src/*.c"
+         "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp"
          "${CMAKE_CURRENT_SOURCE_DIR}/src/*.h"
          "${CMAKE_CURRENT_SOURCE_DIR}/tests/*.c"
+         "${CMAKE_CURRENT_SOURCE_DIR}/tests/*.cpp"
          "${CMAKE_CURRENT_SOURCE_DIR}/tests/fuzz/*.c")
     add_custom_target(format
       COMMAND "${BEAUTY_CLANG_FORMAT}" -i ${BEAUTY_FORMAT_SOURCES}
-      COMMENT "Formatting C sources with clang-format")
+      COMMENT "Formatting C and C++ sources with clang-format")
     add_custom_target(format-check
       COMMAND "${BEAUTY_CLANG_FORMAT}" --dry-run --Werror ${BEAUTY_FORMAT_SOURCES}
-      COMMENT "Checking C formatting with clang-format")
+      COMMENT "Checking C and C++ formatting with clang-format")
   endif()
 endif()
 
@@ -336,6 +338,21 @@ if(BEAUTY_BUILD_TESTS)
   target_link_libraries(beauty-diagnostics-test PRIVATE OBS::libobs)
   target_compile_features(beauty-diagnostics-test PRIVATE c_std_99)
   beauty_add_warnings(beauty-diagnostics-test)
+
+  # Runs several face-assist detectors at once, without libobs, so a data race
+  # or an exception escaping a worker shows up.  Use tests/face-detect-tsan.sh
+  # to run the same test under ThreadSanitizer.
+  find_package(Threads REQUIRED)
+  add_executable(beauty-face-detect-test tests/face-detect-test.cpp)
+  target_include_directories(beauty-face-detect-test PRIVATE src)
+  target_link_libraries(beauty-face-detect-test PRIVATE beauty-facedetection
+                                                         Threads::Threads)
+  target_compile_features(beauty-face-detect-test PRIVATE cxx_std_11)
+  if(MSVC)
+    target_compile_options(beauty-face-detect-test PRIVATE /W3 /utf-8)
+  else()
+    target_compile_options(beauty-face-detect-test PRIVATE -Wall -Wextra)
+  endif()
 
   # The plugin module contains C++ (the face-assist wrapper and the vendored
   # detector).  UBSan instruments C++ object accesses with vptr checks, whose

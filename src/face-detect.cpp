@@ -75,24 +75,41 @@ bool beauty_face_detector_supported(void)
 	return beauty_face_cpu_supports_avx2();
 }
 
-static void beauty_face_run(struct beauty_face_detector *detector, uint32_t width, uint32_t height)
+/* facedetect_cnn() fills process-wide filter tables on first use
+ * (param_initialized / g_pFilters) without any locking.  Every detector owns
+ * its own worker, so two filter instances could otherwise initialise those
+ * tables at the same time.  All inference therefore goes through one mutex;
+ * it is never held together with detector->mutex, so it cannot deadlock and
+ * the render thread never waits on it. */
+static std::mutex &beauty_face_inference_mutex(void)
+{
+	static std::mutex mutex;
+
+	return mutex;
+}
+
+/* May throw (std::bad_alloc from the buffer or from inside the library);
+ * beauty_face_run() is the only caller and catches everything. */
+static void beauty_face_infer(struct beauty_face_detector *detector, uint32_t width,
+			      uint32_t height, beauty_face_landmarks &best)
 {
 	static const int stride = BEAUTY_FACE_RESULT_STRIDE;
 	std::vector<unsigned char> buffer(FACEDETECTION_RESULT_BUFFER_SIZE);
-	beauty_face_landmarks best;
 	int *result;
 
-	std::memset(&best, 0, sizeof(best));
+	{
+		std::lock_guard<std::mutex> inference_lock(beauty_face_inference_mutex());
 
-	result = facedetect_cnn(buffer.data(), detector->work.data(), (int)width, (int)height,
-				(int)width * 3);
+		result = facedetect_cnn(buffer.data(), detector->work.data(), (int)width,
+					(int)height, (int)width * 3);
+	}
 	if (result && result[0] > 0) {
 		const int count = result[0];
 		const short *records = (const short *)(result + 1);
 		int i;
 
 		for (i = 0; i < count; ++i) {
-			const short *p = records + stride * i;
+			const short *p = records + static_cast<std::ptrdiff_t>(stride) * i;
 			const float score = (float)p[0];
 			float x;
 			float y;
@@ -138,6 +155,22 @@ static void beauty_face_run(struct beauty_face_detector *detector, uint32_t widt
 						    0.5f;
 			}
 		}
+	}
+}
+
+static void beauty_face_run(struct beauty_face_detector *detector, uint32_t width, uint32_t height)
+{
+	beauty_face_landmarks best;
+
+	std::memset(&best, 0, sizeof(best));
+
+	/* An exception must never leave the worker: it would call
+	 * std::terminate() and take OBS down with it.  A failed run is reported
+	 * as "no face", which the render thread already handles. */
+	try {
+		beauty_face_infer(detector, width, height, best);
+	} catch (...) {
+		std::memset(&best, 0, sizeof(best));
 	}
 
 	std::lock_guard<std::mutex> lock(detector->mutex);
@@ -206,8 +239,8 @@ void beauty_face_detector_destroy(struct beauty_face_detector *detector)
 	delete detector;
 }
 
-bool beauty_face_detector_submit(struct beauty_face_detector *detector, const uint8_t *rgba,
-				 uint32_t width, uint32_t height, uint32_t linesize)
+static bool beauty_face_submit_impl(struct beauty_face_detector *detector, const uint8_t *rgba,
+				    uint32_t width, uint32_t height, uint32_t linesize)
 {
 	size_t row;
 	size_t size;
@@ -245,6 +278,19 @@ bool beauty_face_detector_submit(struct beauty_face_detector *detector, const ui
 	detector->input_ready = true;
 	detector->wake.notify_one();
 	return true;
+}
+
+/* Called from C (the render thread): a C++ exception must not cross this
+ * boundary.  std::vector::resize() can throw std::bad_alloc, so a failure here
+ * just drops the frame. */
+bool beauty_face_detector_submit(struct beauty_face_detector *detector, const uint8_t *rgba,
+				 uint32_t width, uint32_t height, uint32_t linesize)
+{
+	try {
+		return beauty_face_submit_impl(detector, rgba, width, height, linesize);
+	} catch (...) {
+		return false;
+	}
 }
 
 bool beauty_face_detector_poll(struct beauty_face_detector *detector,

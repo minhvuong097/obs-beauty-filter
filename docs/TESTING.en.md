@@ -35,10 +35,13 @@ older.
 AddressSanitizer and UndefinedBehaviorSanitizer are opt-in:
 
 ```bash
-cmake -S . -B build-sanitize -DCMAKE_BUILD_TYPE=Debug \
+CC=clang CXX=clang++ cmake -S . -B build-sanitize -DCMAKE_BUILD_TYPE=Debug \
   -DBEAUTY_BUILD_TESTS=ON -DBEAUTY_SANITIZE=address,undefined
 cmake --build build-sanitize -j"$(nproc)"
 
+ASAN_OPTIONS=detect_leaks=0:abort_on_error=1 \
+UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 \
+./build-sanitize/beauty-face-detect-test
 ASAN_OPTIONS=detect_leaks=0:abort_on_error=1 \
 UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 \
 xvfb-run -a ./build-sanitize/beauty-load-test \
@@ -50,7 +53,7 @@ xvfb-run -a ./build-sanitize/beauty-load-test \
 
 Use `-DBEAUTY_SANITIZE=undefined` when the ASan runtime cannot map its shadow
 memory (for example inside some containers). On musl/Alpine, configure with
-`CC=clang`; Alpine's GCC does not ship `libasan`/`libubsan`. Leak detection is
+`CC=clang CXX=clang++`; Alpine's GCC does not ship `libasan`/`libubsan`. Leak detection is
 disabled because libobs and Mesa keep process-lifetime allocations that the
 plugin does not own.
 
@@ -543,8 +546,11 @@ A Linux job can run:
 - ./build/beauty-face-region-test
 - ./build/beauty-preset-test
 - ./build/beauty-diagnostics-test
+- ./build/beauty-face-detect-test
 - xvfb-run -a ./build/beauty-load-test ...
 ```
+
+`beauty-face-detect-test` runs several Face Assist detectors at once and needs no libobs. To catch data races between the workers, also run `sh tests/face-detect-tsan.sh` (it needs a compiler with ThreadSanitizer on glibc; when that is unavailable the script prints `SKIP` and exits successfully). Set `TSAN_REQUIRED=1` to turn a missing TSan runtime into a failure, as the Ubuntu CI job does.
 
 Windows CI needs OBS deps + the libobs package; follow the same approach as
 `obs-plugintemplate`. This repository's CI builds OBS 33.0.3 from source with

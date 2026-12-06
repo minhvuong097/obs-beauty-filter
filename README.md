@@ -36,7 +36,7 @@
   <a href="#giấy-phép">Giấy phép</a>
 </p>
 
-Plugin bộ lọc làm đẹp cho **OBS Studio** trên Windows, Linux và macOS. Windows/Linux được kiểm thử đầy đủ; gói macOS arm64 được build và đóng gói trong CI, ký ad-hoc nhưng **chưa notarize** và chưa kiểm thử runtime. Phiên bản **1.14.0** xử lý làm đẹp hoàn toàn trên GPU, hòa vào pipeline filter tiêu chuẩn của OBS, không đọc ngược frame full-resolution về CPU và không phụ thuộc runtime bên thứ ba. **Face Assist** là tùy chọn ngoại tuyến, mặc định tắt: một model nhỏ chạy trên CPU để đặt vùng mắt/miệng chính xác hơn.
+Plugin bộ lọc làm đẹp cho **OBS Studio** trên Windows, Linux và macOS. Windows/Linux được kiểm thử đầy đủ; gói macOS arm64 được build và đóng gói trong CI, ký ad-hoc nhưng **chưa notarize** và chưa kiểm thử runtime. Phiên bản **1.14.1** xử lý làm đẹp hoàn toàn trên GPU, hòa vào pipeline filter tiêu chuẩn của OBS, không đọc ngược frame full-resolution về CPU và không phụ thuộc runtime bên thứ ba. **Face Assist** là tùy chọn ngoại tuyến, mặc định tắt: một model nhỏ chạy trên CPU để đặt vùng mắt/miệng chính xác hơn.
 
 Mục tiêu: làn da mịn tự nhiên cho livestream/webcam **và camera độ phân giải cao** mà vẫn giữ chi tiết mắt, lông mày, tóc, lỗ chân lông và viền khuôn mặt; đồng thời xử lý đúng nguồn HDR.
 
@@ -154,6 +154,8 @@ obs-beauty-filter/
 │   ├── render-matrix-test.c # 8 preset x 4 độ phân giải + golden 16F
 │   ├── preset-test.c        # unit test preset có sẵn, tùy chỉnh, quản lý và xuất/nhập
 │   ├── face-region-test.c   # unit test cho face detector
+│   ├── face-detect-test.cpp # stress test worker Face Assist
+│   ├── face-detect-tsan.sh  # chạy stress test dưới ThreadSanitizer
 │   └── golden/
 │       └── render-matrix.txt # golden image dạng lấy mẫu cho CI Linux
 ├── docs/
@@ -193,7 +195,7 @@ Ma trận đầy đủ theo từng phiên bản OBS và không gian màu: [docs/
 
 #### Cách A — bộ cài `.exe` (khuyến nghị)
 
-Tải `obs-beauty-filter-1.14.0-windows-x64-setup.exe` tại
+Tải `obs-beauty-filter-1.14.1-windows-x64-setup.exe` tại
 **[GitHub Releases](https://github.com/minhvuong097/obs-beauty-filter/releases/latest)**
 rồi chạy. Bộ cài sẽ:
 
@@ -224,7 +226,7 @@ hay custom preset của OBS.
 
 #### Cách B — gói ZIP build sẵn (cài thủ công)
 
-- Windows x64: `obs-beauty-filter-1.14.0-windows-x64.zip`
+- Windows x64: `obs-beauty-filter-1.14.1-windows-x64.zip`
 - Mỗi release có kèm `SHA256SUMS.txt` để kiểm tra tệp tải về.
 
 **OBS Studio 33+ — layout mới:**
@@ -361,12 +363,12 @@ Hoặc `./scripts/build-linux.sh` rồi `sudo cmake --install build` (mặc đ�
 ### macOS
 
 Gói macOS là bản **arm64** cho Apple Silicon, yêu cầu macOS 13+ và OBS Studio 33+.
-Tải `obs-beauty-filter-1.14.0-macos-arm64.zip` tại
+Tải `obs-beauty-filter-1.14.1-macos-arm64.zip` tại
 **[GitHub Releases](https://github.com/minhvuong097/obs-beauty-filter/releases/latest)**,
 đóng OBS rồi giải nén thẳng vào thư mục plugin của người dùng:
 
 ```bash
-unzip obs-beauty-filter-1.14.0-macos-arm64.zip \
+unzip obs-beauty-filter-1.14.1-macos-arm64.zip \
   -d "$HOME/Library/Application Support/obs-studio/plugins"
 ```
 
