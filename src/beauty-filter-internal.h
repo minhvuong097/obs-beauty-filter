@@ -332,3 +332,13 @@ struct beauty_filter {
 	char diagnostics_status[BEAUTY_DIAGNOSTICS_PATH_MAX + 192];
 	char stats_status[192];
 };
+
+/* Implemented in beauty-analysis.c and called from the render path. */
+void beauty_consume_analysis(struct beauty_filter *filter);
+void beauty_analyse_mask(struct beauty_filter *filter, gs_texture_t *mask_tex);
+void beauty_analyse_face(struct beauty_filter *filter, gs_texture_t *src_tex, float hdr_scale);
+void beauty_consume_detect(struct beauty_filter *filter);
+
+/* Implemented in beauty-filter.c and called from the analysis unit. */
+void beauty_draw_technique(struct beauty_filter *filter, const char *name, uint32_t width,
+			   uint32_t height, gs_texture_t *draw_tex);

@@ -202,11 +202,13 @@ add_library(${TARGET_NAME} MODULE)
 target_sources(
   ${TARGET_NAME}
   PRIVATE
+    src/beauty-analysis.c
     src/beauty-custom-presets.c
     src/beauty-custom-presets.h
     src/beauty-diagnostics.c
     src/beauty-diagnostics.h
     src/beauty-filter.c
+    src/beauty-filter-internal.h
     src/beauty-filter.h
     src/beauty-presets.c
     src/beauty-presets.h
