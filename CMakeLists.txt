@@ -212,6 +212,7 @@ target_sources(
     src/beauty-filter.h
     src/beauty-presets.c
     src/beauty-presets.h
+    src/beauty-properties.c
     src/beauty-settings.h
     src/face-detect.h
     src/face-region.c

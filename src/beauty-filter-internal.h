@@ -342,3 +342,6 @@ void beauty_consume_detect(struct beauty_filter *filter);
 /* Implemented in beauty-filter.c and called from the analysis unit. */
 void beauty_draw_technique(struct beauty_filter *filter, const char *name, uint32_t width,
 			   uint32_t height, gs_texture_t *draw_tex);
+
+/* Implemented in beauty-properties.c and registered by beauty_filter_info. */
+obs_properties_t *beauty_properties(void *data);
