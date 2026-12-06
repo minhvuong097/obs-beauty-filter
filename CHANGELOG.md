@@ -5,6 +5,13 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- Split `src/beauty-filter.c` into core, analysis and properties units; no
+  behaviour change.
+
 ## [1.14.1] - 2026-12-06
 
 ### Fixed
@@ -506,6 +513,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - OBS 33+ plugin layout on Windows, legacy layout for OBS 32 and older.
 - Linux and Windows CI builds with packaged artifacts.
 
+[Unreleased]: https://github.com/minhvuong097/obs-beauty-filter/compare/v1.14.1...HEAD
 [1.14.1]: https://github.com/minhvuong097/obs-beauty-filter/releases/tag/v1.14.1
 [1.14.0]: https://github.com/minhvuong097/obs-beauty-filter/releases/tag/v1.14.0
 [1.13.0]: https://github.com/minhvuong097/obs-beauty-filter/releases/tag/v1.13.0

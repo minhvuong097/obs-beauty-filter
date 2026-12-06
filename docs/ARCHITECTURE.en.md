@@ -665,3 +665,19 @@ The property callback receives the filter through
 `obs_properties_create_param(filter, NULL)` and
 `obs_properties_get_param()`. This is why the property page can update the
 source settings and refresh itself from a button callback.
+
+## 13. Source layout
+
+`src/beauty-filter.c` now only owns the filter lifecycle, rendering and
+preset/hotkey handling. Analysis and the UI live in separate units:
+
+| File | Contents |
+| --- | --- |
+| `src/beauty-filter-internal.h` | macros, constants, `enum beauty_quality`, `struct beauty_filter` and cross-unit prototypes. Module-internal, not plugin API. |
+| `src/beauty-filter.c` | `beauty_filter_info`, create/destroy/update, `beauty_render`, resource management, presets/hotkeys and `beauty_defaults`. |
+| `src/beauty-analysis.c` | exposure measurement, mask analysis, landmark blending and the Face Assist readback. |
+| `src/beauty-properties.c` | properties page, tooltips, preset callbacks and the status line. |
+
+The call order inside `beauty_render` and the `*_stage_pending` flags stay in
+`beauty-filter.c`; the analysis functions only receive a
+`struct beauty_filter` pointer.

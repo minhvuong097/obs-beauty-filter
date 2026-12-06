@@ -133,8 +133,11 @@ obs-beauty-filter/
 ├── CONTRIBUTING.md          # quy ước build/test/style/phát hành
 ├── SECURITY.md              # báo lỗi bảo mật, xác minh checksum
 ├── src/
-│   ├── beauty-filter.c      # OBS filter + properties + multi-pass render
+│   ├── beauty-filter.c      # OBS filter + multi-pass render
 │   ├── beauty-filter.h
+│   ├── beauty-filter-internal.h # shared state, macros and cross-unit prototypes
+│   ├── beauty-analysis.c    # mask/light analysis + Face Assist readback
+│   ├── beauty-properties.c  # properties page and preset callbacks
 │   ├── beauty-custom-presets.c # lưu preset người dùng dạng JSON
 │   ├── beauty-custom-presets.h
 │   ├── beauty-presets.c     # preset khởi đầu có sẵn
