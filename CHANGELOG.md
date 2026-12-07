@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.15.0] - 2026-12-07
+
 ### Added
 
 - **Studio color controls.** A new **Color** group adds three global controls
@@ -525,7 +527,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - OBS 33+ plugin layout on Windows, legacy layout for OBS 32 and older.
 - Linux and Windows CI builds with packaged artifacts.
 
-[Unreleased]: https://github.com/minhvuong097/obs-beauty-filter/compare/v1.14.1...HEAD
+[Unreleased]: https://github.com/minhvuong097/obs-beauty-filter/compare/v1.15.0...HEAD
+[1.15.0]: https://github.com/minhvuong097/obs-beauty-filter/releases/tag/v1.15.0
 [1.14.1]: https://github.com/minhvuong097/obs-beauty-filter/releases/tag/v1.14.1
 [1.14.0]: https://github.com/minhvuong097/obs-beauty-filter/releases/tag/v1.14.0
 [1.13.0]: https://github.com/minhvuong097/obs-beauty-filter/releases/tag/v1.13.0
