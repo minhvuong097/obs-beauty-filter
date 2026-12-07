@@ -21,7 +21,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # CMakeLists.txt is the source of truth; the installer, both READMEs and
       # CHANGELOG.md must agree.  On a tag the tag itself is checked too, so a
@@ -50,13 +50,18 @@ jobs:
       - name: Check locale parity
         run: python3 .github/scripts/check-locale.py
 
+      # A moved or compromised action tag would run with the workflow's
+      # permissions, so every external action must name a full commit SHA.
+      - name: Check Actions are pinned to commit SHAs
+        run: python3 .github/scripts/check-actions-pinned.py
+
   tsan:
     name: Face Assist ThreadSanitizer
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # The Linux build runs in an Alpine/musl container, where TSan is not
       # available, so this dependency-free check needs its own glibc job.
@@ -89,7 +94,7 @@ jobs:
     timeout-minutes: 60
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Build and test in Alpine container
         run: |
@@ -103,7 +108,7 @@ jobs:
         run: sha256sum obs-beauty-filter-linux-x86_64.tar.gz
 
       - name: Upload Linux artifact
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: obs-beauty-filter-linux-x86_64
           path: obs-beauty-filter-linux-x86_64.tar.gz
@@ -116,7 +121,7 @@ jobs:
     timeout-minutes: 90
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # OBS ships no header-complete macOS SDK, so the job builds libobs from
       # the matching source tag with the official prebuilt obs-deps.  The
@@ -126,7 +131,7 @@ jobs:
         run: bash .github/scripts/build-macos-ci.sh
 
       - name: Upload unsigned macOS package
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: obs-beauty-filter-macos-arm64
           path: obs-beauty-filter-*-macos-arm64.zip
@@ -134,7 +139,7 @@ jobs:
           retention-days: 30
 
       - name: Upload CI build for inspection
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: macos-ci-build
           path: package-macos/obs-beauty-filter.plugin/
@@ -152,7 +157,7 @@ jobs:
       SIGNPATH_READY: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' && vars.SIGNPATH_PROJECT_SLUG != '' && vars.SIGNPATH_SIGNING_POLICY_SLUG != '' && vars.SIGNPATH_ARTIFACT_CONFIGURATION_SLUG != '' && startsWith(github.ref, 'refs/tags/v') }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Build, test and package
         shell: pwsh
@@ -166,7 +171,7 @@ jobs:
       - name: Upload unsigned packages for signing
         id: upload-unsigned
         if: env.SIGNPATH_READY == 'true'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: windows-unsigned
           path: |
@@ -178,7 +183,7 @@ jobs:
       - name: Sign Windows packages
         id: sign
         if: env.SIGNPATH_READY == 'true'
-        uses: signpath/github-action-submit-signing-request@v3
+        uses: signpath/github-action-submit-signing-request@a2c5b60d9c75f073142b653c354b632eedce097b # v3.2
         with:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
           organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
@@ -241,7 +246,7 @@ jobs:
             ForEach-Object { "{0}  {1}" -f $_.Hash.ToLowerInvariant(), (Split-Path -Leaf $_.Path) }
 
       - name: Upload Windows artifacts
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: obs-beauty-filter-windows-x64
           path: |
@@ -264,10 +269,10 @@ jobs:
       # The notes extractor and CHANGELOG.md live in the repository, and this
       # job does not inherit the build jobs' checkouts.
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Download build artifacts
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           # Only the user-facing packages belong in the release.  The extra
           # macos-ci-build artifact is deliberately named outside this glob.
@@ -332,7 +337,7 @@ jobs:
       # Signed in Sigstore's public transparency log.  Anyone can check that
       # the binaries came from this workflow instead of trusting the upload.
       - name: Attest build provenance
-        uses: actions/attest-build-provenance@v4
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: |
             artifacts/*.zip

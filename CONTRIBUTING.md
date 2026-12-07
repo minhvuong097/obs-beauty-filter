@@ -141,6 +141,24 @@ invariants hold.
   crash-report log paths are documented in
   [docs/DISTRIBUTION.md](docs/DISTRIBUTION.md).
 
+## GitHub Actions
+
+- Every `uses:` entry for a third-party action must name a full 40-character
+  commit SHA and keep a `# vX.Y.Z` comment, never a moving tag: a tag can be
+  moved or taken over and would run with the workflow's permissions.
+  `python3 .github/scripts/check-actions-pinned.py` enforces this in CI.
+- Resolve the SHA from the upstream repository and use the most specific
+  version tag that points at it:
+
+  ```sh
+  git ls-remote https://github.com/OWNER/REPO "refs/tags/vN" "refs/tags/vN^{}"
+  git ls-remote --tags https://github.com/OWNER/REPO | grep <sha>
+  ```
+
+  For an annotated tag, use the `^{}` line; it is the commit the action runs.
+  Dependabot updates the SHA and the comment together, so keep
+  `.github/dependabot.yml` enabled.
+
 ## Assets
 
 - Code is GPL-2.0-or-later. Brand and demo images are **not** GPL; their terms

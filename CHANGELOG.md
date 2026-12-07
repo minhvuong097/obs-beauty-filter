@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Security
+
+- GitHub Actions are pinned to full commit SHAs with version comments, and CI
+  fails if a workflow uses an unpinned action.
+
 ## [1.15.1] - 2026-12-07
 
 ### Fixed

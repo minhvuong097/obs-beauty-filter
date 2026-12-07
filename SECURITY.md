@@ -92,6 +92,10 @@ A successful check proves the file was produced by
 edited by hand afterwards. Attestation verification complements, but does not
 replace, the SHA-256 check above.
 
+Third-party GitHub Actions used by the workflows are pinned to full commit
+SHAs with version comments. `check-actions-pinned.py` fails CI when a workflow
+uses a moving tag instead.
+
 ## Safe defaults
 
 - The plugin performs no network access, spawns no process and reads no file
