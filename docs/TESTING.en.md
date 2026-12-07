@@ -246,6 +246,9 @@ The test checks:
 16. **Tuning stats**: the property page must expose `refresh_stats` and
     `stats_info` (checked with item 13), and the skin/face/gain/luma values come
     from the same mask analysis pass, so no second data source is needed.
+17. **GPU timing**: the test submits enough frames through a deferred timestamp
+    query and checks that at least one sample lands in a sane millisecond range.
+    A backend without timer support prints `SKIP` and must keep rendering.
 
 If you get `0,0,0,0`, filter creation fails, or colours are far off, check the shader log below.
 
@@ -415,6 +418,7 @@ On first use, OBS compiles all six techniques (`MaskPass`, `MaskAnalysis`, `Blur
 | 51 | Press **Sort presets** with several out-of-order presets | The menu is ordered by name, case-insensitively, and the order survives an OBS restart |
 | 52 | Enable **Replace all existing custom presets**, then import a backup | The list contains exactly the backup's presets; importing an invalid-only file does not empty the list |
 | 53 | Enable **Show skin mask**, raise **Mask feather** and **Mask contrast** | The mask edge visibly softens or tightens; with the preview off the skin transition looks natural with no hard cut-out |
+| 54 | Enable **Measure GPU time**, wait a couple of seconds, then press **Refresh tuning stats** | The readout gains a sane GPU average; **Copy/Save diagnostics** includes a `gpu timing` line; disabling it removes both without changing the preset selection |
 
 ## 9. Benchmark guide — Intel i5-1235U
 
@@ -440,9 +444,11 @@ iGPU bandwidth and is not a valid comparison.
 6. Repeat for each preset you actually use. Presets differ mostly in Radius,
    Detail, Glow and Quality, so `Studio` and `Soft` are the heaviest.
 
-Do not use a synchronous `gs_timer` query for production measurements: it
-stalls the GPU pipeline and inflates the result. OBS Stats already reports the
-frame time without that stall.
+Do not use a fresh synchronous `gs_timer` query for production measurements:
+it stalls the GPU pipeline and inflates the result. The optional **Measure GPU
+time** control avoids that stall by reading its query 30 rendered frames later,
+so it is safe for a quick pass check; OBS Stats remains the reference for total
+frame time.
 
 ### Recommended thresholds
 

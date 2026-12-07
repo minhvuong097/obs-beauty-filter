@@ -11,6 +11,7 @@
 #include "beauty-diagnostics.h"
 #include "beauty-presets.h"
 #include "beauty-settings.h"
+#include "beauty-timing.h"
 #include "face-detect.h"
 #include "face-region.h"
 
@@ -142,6 +143,9 @@
 #define T_STATS_FORMAT          obs_module_text("Diagnostics.StatsFormat")
 #define T_STATS_FORMAT_NO_SKIN  obs_module_text("Diagnostics.StatsFormatNoSkin")
 #define T_STATS_UNAVAILABLE     obs_module_text("Diagnostics.StatsUnavailable")
+#define T_STATS_GPU             obs_module_text("Diagnostics.StatsGpu")
+#define T_STATS_GPU_PENDING     obs_module_text("Diagnostics.StatsGpuPending")
+#define T_GPU_TIMING            obs_module_text("Diagnostics.GpuTiming")
 #define T_FACE_LOCKED           obs_module_text("Diagnostics.FaceLocked")
 #define T_FACE_ASSIST_STATE     obs_module_text("Diagnostics.FaceAssist")
 #define T_FACE_MANUAL_STATE     obs_module_text("Diagnostics.FaceManual")
@@ -239,6 +243,9 @@ struct beauty_filter {
 	gs_texrender_t *base_texrender;
 	gs_stagesurf_t *analysis_stage;
 	gs_texture_t *white_tex;
+
+	/* Optional diagnostics: one deferred timestamp query per second. */
+	struct beauty_gpu_timing gpu_timing;
 
 	/* Face assist readback: a small RGBA copy of the frame that the
 	 * detector thread turns into BGR.  Kept separate from the 64x64 mask
@@ -338,10 +345,12 @@ struct beauty_filter {
 	bool history_valid;
 	bool stats_valid;
 	bool auto_face_valid;
+	bool gpu_timing_enabled;
+	bool gpu_timing_failed_logged;
 
 	char preset_status[512];
 	char diagnostics_status[BEAUTY_DIAGNOSTICS_PATH_MAX + 192];
-	char stats_status[192];
+	char stats_status[256];
 };
 
 /* Implemented in beauty-analysis.c and called from the render path. */

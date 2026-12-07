@@ -14,6 +14,8 @@
  * Use forward slashes: OBS locates #include files relative to the last '/'.
  */
 
+#include "beauty-timing.h"
+
 #include <obs.h>
 #include <obs-module.h>
 #include <graphics/graphics.h>
@@ -100,6 +102,33 @@ static bool render_pixel(obs_source_t *source, uint32_t width, uint32_t height, 
 static bool render_center(obs_source_t *source, uint32_t width, uint32_t height, uint8_t out[4])
 {
 	return render_pixel(source, width, height, width / 2, height / 2, out);
+}
+
+/* Submit frames without staging a readback.  Used by the GPU timer, which
+ * needs enough rendered frames to age its query but does not inspect pixels. */
+static bool render_frames(obs_source_t *source, uint32_t width, uint32_t height, int frames)
+{
+	bool ok = false;
+
+	obs_enter_graphics();
+
+	gs_texrender_t *render = gs_texrender_create(GS_RGBA, GS_ZS_NONE);
+	if (render && gs_texrender_begin(render, width, height)) {
+		for (int i = 0; i < frames; i++) {
+			struct vec4 clear_color;
+
+			vec4_set(&clear_color, 0.0f, 0.0f, 1.0f, 1.0f);
+			gs_clear(GS_CLEAR_COLOR, &clear_color, 0.0f, 0);
+			gs_ortho(0.0f, (float)width, 0.0f, (float)height, -100.0f, 100.0f);
+			obs_source_video_render(source);
+		}
+		gs_texrender_end(render);
+		ok = true;
+	}
+
+	gs_texrender_destroy(render);
+	obs_leave_graphics();
+	return ok;
 }
 
 static float half_to_float(uint16_t h)
@@ -366,6 +395,68 @@ static bool color_near(const uint8_t px[4], int r, int g, int b, int tolerance)
 	       abs_int((int)px[1] - g) <= tolerance && abs_int((int)px[2] - b) <= tolerance;
 }
 
+/*
+ * Exercise the deferred GPU timer without the filter.  The query must survive
+ * enough submitted frames, then return a sane millisecond value without
+ * blocking on a fresh submission.  A backend that cannot create a timer is
+ * reported as a skip: the filter has to keep rendering there as well.
+ */
+static int test_gpu_timing(void)
+{
+	struct beauty_gpu_timing timing = {0};
+	gs_texrender_t *render = NULL;
+	int result = 0;
+
+	obs_enter_graphics();
+
+	render = gs_texrender_create(GS_RGBA, GS_ZS_NONE);
+	if (!render) {
+		obs_leave_graphics();
+		return fail("GPU timing render target");
+	}
+
+	if (!beauty_gpu_timing_create(&timing)) {
+		printf("SKIP: GPU timing queries are unavailable on this backend\n");
+		gs_texrender_destroy(render);
+		obs_leave_graphics();
+		return 0;
+	}
+
+	if (!gs_texrender_begin(render, 64, 64)) {
+		beauty_gpu_timing_destroy(&timing);
+		gs_texrender_destroy(render);
+		obs_leave_graphics();
+		return fail("GPU timing texrender");
+	}
+	for (uint32_t frame = 0; frame < BEAUTY_GPU_TIMING_INTERVAL + BEAUTY_GPU_TIMING_DELAY + 10;
+	     frame++) {
+		const bool started = beauty_gpu_timing_begin(&timing, true);
+		struct vec4 clear_color;
+
+		vec4_set(&clear_color, 0.1f, 0.2f, 0.3f, 1.0f);
+		gs_clear(GS_CLEAR_COLOR, &clear_color, 0.0f, 0);
+		beauty_gpu_timing_end(&timing, started);
+		beauty_gpu_timing_tick(&timing);
+	}
+
+	if (!beauty_gpu_timing_valid(&timing)) {
+		result = fail("GPU timing produced no sample");
+	} else {
+		const float average = beauty_gpu_timing_average(&timing);
+
+		printf("GPU timing sample: %.3f ms (%zu samples)\n", (double)average,
+		       beauty_gpu_timing_samples(&timing));
+		if (!(average >= 0.0f && average <= 1000.0f))
+			result = fail("GPU timing sample is out of range");
+	}
+
+	gs_texrender_end(render);
+	beauty_gpu_timing_destroy(&timing);
+	gs_texrender_destroy(render);
+	obs_leave_graphics();
+	return result;
+}
+
 static void set_test_defaults(obs_data_t *settings)
 {
 	obs_data_set_double(settings, "amount", 0.35);
@@ -473,6 +564,9 @@ int main(int argc, char **argv)
 	if (obs_reset_video(&ovi) != OBS_VIDEO_SUCCESS)
 		return fail("obs_reset_video");
 
+	if (test_gpu_timing() != 0)
+		return 1;
+
 	obs_register_source(&test_pattern_info);
 
 	if (!load_module(argv[1], argv[2]))
@@ -549,6 +643,7 @@ int main(int argc, char **argv)
 			"reset_face",
 			"reset_advanced",
 			"copy_diagnostics",
+			"gpu_timing",
 		};
 		if (!props)
 			return fail("filter properties");
@@ -702,6 +797,47 @@ int main(int argc, char **argv)
 
 		obs_source_filter_remove(color, opacity_filter);
 		obs_source_release(opacity_filter);
+
+		/* ------------------------------------------------------------- */
+		/* GPU timing: a diagnostic must keep rendering a valid frame    */
+		/* and survive enough frames for its deferred query to be read.  */
+		/* ------------------------------------------------------------- */
+		obs_data_t *timing_settings = obs_data_create();
+		set_test_defaults(timing_settings);
+		obs_data_set_bool(timing_settings, "gpu_timing", true);
+		obs_source_t *timing_filter =
+			make_filter("beauty-gpu-timing-test", timing_settings);
+		if (!timing_filter) {
+			obs_source_release(color);
+			return fail("GPU timing filter creation");
+		}
+
+		obs_source_filter_add(color, timing_filter);
+		if (!render_frames(
+			    color, 1280, 720,
+			    (int)(BEAUTY_GPU_TIMING_INTERVAL + BEAUTY_GPU_TIMING_DELAY + 10))) {
+			obs_source_filter_remove(color, timing_filter);
+			obs_source_release(timing_filter);
+			obs_source_release(color);
+			return fail("render with GPU timing enabled");
+		}
+
+		uint8_t timed[4];
+		if (!render_center(color, 1280, 720, timed)) {
+			obs_source_filter_remove(color, timing_filter);
+			obs_source_release(timing_filter);
+			obs_source_release(color);
+			return fail("render timed filter");
+		}
+		if (timed[3] < 250) {
+			obs_source_filter_remove(color, timing_filter);
+			obs_source_release(timing_filter);
+			obs_source_release(color);
+			return fail("GPU timing produced an invalid frame");
+		}
+
+		obs_source_filter_remove(color, timing_filter);
+		obs_source_release(timing_filter);
 
 		/* ------------------------------------------------------------- */
 		/* Face Assist: the optional CPU detector must run without       */

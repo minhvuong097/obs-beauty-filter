@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **Optional GPU timing diagnostics.** **Measure GPU time** in the Diagnostics
+  group times the beauty passes with a `gs_timer`/`gs_timer_range` pair that is
+  read 30 rendered frames after it is submitted, so the render thread never
+  waits on the frame it just queued. The average of the last 30 samples appears
+  in the tuning stats and as a `gpu timing` line in the diagnostics report.
+  The control is off by default, is not part of presets, and a backend without
+  timer support logs once and keeps rendering.
+
 ### Security
 
 - GitHub Actions are pinned to full commit SHAs with version comments, and CI

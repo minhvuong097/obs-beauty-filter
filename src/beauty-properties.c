@@ -99,6 +99,7 @@ static bool reset_settings_clicked(obs_properties_t *props, obs_property_t *prop
 static bool diagnostics_clicked(obs_properties_t *props, obs_property_t *property, void *data)
 {
 	struct beauty_filter *filter = properties_filter(props, data);
+	struct beauty_diagnostics diagnostics;
 	char report[BEAUTY_DIAGNOSTICS_MAX];
 	char path[BEAUTY_DIAGNOSTICS_PATH_MAX];
 	size_t length;
@@ -108,7 +109,12 @@ static bool diagnostics_clicked(obs_properties_t *props, obs_property_t *propert
 	if (!filter)
 		return false;
 
-	length = beauty_diagnostics_build(report, sizeof(report), filter->context);
+	beauty_diagnostics_collect(&diagnostics, filter->context);
+	beauty_diagnostics_set_gpu_timing(&diagnostics, filter->gpu_timing_enabled,
+					  beauty_gpu_timing_valid(&filter->gpu_timing),
+					  (double)beauty_gpu_timing_average(&filter->gpu_timing),
+					  (unsigned)beauty_gpu_timing_samples(&filter->gpu_timing));
+	length = beauty_diagnostics_format(report, sizeof(report), &diagnostics);
 	if (length == 0) {
 		(void)snprintf(filter->diagnostics_status, sizeof(filter->diagnostics_status), "%s",
 			       T_DIAGNOSTICS_FAILED);
@@ -138,6 +144,7 @@ static bool diagnostics_clicked(obs_properties_t *props, obs_property_t *propert
  * the shader is using rather than a separate sample. */
 static void beauty_format_stats(struct beauty_filter *filter)
 {
+	char body[192];
 	const char *face;
 
 	if (!filter)
@@ -155,15 +162,32 @@ static void beauty_format_stats(struct beauty_filter *filter)
 		face = T_FACE_SEARCHING;
 
 	if (filter->skin_detect)
-		(void)snprintf(filter->stats_status, sizeof(filter->stats_status), T_STATS_FORMAT,
+		(void)snprintf(body, sizeof(body), T_STATS_FORMAT,
 			       100.0 * (double)filter->stats_skin_coverage, face,
 			       filter->auto_gain_valid ? (double)filter->auto_gain : 1.0,
 			       (double)filter->stats_frame_luma);
 	else
-		(void)snprintf(filter->stats_status, sizeof(filter->stats_status),
-			       T_STATS_FORMAT_NO_SKIN, face,
+		(void)snprintf(body, sizeof(body), T_STATS_FORMAT_NO_SKIN, face,
 			       filter->auto_gain_valid ? (double)filter->auto_gain : 1.0,
 			       (double)filter->stats_frame_luma);
+
+	/* The GPU readout is optional, so it is appended only when the user asked
+	 * for it.  "measuring" covers the one-second delay before the first
+	 * sample is read back. */
+	if (filter->gpu_timing_enabled) {
+		char gpu[64];
+
+		if (beauty_gpu_timing_valid(&filter->gpu_timing))
+			(void)snprintf(gpu, sizeof(gpu), T_STATS_GPU,
+				       (double)beauty_gpu_timing_average(&filter->gpu_timing));
+		else
+			(void)snprintf(gpu, sizeof(gpu), "%s", T_STATS_GPU_PENDING);
+
+		(void)snprintf(filter->stats_status, sizeof(filter->stats_status), "%s%s", body,
+			       gpu);
+	} else {
+		(void)snprintf(filter->stats_status, sizeof(filter->stats_status), "%s", body);
+	}
 }
 
 static bool refresh_stats_clicked(obs_properties_t *props, obs_property_t *property, void *data)
@@ -551,6 +575,19 @@ static bool setting_modified(obs_properties_t *props, obs_property_t *property,
 	return false;
 }
 
+/* Toggling a diagnostic must not mark the active preset as custom.  Rebuilding
+ * the page is safe here (unlike a slider drag) and immediately shows the
+ * "measuring" placeholder. */
+static bool gpu_timing_modified(obs_properties_t *props, obs_property_t *property,
+				obs_data_t *settings)
+{
+	UNUSED_PARAMETER(property);
+	UNUSED_PARAMETER(settings);
+
+	beauty_set_status(obs_properties_get_param(props), NULL);
+	return true;
+}
+
 static obs_property_t *add_float_setting(obs_properties_t *group, const char *name,
 					 const char *text, double min, double max, double step)
 {
@@ -861,6 +898,7 @@ static void add_tooltips(obs_properties_t *props)
 		{S_SPLIT_LAYOUT, "Tooltip.SplitLayout"},
 		{S_OPACITY, "Tooltip.Opacity"},
 		{S_ANTI_BANDING, "Tooltip.AntiBanding"},
+		{S_GPU_TIMING, "Tooltip.GpuTiming"},
 	};
 	size_t i;
 
@@ -1057,6 +1095,8 @@ obs_properties_t *beauty_properties(void *data)
 
 	/* --- Diagnostics ---------------------------------------------------- */
 	group = obs_properties_create();
+	p = obs_properties_add_bool(group, S_GPU_TIMING, T_GPU_TIMING);
+	obs_property_set_modified_callback(p, gpu_timing_modified);
 	obs_properties_add_button2(group, "refresh_stats", T_REFRESH_STATS, refresh_stats_clicked,
 				   NULL);
 	if (filter && filter->stats_valid) {

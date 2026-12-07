@@ -214,6 +214,8 @@ target_sources(
     src/beauty-presets.h
     src/beauty-properties.c
     src/beauty-settings.h
+    src/beauty-timing.c
+    src/beauty-timing.h
     src/face-detect.h
     src/face-region.c
     src/face-region.h
@@ -296,7 +298,8 @@ endif()
 
 option(BEAUTY_BUILD_TESTS "Build the standalone tests" OFF)
 if(BEAUTY_BUILD_TESTS)
-  add_executable(beauty-load-test tests/load-test.c)
+  add_executable(beauty-load-test tests/load-test.c src/beauty-timing.c)
+  target_include_directories(beauty-load-test PRIVATE src)
   target_link_libraries(beauty-load-test PRIVATE OBS::libobs)
   target_compile_features(beauty-load-test PRIVATE c_std_99)
 

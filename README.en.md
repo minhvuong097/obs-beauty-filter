@@ -117,6 +117,7 @@ steps are in [`assets/demo/README.md`](assets/demo/README.md).
 - **Bilingual UI**: English and Vietnamese.
 - **Full tooltips**: short labels keep the controls aligned, and the one-line guidance for every control appears in a tooltip (the **?** icon).
 - **Asynchronous readback**: the 64 px analysis grid is mapped on the next frame, so it never blocks the render pass; heavy scenes no longer stutter while the CPU waits for the GPU.
+- **Optional GPU timing diagnostics**: enable **Measure GPU time** in the Diagnostics group to time the beauty passes with a deferred GPU timestamp query. The query is read 30 rendered frames later, so it never blocks the current frame; the average appears in the tuning stats and the diagnostics report. Off by default.
 - **Offline diagnostics**: a button in the **Diagnostics** group builds a bug-report block with the plugin and OBS versions, GPU, video mode, preset and log folder. On Windows the report is copied to the clipboard; on Linux/macOS it is written to `obs-beauty-filter-diagnostics.txt` in the OBS config directory. Nothing is sent over the network.
 - **Live tuning stats**: **Refresh tuning stats** shows the measured skin coverage, face-tracking state, auto gain and frame luma from the latest mask analysis pass, so sensitivity, feathering and face detection can be checked without reading the log.
 - **Version inside OBS**: the log and the bottom of the properties page name the exact build, which makes bug reports unambiguous.
@@ -139,6 +140,7 @@ obs-beauty-filter/
 │   ├── beauty-filter-internal.h # shared state, macros and cross-unit prototypes
 │   ├── beauty-analysis.c    # mask/light analysis + Face Assist readback
 │   ├── beauty-properties.c  # properties page and preset callbacks
+│   ├── beauty-timing.c      # deferred GPU timing for diagnostics
 │   ├── beauty-custom-presets.c # user preset JSON persistence
 │   ├── beauty-custom-presets.h
 │   ├── beauty-presets.c     # built-in starting presets
@@ -575,7 +577,7 @@ The dominant cost is the full-resolution fragment shader, plus a half-resolution
 1. Compute shader (D3D11/OpenGL) for large radii at 4K.
 2. MediaPipe Face Landmarker for eyelid/lip contours, blink and head pose (2.x roadmap); see the measurements and recommendation in [docs/AI-FACE-SPIKE.en.md](docs/AI-FACE-SPIKE.en.md).
 3. ~~Landmark-driven automatic face boxes instead of the upper-band heuristic~~ — shipped in 1.14.0 as the optional **Face Assist**.
-4. Optional GPU timing diagnostics that avoid the synchronous timer reads used by `gs_timer`.
+4. ~~Optional GPU timing diagnostics that avoid the synchronous timer reads used by `gs_timer`~~ — shipped as **Measure GPU time**, which reads the query 30 rendered frames later.
 
 ### Pending a free service
 
