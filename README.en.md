@@ -39,7 +39,7 @@
   <a href="#license">License</a>
 </p>
 
-A GPU beauty filter for **OBS Studio** on Windows, Linux and macOS. Windows/Linux are fully tested; the macOS arm64 package is built and packaged in CI, ad-hoc signed but **not notarized**, and has no runtime test. Version **1.15.0** runs the beauty processing entirely on the GPU, plugs into the standard OBS filter pipeline, never reads a full-resolution frame back to the CPU, and has no third-party runtime dependency. **Face Assist** is an optional offline pass, off by default: a small model runs on the CPU to place the eye and mouth zones more accurately.
+A GPU beauty filter for **OBS Studio** on Windows, Linux and macOS. Windows/Linux are fully tested; the macOS arm64 package is built and packaged in CI, ad-hoc signed but **not notarized**, and has no runtime test. Version **1.15.1** runs the beauty processing entirely on the GPU, plugs into the standard OBS filter pipeline, never reads a full-resolution frame back to the CPU, and has no third-party runtime dependency. **Face Assist** is an optional offline pass, off by default: a small model runs on the CPU to place the eye and mouth zones more accurately.
 
 Goal: natural-looking skin for livestreams/webcams **and high-resolution cameras** while preserving eyes, eyebrows, hair, pores and the face outline — with correct HDR handling.
 
@@ -202,7 +202,7 @@ Full matrix per OBS version and colour space: [docs/COMPATIBILITY.en.md](docs/CO
 
 #### Option A — installer `.exe` (recommended)
 
-Download `obs-beauty-filter-1.15.0-windows-x64-setup.exe` from
+Download `obs-beauty-filter-1.15.1-windows-x64-setup.exe` from
 **[GitHub Releases](https://github.com/minhvuong097/obs-beauty-filter/releases/latest)**
 and run it. The installer:
 
@@ -233,7 +233,7 @@ your OBS scenes, profiles and custom presets untouched.
 
 #### Option B — prebuilt ZIP (manual install)
 
-- Windows x64: `obs-beauty-filter-1.15.0-windows-x64.zip`
+- Windows x64: `obs-beauty-filter-1.15.1-windows-x64.zip`
 - Each release includes `SHA256SUMS.txt` so you can verify the download.
 
 **OBS Studio 33+ — new layout:**
@@ -373,12 +373,12 @@ set `INSTALL_LIBDIR=...` for Debian/Ubuntu multiarch).
 ### macOS
 
 The macOS package is an **arm64** build for Apple Silicon and requires macOS 13+
-with OBS Studio 33+. Download `obs-beauty-filter-1.15.0-macos-arm64.zip` from
+with OBS Studio 33+. Download `obs-beauty-filter-1.15.1-macos-arm64.zip` from
 **[GitHub Releases](https://github.com/minhvuong097/obs-beauty-filter/releases/latest)**,
 quit OBS, and extract it straight into the user plugin directory:
 
 ```bash
-unzip obs-beauty-filter-1.15.0-macos-arm64.zip \
+unzip obs-beauty-filter-1.15.1-macos-arm64.zip \
   -d "$HOME/Library/Application Support/obs-studio/plugins"
 ```
 
