@@ -221,7 +221,8 @@ Custom presets live in `custom-presets.json` in the OBS module configuration
 directory (on Windows:
 `%APPDATA%\obs-studio\plugin_config\obs-beauty-filter\custom-presets.json`).
 The file is human-readable and safe to back up; a missing key falls back to the
-Default preset.
+Default preset, except Vibrance, Tint and Contrast, which fall back to `0` for
+presets saved before 1.15.0 so they keep their original look.
 
 **Reset to defaults** restores the whole filter to the Default preset. It does
 not delete custom presets.

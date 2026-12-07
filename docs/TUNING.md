@@ -221,7 +221,8 @@ Preset tùy chỉnh nằm trong `custom-presets.json` ở thư mục cấu hình
 OBS (trên Windows:
 `%APPDATA%\obs-studio\plugin_config\obs-beauty-filter\custom-presets.json`).
 File dạng JSON dễ đọc và có thể backup; khóa nào thiếu sẽ fallback về preset
-Default.
+Default, riêng Vibrance, Tint và Contrast fallback về `0` với preset lưu trước
+1.15.0 để giữ đúng look ban đầu.
 
 **Đặt lại mặc định** khôi phục mọi thông số về preset Default, không
 xóa preset tùy chỉnh.

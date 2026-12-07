@@ -34,6 +34,12 @@
  */
 #define BEAUTY_CUSTOM_SCHEMA_VERSION 2
 
+/* Presets saved before 1.15.0 have no Color keys.  Their original look is
+ * neutral (Vibrance 0, Tint 0, Contrast 0), not the newer Default values, so
+ * a missing key must not inherit Default here or an old preset would change
+ * appearance after upgrading. */
+#define LEGACY_COLOR_VALUE 0.0
+
 static obs_data_array_t *custom_array;
 static bool custom_loaded;
 
@@ -315,6 +321,9 @@ static obs_data_t *settings_to_item(const char *name, obs_data_t *settings)
 	obs_data_set_double(item, S_BRIGHTNESS, obs_data_get_double(settings, S_BRIGHTNESS));
 	obs_data_set_double(item, S_WARMTH, obs_data_get_double(settings, S_WARMTH));
 	obs_data_set_double(item, S_SATURATION, obs_data_get_double(settings, S_SATURATION));
+	obs_data_set_double(item, S_VIBRANCE, obs_data_get_double(settings, S_VIBRANCE));
+	obs_data_set_double(item, S_TINT, obs_data_get_double(settings, S_TINT));
+	obs_data_set_double(item, S_CONTRAST, obs_data_get_double(settings, S_CONTRAST));
 	obs_data_set_double(item, S_ROSY, obs_data_get_double(settings, S_ROSY));
 	obs_data_set_double(item, S_CLARITY, obs_data_get_double(settings, S_CLARITY));
 	obs_data_set_double(item, S_GLOW, obs_data_get_double(settings, S_GLOW));
@@ -412,6 +421,11 @@ bool beauty_custom_preset_apply(obs_data_t *settings, const char *name)
 	obs_data_set_double(settings, S_WARMTH, item_double(item, S_WARMTH, fallback->warmth));
 	obs_data_set_double(settings, S_SATURATION,
 			    item_double(item, S_SATURATION, fallback->saturation));
+	obs_data_set_double(settings, S_VIBRANCE,
+			    item_double(item, S_VIBRANCE, LEGACY_COLOR_VALUE));
+	obs_data_set_double(settings, S_TINT, item_double(item, S_TINT, LEGACY_COLOR_VALUE));
+	obs_data_set_double(settings, S_CONTRAST,
+			    item_double(item, S_CONTRAST, LEGACY_COLOR_VALUE));
 	obs_data_set_double(settings, S_ROSY, item_double(item, S_ROSY, fallback->rosy));
 	obs_data_set_double(settings, S_CLARITY, item_double(item, S_CLARITY, fallback->clarity));
 	obs_data_set_double(settings, S_GLOW, item_double(item, S_GLOW, fallback->glow));

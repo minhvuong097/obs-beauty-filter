@@ -647,6 +647,9 @@ sửa bằng tay:
       "radius": 6.0,
       "detail": 0.35,
       "skin_detect": true,
+      "vibrance": 12.0,
+      "tint": 0.0,
+      "contrast": 6.0,
       "...": "các khóa sáng tạo giống preset có sẵn"
     }
   ]
@@ -658,8 +661,11 @@ sửa bằng tay:
   lúc lưu không làm hỏng file trước đó.
 - Tên được trim, giới hạn 64 ký tự và so sánh không phân biệt hoa thường.
   Không được trùng `custom` hoặc id preset có sẵn.
-- Khi áp preset, khóa nào thiếu sẽ lấy từ preset Default, giúp file cũ hoặc file
-  sửa tay vẫn dùng được. Schema 2 lưu thêm `mask_feather` và `mask_contrast`.
+- Schema 2 lưu thêm `light_balance`, `even_tone`, `under_eye`, `mask_feather`,
+  `mask_contrast`, `vibrance`, `tint` và `contrast`; file version 1 và file lưu
+  trước 1.15.0 vẫn dùng được. Khóa nào thiếu sẽ lấy từ preset Default, riêng ba
+  khóa Color lấy `0`, nên preset lưu trước 1.15.0 giữ đúng màu trung tính ban
+  đầu thay vì nhận grade mặc định mới.
 - Đổi tên chỉ thay khóa `name` và giữ nguyên thông số; nhân bản sao chép toàn bộ
   item qua JSON; sắp xếp dùng so sánh tên không phân biệt hoa thường rồi ghi lại
   file. Cả ba trả lỗi riêng cho tên trùng, tên không hợp lệ và lỗi ghi.

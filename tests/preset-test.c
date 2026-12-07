@@ -307,6 +307,9 @@ static void check_custom_presets(void)
 	obs_data_set_double(settings, S_UNDER_EYE, 0.27);
 	obs_data_set_double(settings, S_MASK_FEATHER, 0.64);
 	obs_data_set_double(settings, S_MASK_CONTRAST, 0.28);
+	obs_data_set_double(settings, S_VIBRANCE, 17.0);
+	obs_data_set_double(settings, S_TINT, -4.0);
+	obs_data_set_double(settings, S_CONTRAST, 9.0);
 
 	expect(!beauty_custom_preset_save("natural", settings),
 	       "saving with a built-in name must fail");
@@ -334,6 +337,7 @@ static void check_custom_presets(void)
 	applied = obs_data_create();
 	if (applied) {
 		beauty_preset_apply(applied, beauty_preset_find("default"));
+		obs_data_set_double(applied, S_VIBRANCE, 22.0);
 		expect(beauty_custom_preset_apply(applied, "MY LOOK"),
 		       "custom preset must apply case-insensitively");
 		expect_double(applied, S_AMOUNT, 0.42, "custom apply amount");
@@ -343,6 +347,9 @@ static void check_custom_presets(void)
 		expect_double(applied, S_UNDER_EYE, 0.27, "custom apply under-eye");
 		expect_double(applied, S_MASK_FEATHER, 0.64, "custom apply mask feather");
 		expect_double(applied, S_MASK_CONTRAST, 0.28, "custom apply mask contrast");
+		expect_double(applied, S_VIBRANCE, 17.0, "custom apply vibrance");
+		expect_double(applied, S_TINT, -4.0, "custom apply tint");
+		expect_double(applied, S_CONTRAST, 9.0, "custom apply contrast");
 		expect(!obs_data_get_bool(applied, S_SKIN_DETECT),
 		       "custom preset must restore skin detection");
 		obs_data_release(applied);
@@ -406,6 +413,9 @@ static void check_legacy_custom_presets(void)
 	applied = obs_data_create();
 	if (applied) {
 		beauty_preset_apply(applied, beauty_preset_find("default"));
+		obs_data_set_double(applied, S_VIBRANCE, 22.0);
+		obs_data_set_double(applied, S_TINT, 5.0);
+		obs_data_set_double(applied, S_CONTRAST, 30.0);
 		expect(beauty_custom_preset_apply(applied, "Legacy"),
 		       "version 1 custom preset must still apply");
 		expect_double(applied, S_AMOUNT, 0.50, "legacy custom amount");
@@ -418,6 +428,11 @@ static void check_legacy_custom_presets(void)
 			      "legacy custom missing even tone must use Default");
 		expect_double(applied, S_UNDER_EYE, 0.0,
 			      "legacy custom missing under-eye must use Default");
+		expect_double(applied, S_VIBRANCE, 0.0,
+			      "legacy custom missing vibrance must stay neutral");
+		expect_double(applied, S_TINT, 0.0, "legacy custom missing tint must stay neutral");
+		expect_double(applied, S_CONTRAST, 0.0,
+			      "legacy custom missing contrast must stay neutral");
 		obs_data_release(applied);
 	}
 
@@ -468,6 +483,9 @@ static void check_preset_export_import(void)
 
 	beauty_preset_apply(settings, beauty_preset_find("cinema"));
 	obs_data_set_double(settings, S_AMOUNT, 0.21);
+	obs_data_set_double(settings, S_VIBRANCE, 17.0);
+	obs_data_set_double(settings, S_TINT, -4.0);
+	obs_data_set_double(settings, S_CONTRAST, 9.0);
 	expect(beauty_custom_preset_save("Share One", settings),
 	       "first preset must save for export");
 	obs_data_set_double(settings, S_AMOUNT, 0.78);
@@ -495,8 +513,14 @@ static void check_preset_export_import(void)
 	       "imported preset lookup must be case-insensitive");
 
 	obs_data_set_double(settings, S_AMOUNT, 0.0);
+	obs_data_set_double(settings, S_VIBRANCE, 22.0);
+	obs_data_set_double(settings, S_TINT, 5.0);
+	obs_data_set_double(settings, S_CONTRAST, 30.0);
 	expect(beauty_custom_preset_apply(settings, "Share One"), "imported preset must apply");
 	expect_double(settings, S_AMOUNT, 0.21, "imported preset amount");
+	expect_double(settings, S_VIBRANCE, 17.0, "imported preset vibrance");
+	expect_double(settings, S_TINT, -4.0, "imported preset tint");
+	expect_double(settings, S_CONTRAST, 9.0, "imported preset contrast");
 
 	/* Importing the same file again replaces, never duplicates. */
 	expect(beauty_custom_presets_import(exported, &skipped, NULL, false) == 2,

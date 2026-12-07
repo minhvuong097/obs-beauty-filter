@@ -659,6 +659,9 @@ small and human-editable:
       "radius": 6.0,
       "detail": 0.35,
       "skin_detect": true,
+      "vibrance": 12.0,
+      "tint": 0.0,
+      "contrast": 6.0,
       "...": "the same creative keys as the built-in presets"
     }
   ]
@@ -670,10 +673,12 @@ small and human-editable:
   save does not corrupt the previous file.
 - Names are trimmed, limited to 64 characters, and compared
   case-insensitively. They cannot match `custom` or a built-in preset id.
-- Schema 2 persists `light_balance`, `even_tone`, `under_eye`, `mask_feather`
-  and `mask_contrast`; version 1 files still load and every missing key falls
-  back to the built-in Default preset, so older or hand-edited files remain
-  usable.
+- Schema 2 persists `light_balance`, `even_tone`, `under_eye`, `mask_feather`,
+  `mask_contrast`, `vibrance`, `tint` and `contrast`; version 1 and
+  pre-1.15.0 files still load. Missing keys fall back to the built-in Default
+  preset, except the three Color keys, which fall back to `0`, so a preset
+  saved before 1.15.0 keeps its original neutral colour instead of gaining the
+  new Default grade.
 - Rename only changes the `name` key and keeps the values; duplicate copies the
   whole item through JSON; sort compares names case-insensitively and rewrites
   the file. All three report name collisions, invalid names and write failures

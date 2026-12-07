@@ -48,7 +48,8 @@ bool beauty_custom_preset_exists(const char *name);
 bool beauty_custom_preset_save(const char *name, obs_data_t *settings);
 
 /* Applies a saved preset.  Missing keys fall back to the built-in Default
- * preset, so hand-edited or older JSON files stay usable. */
+ * preset, except Vibrance, Tint and Contrast: presets saved before 1.15.0 do
+ * not contain them and must keep their original neutral colour. */
 bool beauty_custom_preset_apply(obs_data_t *settings, const char *name);
 
 bool beauty_custom_preset_delete(const char *name);

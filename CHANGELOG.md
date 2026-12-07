@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Custom presets now save and restore Vibrance, Tint and Contrast. Presets
+  saved before 1.15.0 load with all three at 0 so they keep their original
+  look; the built-in default values are not applied to them.
+
 ## [1.15.0] - 2026-12-07
 
 ### Added
