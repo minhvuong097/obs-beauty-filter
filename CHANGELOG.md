@@ -13,6 +13,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   saved before 1.15.0 load with all three at 0 so they keep their original
   look; the built-in default values are not applied to them.
 
+### Changed
+
+- Existing filters saved before 1.15.0 pick up the new Color defaults
+  (Vibrance 12, Contrast 6); set both to 0 for the previous look.
+
 ## [1.15.0] - 2026-12-07
 
 ### Added
