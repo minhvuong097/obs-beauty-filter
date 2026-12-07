@@ -104,6 +104,9 @@ static void beauty_update(void *data, obs_data_t *settings)
 	filter->brightness = beauty_setting_float(settings, S_BRIGHTNESS, -50.0f, 50.0f) / 100.0f;
 	filter->warmth = beauty_setting_float(settings, S_WARMTH, -50.0f, 50.0f) / 100.0f;
 	filter->saturation = beauty_setting_float(settings, S_SATURATION, -50.0f, 50.0f) / 100.0f;
+	filter->vibrance = beauty_setting_float(settings, S_VIBRANCE, -50.0f, 50.0f) / 100.0f;
+	filter->tint = beauty_setting_float(settings, S_TINT, -50.0f, 50.0f) / 100.0f;
+	filter->contrast = beauty_setting_float(settings, S_CONTRAST, -50.0f, 50.0f) / 100.0f;
 	filter->rosy = beauty_setting_float(settings, S_ROSY, 0.0f, 1.0f);
 	filter->even_tone = beauty_setting_float(settings, S_EVEN_TONE, 0.0f, 1.0f);
 
@@ -364,6 +367,9 @@ static void beauty_check_effect_params(struct beauty_filter *filter)
 		{"brightness", filter->p_brightness},
 		{"warmth", filter->p_warmth},
 		{"saturation", filter->p_saturation},
+		{"vibrance", filter->p_vibrance},
+		{"tint", filter->p_tint},
+		{"contrast", filter->p_contrast},
 		{"rosy", filter->p_rosy},
 		{"even_tone", filter->p_even_tone},
 		{"clarity", filter->p_clarity},
@@ -777,6 +783,12 @@ static void beauty_render(void *data, gs_effect_t *unused)
 		gs_effect_set_float(filter->p_warmth, filter->warmth);
 	if (filter->p_saturation)
 		gs_effect_set_float(filter->p_saturation, filter->saturation);
+	if (filter->p_vibrance)
+		gs_effect_set_float(filter->p_vibrance, filter->vibrance);
+	if (filter->p_tint)
+		gs_effect_set_float(filter->p_tint, filter->tint);
+	if (filter->p_contrast)
+		gs_effect_set_float(filter->p_contrast, filter->contrast);
 	if (filter->p_rosy)
 		gs_effect_set_float(filter->p_rosy, filter->rosy);
 	if (filter->p_even_tone)
@@ -991,6 +1003,9 @@ static void beauty_defaults(obs_data_t *settings)
 	obs_data_set_default_double(settings, S_BRIGHTNESS, 0.0);
 	obs_data_set_default_double(settings, S_WARMTH, 0.0);
 	obs_data_set_default_double(settings, S_SATURATION, 0.0);
+	obs_data_set_default_double(settings, S_VIBRANCE, 12.0);
+	obs_data_set_default_double(settings, S_TINT, 0.0);
+	obs_data_set_default_double(settings, S_CONTRAST, 6.0);
 	obs_data_set_default_double(settings, S_ROSY, 0.15);
 
 	obs_data_set_default_double(settings, S_CLARITY, 0.10);
@@ -1081,6 +1096,9 @@ static void *beauty_create(obs_data_t *settings, obs_source_t *context)
 		filter->p_brightness = gs_effect_get_param_by_name(filter->effect, "brightness");
 		filter->p_warmth = gs_effect_get_param_by_name(filter->effect, "warmth");
 		filter->p_saturation = gs_effect_get_param_by_name(filter->effect, "saturation");
+		filter->p_vibrance = gs_effect_get_param_by_name(filter->effect, "vibrance");
+		filter->p_tint = gs_effect_get_param_by_name(filter->effect, "tint");
+		filter->p_contrast = gs_effect_get_param_by_name(filter->effect, "contrast");
 		filter->p_rosy = gs_effect_get_param_by_name(filter->effect, "rosy");
 		filter->p_even_tone = gs_effect_get_param_by_name(filter->effect, "even_tone");
 		filter->p_clarity = gs_effect_get_param_by_name(filter->effect, "clarity");

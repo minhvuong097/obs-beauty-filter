@@ -18,24 +18,24 @@
  */
 /* clang-format off */
 static const struct beauty_preset presets[] = {
-	/* id          amount radius detail sens  bright warm sat   rosy  clar  glow
-	 * light even  face  temporal teeth eyes  under quality    anti */
-	{"default",    0.35,  6.0,   0.35,  0.50, 0.0,   0.0, 0.0,  0.15, 0.10, 0.05,
-	 0.35,  0.00,  true, 0.60,    0.0,   0.0,  0.00, "balanced", true},
-	{"natural",    0.35,  6.0,   0.40,  0.50, 0.0,   3.0, 0.0,  0.12, 0.10, 0.05,
-	 0.35,  0.00,  true, 0.60,    0.0,   0.0,  0.00, "balanced", true},
-	{"cinema",     0.28,  8.0,   0.55,  0.50, 0.0,   2.0, 0.0,  0.10, 0.08, 0.04,
-	 0.35,  0.00,  true, 0.65,    0.20,  0.12, 0.00, "high",     true},
-	{"studio",     0.60,  10.0,  0.28,  0.50, 4.0,   2.0, 2.0,  0.18, 0.12, 0.10,
-	 0.35,  0.00,  true, 0.55,    0.35,  0.20, 0.00, "high",     true},
-	{"soft",       0.45,  8.0,   0.30,  0.55, 3.0,   4.0, 4.0,  0.20, 0.08, 0.18,
-	 0.35,  0.00,  true, 0.65,    0.25,  0.15, 0.00, "balanced", true},
-	{"beard",      0.22,  5.0,   0.60,  0.45, 0.0,   0.0, 0.0,  0.05, 0.12, 0.0,
-	 0.35,  0.00,  true, 0.50,    0.20,  0.10, 0.00, "balanced", true},
-	{"dark_skin",  0.30,  6.0,   0.45,  0.70, 4.0,   2.0, 3.0,  0.08, 0.10, 0.05,
-	 0.35,  0.00,  true, 0.60,    0.30,  0.15, 0.00, "balanced", true},
-	{"hdr",        0.30,  6.0,   0.48,  0.50, 0.0,   0.0, 0.0,  0.08, 0.10, 0.03,
-	 0.35,  0.00,  true, 0.60,    0.15,  0.10, 0.00, "high",     true},
+	/* id          amount radius detail sens  bright warm sat   vib   tint contr
+	 * rosy  clar  glow  light even  face  temporal teeth eyes  under quality    anti */
+	{"default",    0.35,  6.0,   0.35,  0.50, 0.0,   0.0, 0.0,  12.0, 0.0, 6.0,
+	 0.15, 0.10, 0.05, 0.35, 0.00, true, 0.60,    0.0,  0.0,  0.00, "balanced", true},
+	{"natural",    0.35,  6.0,   0.40,  0.50, 0.0,   3.0, 0.0,  10.0, 0.0, 4.0,
+	 0.12, 0.10, 0.05, 0.35, 0.00, true, 0.60,    0.0,  0.0,  0.00, "balanced", true},
+	{"cinema",     0.28,  8.0,   0.55,  0.50, 0.0,   2.0, 0.0,  18.0, 2.0, 14.0,
+	 0.10, 0.08, 0.04, 0.35, 0.00, true, 0.65,    0.20, 0.12, 0.00, "high",     true},
+	{"studio",     0.60,  10.0,  0.28,  0.50, 4.0,   2.0, 2.0,  22.0, 0.0, 8.0,
+	 0.18, 0.12, 0.10, 0.35, 0.00, true, 0.55,    0.35, 0.20, 0.00, "high",     true},
+	{"soft",       0.45,  8.0,   0.30,  0.55, 3.0,   4.0, 4.0,  16.0, 1.0, 4.0,
+	 0.20, 0.08, 0.18, 0.35, 0.00, true, 0.65,    0.25, 0.15, 0.00, "balanced", true},
+	{"beard",      0.22,  5.0,   0.60,  0.45, 0.0,   0.0, 0.0,  8.0,  0.0, 5.0,
+	 0.05, 0.12, 0.0,  0.35, 0.00, true, 0.50,    0.20, 0.10, 0.00, "balanced", true},
+	{"dark_skin",  0.30,  6.0,   0.45,  0.70, 4.0,   2.0, 3.0,  12.0, 0.0, 5.0,
+	 0.08, 0.10, 0.05, 0.35, 0.00, true, 0.60,    0.30, 0.15, 0.00, "balanced", true},
+	{"hdr",        0.30,  6.0,   0.48,  0.50, 0.0,   0.0, 0.0,  10.0, 0.0, 4.0,
+	 0.08, 0.10, 0.03, 0.35, 0.00, true, 0.60,    0.15, 0.10, 0.00, "high",     true},
 };
 /* clang-format on */
 
@@ -92,6 +92,9 @@ void beauty_preset_apply(obs_data_t *settings, const struct beauty_preset *prese
 	obs_data_set_double(settings, S_BRIGHTNESS, preset->brightness);
 	obs_data_set_double(settings, S_WARMTH, preset->warmth);
 	obs_data_set_double(settings, S_SATURATION, preset->saturation);
+	obs_data_set_double(settings, S_VIBRANCE, preset->vibrance);
+	obs_data_set_double(settings, S_TINT, preset->tint);
+	obs_data_set_double(settings, S_CONTRAST, preset->contrast);
 	obs_data_set_double(settings, S_ROSY, preset->rosy);
 	obs_data_set_double(settings, S_CLARITY, preset->clarity);
 	obs_data_set_double(settings, S_GLOW, preset->glow);

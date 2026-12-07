@@ -94,6 +94,11 @@
 #define T_ROSY                  obs_module_text("Complexion.Rosy")
 #define T_EVEN_TONE             obs_module_text("Complexion.EvenTone")
 
+#define T_GROUP_COLOR           obs_module_text("Group.Color")
+#define T_VIBRANCE              obs_module_text("Color.Vibrance")
+#define T_TINT                  obs_module_text("Color.Tint")
+#define T_CONTRAST              obs_module_text("Color.Contrast")
+
 #define T_GROUP_DETAIL          obs_module_text("Group.Detail")
 #define T_CLARITY               obs_module_text("Detail.Clarity")
 #define T_GLOW                  obs_module_text("Detail.Glow")
@@ -192,6 +197,9 @@ struct beauty_filter {
 	gs_eparam_t *p_brightness;
 	gs_eparam_t *p_warmth;
 	gs_eparam_t *p_saturation;
+	gs_eparam_t *p_vibrance;
+	gs_eparam_t *p_tint;
+	gs_eparam_t *p_contrast;
 	gs_eparam_t *p_rosy;
 	gs_eparam_t *p_even_tone;
 	gs_eparam_t *p_clarity;
@@ -249,6 +257,9 @@ struct beauty_filter {
 	float brightness;
 	float warmth;
 	float saturation;
+	float vibrance;
+	float tint;
+	float contrast;
 	float rosy;
 	float even_tone;
 	float clarity;

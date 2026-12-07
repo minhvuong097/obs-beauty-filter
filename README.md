@@ -98,6 +98,7 @@ của jonas.svidras; ghi công, miễn trừ và cách tạo lại nằm trong
 - **Giảm quầng mắt**: hai vùng mềm dưới mắt nâng bóng tối và trung hòa màu, trọng số theo độ tối để mí dưới vẫn giữ được form.
 - **Giữ chi tiết**: tách high-frequency, ưu tiên giữ luma (lỗ chân lông) hơn chroma (mảng đỏ), làm nét vùng không phải da.
 - **Tinh chỉnh sắc tố da**: sáng kiểu phơi sáng, ấm giữ luma, bão hòa, sắc hồng — cân theo skin mask.
+- **Màu pro toàn ảnh**: **Độ tươi màu** nâng vùng màu nhạt nhưng bảo vệ da và vùng đã đậm, **Sắc lệch** cân xanh lá/hồng tím mà không đổi luma, **Độ tương phản** thêm đường cong S nhẹ và an toàn HDR. Mặc định (`12 / 0 / 6`) cho look pro ngay; mỗi preset có giá trị riêng.
 - **Cân bằng sáng tự động**: đo độ sáng khung hình trên grid 64 px (ưu tiên vùng da) rồi nâng hoặc hạ phơi sáng về mức trung tính, kèm shoulder giữ highlight — hết cháy sáng hoặc tối om mà da vẫn đều màu. Slider 0 = tắt, 0.35 = mặc định, 1 = mạnh.
 - **Soft glow**: ánh sáng mềm chỉ trên highlight, vùng tối vẫn sạch.
 - **Chống dải màu**: triangular dithering cho ngõ ra 8-bit, tránh banding khi da mịn trên nền gradient.
@@ -415,6 +416,7 @@ ZIP (script tự tải OBS 33.0.3 + `obs-deps`), hoặc tự đóng gói theo la
    - **Skin detection** bật, **Skin sensitivity** `0.50`
    - **Face-aware zones** bật, **Temporal mask stability** `0.60`
    - **Rosy tint** `0.15`
+   - **Độ tươi màu** `12`, **Sắc lệch** `0`, **Độ tương phản** `6`
    - **Cân bằng sáng tự động** `0.35`
    - **Teeth whitening / Eye brightening** `0` (bật khi cần)
    - **Cường độ tổng** `1.0` (hạ xuống để giảm toàn bộ hiệu ứng cho cảnh đó mà không đổi preset)
@@ -442,6 +444,9 @@ ZIP (script tự tải OBS 33.0.3 + `obs-deps`), hoặc tự đóng gói theo la
 | Brightness | 0 | -50..50 | Sáng da (theo mask) |
 | Warmth | 0 | -50..50 | Ấm/ngả vàng da |
 | Saturation | 0 | -50..50 | Bão hòa màu da |
+| Độ tươi màu | 12 | -50..50 | Nâng màu nhạt toàn ảnh, bảo vệ da và vùng đã đậm |
+| Sắc lệch | 0 | -50..50 | Xanh lá (âm) đến hồng tím (dương), giữ nguyên luma |
+| Độ tương phản | 6 | -50..50 | Đường cong S ở không gian hiển thị; âm làm mềm |
 | Rosy tint | 0.15 | 0–1 | Sắc hồng tự nhiên |
 | Đều màu da | 0 | 0–1 | Làm phẳng mảng đỏ/loang màu bằng cách chỉ làm mịn chroma; giữ texture luma |
 | Clarity | 0.10 | 0–1 | Làm nét vùng không phải da |

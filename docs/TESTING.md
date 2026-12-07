@@ -121,7 +121,10 @@ xóa đúng, tệp chỉ có mục không hợp lệ hoặc tệp thiếu không
 
 Render matrix còn render thêm hai biến thể `mask_feather = 1` và
 `mask_contrast = 1` ở 720p, so với frame mặc định để chắc hai uniform mới thực
-sự đi vào shader, giữ alpha đục và không làm giá trị ra khỏi dải.
+sự đi vào shader, giữ alpha đục và không làm giá trị ra khỏi dải. Một kiểm tra
+thứ ba render riêng `vibrance = 40`, `tint = 40` và `contrast = 40` so với mốc
+trung tính, nên từng control Màu sắc được xác nhận độc lập chứ không chỉ nhờ
+giá trị preset đã nằm trong golden image.
 
 ## 4. Diagnostics unit test
 

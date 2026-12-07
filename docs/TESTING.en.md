@@ -124,8 +124,11 @@ sorting. The replace-import path verifies the old list is dropped, while an
 invalid-only or missing file leaves the store untouched.
 
 The render matrix also renders `mask_feather = 1` and `mask_contrast = 1`
-variants at 720p and compares them with the default frame, proving both new
-uniforms reach the shader while alpha stays opaque and values stay in range.
+variants at 720p and compares them with the default frame, proving both
+uniforms reach the shader while alpha stays opaque and values stay in range. A
+third check renders `vibrance = 40`, `tint = 40` and `contrast = 40` separately
+against a neutral baseline, so each Color control is verified on its own and
+not only through the preset values baked into the golden image.
 
 ## 4. Diagnostics unit test
 

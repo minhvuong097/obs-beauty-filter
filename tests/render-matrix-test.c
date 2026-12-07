@@ -626,8 +626,9 @@ static obs_source_t *make_pattern(uint32_t width, uint32_t height, enum gs_color
 	return source_valid(source) ? source : NULL;
 }
 
-static obs_source_t *make_filter_mask(const char *name, const struct beauty_preset *preset,
-				      double feather, double contrast)
+static obs_source_t *make_filter_tuned(const char *name, const struct beauty_preset *preset,
+				       double feather, double mask_contrast, double vibrance,
+				       double tint, double contrast)
 {
 	obs_data_t *settings = obs_data_create();
 	obs_source_t *filter;
@@ -643,11 +644,21 @@ static obs_source_t *make_filter_mask(const char *name, const struct beauty_pres
 	obs_data_set_double(settings, S_LIGHT_BALANCE, 0.0);
 	obs_data_set_bool(settings, S_FACE_MANUAL, false);
 	obs_data_set_double(settings, S_MASK_FEATHER, feather);
-	obs_data_set_double(settings, S_MASK_CONTRAST, contrast);
+	obs_data_set_double(settings, S_MASK_CONTRAST, mask_contrast);
+	obs_data_set_double(settings, S_VIBRANCE, vibrance);
+	obs_data_set_double(settings, S_TINT, tint);
+	obs_data_set_double(settings, S_CONTRAST, contrast);
 
 	filter = obs_source_create("beauty_filter", name, settings, NULL);
 	obs_data_release(settings);
 	return source_valid(filter) ? filter : NULL;
+}
+
+static obs_source_t *make_filter_mask(const char *name, const struct beauty_preset *preset,
+				      double feather, double contrast)
+{
+	return make_filter_tuned(name, preset, feather, contrast, preset->vibrance, preset->tint,
+				 preset->contrast);
 }
 
 static obs_source_t *make_filter(const char *name, const struct beauty_preset *preset)
@@ -854,6 +865,79 @@ static void run_mask_control_check(void)
 	obs_source_release(pattern);
 }
 
+/* The golden matrix includes the preset colour values, but this proves each
+ * Color control reaches the shader independently. */
+static void expect_color_control(obs_source_t *pattern, const struct beauty_preset *preset,
+				 const struct frame *base, const char *name, double vibrance,
+				 double tint, double contrast)
+{
+	obs_source_t *filter = make_filter_tuned(name, preset, 0.0, 0.0, vibrance, tint, contrast);
+	struct frame frame;
+	bool rendered;
+
+	if (!filter) {
+		expect(false, "color control filter creation");
+		return;
+	}
+
+	obs_source_filter_add(pattern, filter);
+	rendered = render_rgba(pattern, 1280, 720, &frame);
+	obs_source_filter_remove(pattern, filter);
+	obs_source_release(filter);
+	expect(rendered, "color control render");
+	if (!rendered)
+		return;
+
+	const double difference = frame_difference(base, &frame);
+	expect(frame_is_opaque(&frame), "color control alpha must stay opaque");
+	expect(difference > 0.0005, "color control must change the frame");
+	printf("%-16s diff %.5f\n", name, difference);
+	frame_free(&frame);
+}
+
+static void run_color_control_check(void)
+{
+	const struct beauty_preset *preset = beauty_preset_find("default");
+	obs_source_t *pattern;
+	struct frame base;
+	obs_source_t *filter;
+	bool rendered;
+
+	if (!preset) {
+		expect(false, "default preset must exist for color control check");
+		return;
+	}
+
+	pattern = make_pattern(1280, 720, GS_CS_SRGB);
+	if (!pattern) {
+		expect(false, "color control pattern creation");
+		return;
+	}
+
+	filter = make_filter_tuned("color-control-base", preset, 0.0, 0.0, 0.0, 0.0, 0.0);
+	if (!filter) {
+		expect(false, "color control base filter creation");
+		obs_source_release(pattern);
+		return;
+	}
+	obs_source_filter_add(pattern, filter);
+	rendered = render_rgba(pattern, 1280, 720, &base);
+	obs_source_filter_remove(pattern, filter);
+	obs_source_release(filter);
+	if (!rendered) {
+		expect(false, "color control base render");
+		obs_source_release(pattern);
+		return;
+	}
+
+	expect_color_control(pattern, preset, &base, "color vibrance", 40.0, 0.0, 0.0);
+	expect_color_control(pattern, preset, &base, "color tint", 0.0, 40.0, 0.0);
+	expect_color_control(pattern, preset, &base, "color contrast", 0.0, 0.0, 40.0);
+
+	frame_free(&base);
+	obs_source_release(pattern);
+}
+
 int main(int argc, char **argv)
 {
 	struct resolution resolutions[5] = {
@@ -929,6 +1013,7 @@ int main(int argc, char **argv)
 
 	run_hdr_matrix();
 	run_mask_control_check();
+	run_color_control_check();
 
 	obs_shutdown();
 

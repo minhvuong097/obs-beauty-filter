@@ -98,6 +98,7 @@ steps are in [`assets/demo/README.md`](assets/demo/README.md).
 - **Under-eye correction**: two soft zones below the eyes lift the shadow and neutralise its colour, weighted by darkness so the lower lid keeps its shape.
 - **Detail reconstruction**: retains luma texture (pores) more than chroma (blotches) and adds clarity outside skin.
 - **Complexion controls**: exposure-like brightness, luma-preserving warmth, saturation and rosy tint, all skin-weighted.
+- **Studio color**: a global **Vibrance** pass lifts muted colours while protecting skin and already-rich areas, **Tint** balances green/magenta without shifting luma, and **Contrast** adds a gentle HDR-safe S-curve. Defaults (`12 / 0 / 6`) give an immediate professional pop; every preset carries its own values.
 - **Automatic light balance**: measures a 64 px readback (skin-weighted when a face is present) and lifts or lowers exposure toward a neutral level, with a soft highlight shoulder — no more blown highlights or crushed shadows, while skin stays even. Slider 0 = off, 0.35 = default, 1 = strong.
 - **Soft glow** only on highlights, useful with ring lights and clean shadows.
 - **Anti-banding**: triangular dithering for 8-bit output prevents banding in smooth skin gradients.
@@ -419,6 +420,7 @@ same `.plugin` layout manually; see [docs/TESTING.en.md](docs/TESTING.en.md).
    - **Skin detection** on, **Skin sensitivity** `0.50`
    - **Face-aware zones** on, **Temporal mask stability** `0.60`
    - **Rosy tint** `0.15`
+   - **Vibrance** `12`, **Tint** `0`, **Contrast** `6`
    - **Auto light balance** `0.35`
    - **Teeth whitening / Eye brightening** `0` (enable when needed)
    - **Master intensity** `1.0` (lower it to soften the whole effect for one shot without editing the preset)
@@ -446,6 +448,9 @@ same `.plugin` layout manually; see [docs/TESTING.en.md](docs/TESTING.en.md).
 | Brightness | 0 | -50..50 | Skin brightness (mask-weighted) |
 | Warmth | 0 | -50..50 | Warm/cool skin tint |
 | Saturation | 0 | -50..50 | Skin colour saturation |
+| Vibrance | 12 | -50..50 | Lifts muted colours globally while protecting skin and already-rich areas |
+| Tint | 0 | -50..50 | Green (negative) to magenta (positive), luma-preserving |
+| Contrast | 6 | -50..50 | Display-space S-curve for a punchier look; negative softens |
 | Rosy tint | 0.15 | 0–1 | Natural rosy tint |
 | Even skin tone | 0 | 0–1 | Flattens redness and blotches by smoothing chroma only; luma texture is preserved |
 | Clarity | 0.10 | 0–1 | Sharpens non-skin areas |

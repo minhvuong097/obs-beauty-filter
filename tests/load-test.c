@@ -377,6 +377,9 @@ static void set_test_defaults(obs_data_t *settings)
 	obs_data_set_double(settings, "brightness", 0.0);
 	obs_data_set_double(settings, "warmth", 0.0);
 	obs_data_set_double(settings, "saturation", 0.0);
+	obs_data_set_double(settings, "vibrance", 12.0);
+	obs_data_set_double(settings, "tint", 0.0);
+	obs_data_set_double(settings, "contrast", 6.0);
 	obs_data_set_double(settings, "rosy", 0.15);
 	obs_data_set_double(settings, "clarity", 0.10);
 	obs_data_set_double(settings, "glow", 0.05);
@@ -405,6 +408,9 @@ static void set_neutral_processing(obs_data_t *settings)
 	obs_data_set_double(settings, "brightness", 0.0);
 	obs_data_set_double(settings, "warmth", 0.0);
 	obs_data_set_double(settings, "saturation", 0.0);
+	obs_data_set_double(settings, "vibrance", 0.0);
+	obs_data_set_double(settings, "tint", 0.0);
+	obs_data_set_double(settings, "contrast", 0.0);
 	obs_data_set_double(settings, "rosy", 0.0);
 	obs_data_set_double(settings, "clarity", 0.0);
 	obs_data_set_double(settings, "glow", 0.0);
@@ -509,6 +515,9 @@ int main(int argc, char **argv)
 			"brightness",
 			"warmth",
 			"saturation",
+			"vibrance",
+			"tint",
+			"contrast",
 			"rosy",
 			"even_tone",
 			"clarity",

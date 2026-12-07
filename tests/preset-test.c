@@ -84,6 +84,11 @@ static void check_table(void)
 		expect(preset->warmth >= -50.0 && preset->warmth <= 50.0, "warmth out of range");
 		expect(preset->saturation >= -50.0 && preset->saturation <= 50.0,
 		       "saturation out of range");
+		expect(preset->vibrance >= -50.0 && preset->vibrance <= 50.0,
+		       "vibrance out of range");
+		expect(preset->tint >= -50.0 && preset->tint <= 50.0, "tint out of range");
+		expect(preset->contrast >= -50.0 && preset->contrast <= 50.0,
+		       "contrast out of range");
 		expect(preset->rosy >= 0.0 && preset->rosy <= 1.0, "rosy out of range");
 		expect(preset->clarity >= 0.0 && preset->clarity <= 1.0, "clarity out of range");
 		expect(preset->glow >= 0.0 && preset->glow <= 1.0, "glow out of range");
@@ -149,6 +154,9 @@ static void check_apply(void)
 	expect_double(settings, S_BRIGHTNESS, cinema->brightness, "apply brightness");
 	expect_double(settings, S_WARMTH, cinema->warmth, "apply warmth");
 	expect_double(settings, S_SATURATION, cinema->saturation, "apply saturation");
+	expect_double(settings, S_VIBRANCE, cinema->vibrance, "apply vibrance");
+	expect_double(settings, S_TINT, cinema->tint, "apply tint");
+	expect_double(settings, S_CONTRAST, cinema->contrast, "apply contrast");
 	expect_double(settings, S_ROSY, cinema->rosy, "apply rosy");
 	expect_double(settings, S_CLARITY, cinema->clarity, "apply clarity");
 	expect_double(settings, S_GLOW, cinema->glow, "apply glow");
@@ -193,6 +201,9 @@ static void check_default_preset(void)
 	expect_double(settings, S_BRIGHTNESS, 0.0, "default brightness");
 	expect_double(settings, S_WARMTH, 0.0, "default warmth");
 	expect_double(settings, S_SATURATION, 0.0, "default saturation");
+	expect_double(settings, S_VIBRANCE, 12.0, "default vibrance");
+	expect_double(settings, S_TINT, 0.0, "default tint");
+	expect_double(settings, S_CONTRAST, 6.0, "default contrast");
 	expect_double(settings, S_ROSY, 0.15, "default rosy");
 	expect_double(settings, S_CLARITY, 0.10, "default clarity");
 	expect_double(settings, S_GLOW, 0.05, "default glow");

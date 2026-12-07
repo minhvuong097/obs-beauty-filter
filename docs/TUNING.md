@@ -12,19 +12,20 @@
 6. **Detail preservation**: tăng nếu da bệt; giảm nếu vẫn còn mụn/texture.
 7. **Clarity**: tăng nhẹ để mắt/tóc nét.
 8. **Complexion**: chỉnh sáng/ấm/hồng ở mức nhỏ.
-9. **Đều màu da**: thêm 0.15–0.35 khi vẫn còn mảng đỏ/loang màu sau khi làm mịn; control chỉ dịch chroma nên lỗ chân lông vẫn còn.
-10. **Cân bằng sáng tự động**: để 0.35 cho hầu hết cảnh, tăng khi phòng quá tối hoặc ngược sáng mạnh.
-11. **Temporal mask stability**: tăng nếu mask nhấp nháy; giảm nếu thấy bóng mờ khi đầu quay nhanh.
-12. **Giảm quầng mắt / Teeth / Eyes**: bật sau cùng, ở mức nhỏ, và kiểm tra bằng **Hiện vùng mặt** (quầng mắt màu tím).
-13. **Cường độ tổng**: khi look đã vừa ý, dùng thanh này để hạ toàn bộ hiệu ứng cho một cảnh cụ thể mà không sửa preset (`1` = giữ nguyên preset, `0` = ảnh gốc).
-14. **So sánh ảnh gốc** để kiểm tra: chọn **Split layout** (trái/phải/trên/dưới), kéo **Split position** nếu cần nhìn kỹ một vùng, rồi tắt trước khi lên sóng.
-15. Trong nhóm **Chẩn đoán**, bấm **Cập nhật thống kê chỉnh** để xem vùng da đo được, trạng thái khóa mặt, gain cân bằng sáng và luma khung; dùng số liệu này để kiểm tra độ nhạy mask và face tracking.
+9. **Màu sắc**: thêm **Độ tươi màu** (`10–20`) cho ảnh sống động mà da không bị cam, rồi tinh chỉnh **Độ tương phản** (`4–10`) cho look pro. **Sắc lệch** nên để gần 0 trừ khi white balance nguồn bị lệch.
+10. **Đều màu da**: thêm 0.15–0.35 khi vẫn còn mảng đỏ/loang màu sau khi làm mịn; control chỉ dịch chroma nên lỗ chân lông vẫn còn.
+11. **Cân bằng sáng tự động**: để 0.35 cho hầu hết cảnh, tăng khi phòng quá tối hoặc ngược sáng mạnh.
+12. **Temporal mask stability**: tăng nếu mask nhấp nháy; giảm nếu thấy bóng mờ khi đầu quay nhanh.
+13. **Giảm quầng mắt / Teeth / Eyes**: bật sau cùng, ở mức nhỏ, và kiểm tra bằng **Hiện vùng mặt** (quầng mắt màu tím).
+14. **Cường độ tổng**: khi look đã vừa ý, dùng thanh này để hạ toàn bộ hiệu ứng cho một cảnh cụ thể mà không sửa preset (`1` = giữ nguyên preset, `0` = ảnh gốc).
+15. **So sánh ảnh gốc** để kiểm tra: chọn **Split layout** (trái/phải/trên/dưới), kéo **Split position** nếu cần nhìn kỹ một vùng, rồi tắt trước khi lên sóng.
+16. Trong nhóm **Chẩn đoán**, bấm **Cập nhật thống kê chỉnh** để xem vùng da đo được, trạng thái khóa mặt, gain cân bằng sáng và luma khung; dùng số liệu này để kiểm tra độ nhạy mask và face tracking.
 
 ## 2. Preset gợi ý
 
 Bảng điều khiển bắt đầu bằng menu **Preset khởi đầu**. Chọn mục gần với camera và ánh sáng của bạn, sau đó tinh chỉnh các nút bên dưới. Chỉnh bất kỳ thông số sáng tạo nào sẽ đánh dấu lựa chọn là **Tùy chỉnh (giữ thông số hiện tại)**; các con số trong mục này là giá trị chính xác mà mỗi preset áp dụng.
 
-**Mặc định** khôi phục thiết lập gốc của plugin (Amount 0.35, Radius 6, Detail 0.35, sensitivity 0.50, Rosy 0.15, Clarity 0.10, Glow 0.05, cân bằng sáng 0.35, temporal 0.60, chất lượng Balanced, bật chống dải màu). Dùng preset này làm mốc sạch trước khi chọn preset theo camera.
+**Mặc định** khôi phục thiết lập gốc của plugin (Amount 0.35, Radius 6, Detail 0.35, sensitivity 0.50, Vibrance 12, Tint 0, Contrast 6, Rosy 0.15, Clarity 0.10, Glow 0.05, cân bằng sáng 0.35, temporal 0.60, chất lượng Balanced, bật chống dải màu). Dùng preset này làm mốc sạch trước khi chọn preset theo camera.
 
 Nếu chỉ một nhóm đi quá xa, **Đặt lại nhóm** ở cuối nhóm đó trả riêng nhóm về mặc định, giữ nguyên phần còn lại. **Đặt lại mặc định** vẫn là nút reset toàn bộ.
 
@@ -39,6 +40,9 @@ Nếu chỉ một nhóm đi quá xa, **Đặt lại nhóm** ở cuối nhóm đ�
 | Brightness | 0 |
 | Warmth | 3 |
 | Saturation | 0 |
+| Vibrance | 10 |
+| Tint | 0 |
+| Contrast | 4 |
 | Rosy | 0.12 |
 | Đều màu da | 0 |
 | Clarity | 0.10 |
@@ -60,6 +64,9 @@ Nếu chỉ một nhóm đi quá xa, **Đặt lại nhóm** ở cuối nhóm đ�
 | Brightness | 0 |
 | Warmth | 2 |
 | Saturation | 0 |
+| Vibrance | 18 |
+| Tint | 2 |
+| Contrast | 14 |
 | Rosy | 0.10 |
 | Đều màu da | 0 |
 | Clarity | 0.08 |
@@ -84,6 +91,9 @@ Cảm biến cao cấp đã có nhiều texture, nên dùng Detail cao hơn và 
 | Brightness | 4 |
 | Warmth | 2 |
 | Saturation | 2 |
+| Vibrance | 22 |
+| Tint | 0 |
+| Contrast | 8 |
 | Rosy | 0.18 |
 | Đều màu da | 0 |
 | Clarity | 0.12 |
@@ -105,6 +115,9 @@ Cảm biến cao cấp đã có nhiều texture, nên dùng Detail cao hơn và 
 | Brightness | 3 |
 | Warmth | 4 |
 | Saturation | 4 |
+| Vibrance | 16 |
+| Tint | 1 |
+| Contrast | 4 |
 | Rosy | 0.20 |
 | Đều màu da | 0 |
 | Clarity | 0.08 |
@@ -126,6 +139,9 @@ Cảm biến cao cấp đã có nhiều texture, nên dùng Detail cao hơn và 
 | Brightness | 0 |
 | Warmth | 0 |
 | Saturation | 0 |
+| Vibrance | 8 |
+| Tint | 0 |
+| Contrast | 5 |
 | Rosy | 0.05 |
 | Đều màu da | 0 |
 | Clarity | 0.12 |
@@ -147,6 +163,9 @@ Cảm biến cao cấp đã có nhiều texture, nên dùng Detail cao hơn và 
 | Brightness | 3–6 |
 | Warmth | 0–3 |
 | Saturation | 2–5 |
+| Vibrance | 12 |
+| Tint | 0 |
+| Contrast | 5 |
 | Rosy | 0.05–0.10 |
 | Đều màu da | 0 |
 | Clarity | 0.10 |
@@ -166,6 +185,9 @@ Luôn kiểm tra **Show skin mask**: nếu vùng da tối không trắng, tăng 
 | Amount | 0.25–0.40 |
 | Radius | 4–7 |
 | Detail | 0.40–0.55 |
+| Vibrance | 10 |
+| Tint | 0 |
+| Contrast | 4 |
 | Glow | 0–0.05 |
 | Đều màu da | 0 |
 | Giảm quầng mắt | 0 |

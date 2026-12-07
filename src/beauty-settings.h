@@ -31,6 +31,9 @@
 #define S_BRIGHTNESS            "brightness"
 #define S_WARMTH                "warmth"
 #define S_SATURATION            "saturation"
+#define S_VIBRANCE              "vibrance"
+#define S_TINT                  "tint"
+#define S_CONTRAST              "contrast"
 #define S_ROSY                  "rosy"
 
 #define S_CLARITY               "clarity"

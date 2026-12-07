@@ -24,6 +24,9 @@ struct beauty_preset {
 	double brightness;
 	double warmth;
 	double saturation;
+	double vibrance;
+	double tint;
+	double contrast;
 	double rosy;
 	double clarity;
 	double glow;

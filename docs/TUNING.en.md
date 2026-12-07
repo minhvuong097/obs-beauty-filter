@@ -12,19 +12,20 @@
 6. **Detail preservation**: raise if skin looks flat; lower if blemishes/texture remain.
 7. **Clarity**: add a little to keep eyes and hair sharp.
 8. **Complexion**: adjust brightness/warmth/rosy in small amounts.
-9. **Even skin tone**: add 0.15–0.35 when redness or blotches survive the smoothing; it moves chroma only, so pores stay.
-10. **Auto light balance**: keep 0.35 for most scenes; raise it in very dark rooms or strong backlight.
-11. **Temporal mask stability**: raise if the mask flickers; lower if fast head turns produce ghosting.
-12. **Under-eye correction / Teeth / Eyes**: enable last, at small values, and verify with **Show face zones** (under-eye is violet).
-13. **Master intensity**: once the look is right, use this slider to soften the whole effect for one shot without editing the preset (`1` = preset as saved, `0` = source).
-14. **Split compare** to check: choose **Split layout** (left/right/top/bottom), drag **Split position** when you need a closer look at one area, then turn it off before going live.
-15. In the **Diagnostics** group, press **Refresh tuning stats** to see measured skin coverage, face-tracking state, auto gain and frame luma; use it to check mask sensitivity and face detection.
+9. **Color**: add a little **Vibrance** (`10–20`) for a livelier image without turning skin orange, then fine-tune **Contrast** (`4–10`) for a professional pop. **Tint** should stay near zero unless the source white balance is off.
+10. **Even skin tone**: add 0.15–0.35 when redness or blotches survive the smoothing; it moves chroma only, so pores stay.
+11. **Auto light balance**: keep 0.35 for most scenes; raise it in very dark rooms or strong backlight.
+12. **Temporal mask stability**: raise if the mask flickers; lower if fast head turns produce ghosting.
+13. **Under-eye correction / Teeth / Eyes**: enable last, at small values, and verify with **Show face zones** (under-eye is violet).
+14. **Master intensity**: once the look is right, use this slider to soften the whole effect for one shot without editing the preset (`1` = preset as saved, `0` = source).
+15. **Split compare** to check: choose **Split layout** (left/right/top/bottom), drag **Split position** when you need a closer look at one area, then turn it off before going live.
+16. In the **Diagnostics** group, press **Refresh tuning stats** to see measured skin coverage, face-tracking state, auto gain and frame luma; use it to check mask sensitivity and face detection.
 
 ## 2. Suggested presets
 
 The filter panel starts with a **Starting preset** dropdown. Pick the entry closest to your camera and lighting, then fine-tune the controls below. Changing any creative control marks the selection as **Custom (use current settings)**; the numbers in this section are the exact values each preset applies.
 
-**Default** restores the plugin defaults (Amount 0.35, Radius 6, Detail 0.35, sensitivity 0.50, Rosy 0.15, Clarity 0.10, Glow 0.05, light balance 0.35, temporal 0.60, Balanced quality, anti-banding on). Use it as a clean baseline before choosing a camera-specific preset.
+**Default** restores the plugin defaults (Amount 0.35, Radius 6, Detail 0.35, sensitivity 0.50, Vibrance 12, Tint 0, Contrast 6, Rosy 0.15, Clarity 0.10, Glow 0.05, light balance 0.35, temporal 0.60, Balanced quality, anti-banding on). Use it as a clean baseline before choosing a camera-specific preset.
 
 If only one group drifts too far, **Reset group** at the bottom of that group restores just that group and leaves the rest of the tuning alone. **Reset to defaults** still resets everything.
 
@@ -39,6 +40,9 @@ If only one group drifts too far, **Reset group** at the bottom of that group re
 | Brightness | 0 |
 | Warmth | 3 |
 | Saturation | 0 |
+| Vibrance | 10 |
+| Tint | 0 |
+| Contrast | 4 |
 | Rosy | 0.12 |
 | Even tone | 0 |
 | Clarity | 0.10 |
@@ -60,6 +64,9 @@ If only one group drifts too far, **Reset group** at the bottom of that group re
 | Brightness | 0 |
 | Warmth | 2 |
 | Saturation | 0 |
+| Vibrance | 18 |
+| Tint | 2 |
+| Contrast | 14 |
 | Rosy | 0.10 |
 | Even tone | 0 |
 | Clarity | 0.08 |
@@ -84,6 +91,9 @@ High-end sensors already resolve a lot of texture, so use a higher Detail and a 
 | Brightness | 4 |
 | Warmth | 2 |
 | Saturation | 2 |
+| Vibrance | 22 |
+| Tint | 0 |
+| Contrast | 8 |
 | Rosy | 0.18 |
 | Even tone | 0 |
 | Clarity | 0.12 |
@@ -105,6 +115,9 @@ High-end sensors already resolve a lot of texture, so use a higher Detail and a 
 | Brightness | 3 |
 | Warmth | 4 |
 | Saturation | 4 |
+| Vibrance | 16 |
+| Tint | 1 |
+| Contrast | 4 |
 | Rosy | 0.20 |
 | Even tone | 0 |
 | Clarity | 0.08 |
@@ -126,6 +139,9 @@ High-end sensors already resolve a lot of texture, so use a higher Detail and a 
 | Brightness | 0 |
 | Warmth | 0 |
 | Saturation | 0 |
+| Vibrance | 8 |
+| Tint | 0 |
+| Contrast | 5 |
 | Rosy | 0.05 |
 | Even tone | 0 |
 | Clarity | 0.12 |
@@ -147,6 +163,9 @@ High-end sensors already resolve a lot of texture, so use a higher Detail and a 
 | Brightness | 3–6 |
 | Warmth | 0–3 |
 | Saturation | 2–5 |
+| Vibrance | 12 |
+| Tint | 0 |
+| Contrast | 5 |
 | Rosy | 0.05–0.10 |
 | Even tone | 0 |
 | Clarity | 0.10 |
@@ -166,6 +185,9 @@ Always check **Show skin mask**: if dark skin is not white, raise Sensitivity; i
 | Amount | 0.25–0.40 |
 | Radius | 4–7 |
 | Detail | 0.40–0.55 |
+| Vibrance | 10 |
+| Tint | 0 |
+| Contrast | 4 |
 | Glow | 0–0.05 |
 | Even tone | 0 |
 | Under-eye | 0 |

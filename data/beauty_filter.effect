@@ -33,6 +33,9 @@ uniform float mask_contrast;     /* 0..1 harden the mask edge           */
 uniform float brightness;        /* -0.5..0.5, skin weighted            */
 uniform float warmth;            /* -0.5..0.5, skin weighted            */
 uniform float saturation;        /* -0.5..0.5, skin weighted            */
+uniform float vibrance;          /* -0.5..0.5, muted-colour boost       */
+uniform float tint;              /* -0.5..0.5, green <-> magenta        */
+uniform float contrast;          /* -0.5..0.5, display-space S-curve    */
 uniform float rosy;              /* 0..1, skin weighted                 */
 uniform float even_tone;         /* 0..1, chroma smoothing on skin      */
 uniform float clarity;           /* 0..1, non-skin detail               */
@@ -459,6 +462,40 @@ float4 PSBlurBase(VertOut vert_in) : TARGET
 	return float4(sum / max(weight, 0.0001), 1.0);
 }
 
+/* Studio palette.  Vibrance lifts muted colours more than already-rich ones
+ * and backs off on skin so complexions stay natural; tint balances green
+ * against magenta without changing luma; contrast is an S-curve anchored at
+ * black, mid-grey and white.  Normalising to the SDR-relative range keeps HDR
+ * highlights proportional instead of clipping them. */
+float3 beauty_color_grade(float3 color, float vib, float tint_amt, float contrast_amt,
+                          float skin)
+{
+	float scale = max(1.0, max(color.r, max(color.g, color.b)));
+	float3 c = linear_to_srgb(max(color, 0.0) / scale);
+	float l = luminance(c);
+	float hi = max(c.r, max(c.g, c.b));
+	float lo = min(c.r, min(c.g, c.b));
+	float sat = (hi - lo) / max(hi, 0.0001);
+
+	float skin_guard = 1.0 - 0.45 * saturate(skin);
+	float gain = vib * (1.0 - sat) * skin_guard * 1.6;
+	c = lerp(float3(l, l, l), c, max(0.0, 1.0 + gain));
+
+	if (abs(tint_amt) > 0.0001) {
+		float3 wb = float3(1.0 + tint_amt * 0.14, 1.0 - tint_amt * 0.10,
+		                   1.0 + tint_amt * 0.14);
+		wb /= max(luminance(wb), 0.0001);
+		c *= wb;
+	}
+
+	if (abs(contrast_amt) > 0.0001) {
+		float3 x = saturate(c);
+		c = x + x * (1.0 - x) * (x - 0.5) * (contrast_amt * 2.0);
+	}
+
+	return srgb_to_linear(max(c, 0.0)) * scale;
+}
+
 /* ------------------------------------------------------------------------- */
 /* Final pass                                                                 */
 /* ------------------------------------------------------------------------- */
@@ -587,6 +624,11 @@ float4 beauty_finish(float2 uv, float4 src, float3 center, float3 base)
 	/* Soft glow only picks up highlights, so shadows stay clean. */
 	float3 glow_src = max(base - 0.50, 0.0);
 	result += glow_src * (glow * (is_hdr > 0.5 ? 0.65 : 0.45) * mask);
+
+	/* Studio palette, before the face-zone cleanup so teeth and sclera are
+	 * still pulled back toward neutral afterwards. */
+	if (abs(vibrance) + abs(tint) + abs(contrast) > 0.0001)
+		result = beauty_color_grade(result, vibrance, tint, contrast, mask);
 
 	/* Face-aware zones.  Without a valid face box these are disabled, so
 	 * teeth/eye controls never affect arbitrary parts of the frame. */

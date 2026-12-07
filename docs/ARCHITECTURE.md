@@ -420,6 +420,28 @@ glow_src = max(base - 0.50, 0.0);
 result  += glow_src * (glow * (is_hdr ? 0.65 : 0.45) * mask);
 ```
 
+Grade **Color** toàn ảnh chạy sau phần sắc tố da và trước bước dọn vùng mặt,
+nên răng và lòng trắng mắt vẫn được kéo về trung tính sau đó. Phép grade làm
+việc trong không gian hiển thị SDR-relative rồi nhân lại theo kênh lớn nhất,
+giữ highlight HDR đúng tỉ lệ thay vì cắt:
+
+```hlsl
+scale = max(1.0, max_channel(color));
+c     = linear_to_srgb(max(color, 0.0) / scale);
+sat   = (max(c) - min(c)) / max(max(c), 0.0001);
+
+c = lerp(luma(c), c, 1 + vibrance * (1 - sat) *
+                            (1 - 0.45 * skin) * 1.6);
+c *= luma_normalised_green_magenta_tint;
+c  = c + c * (1 - c) * (c - 0.5) * (contrast * 2);
+result = srgb_to_linear(c) * scale;
+```
+
+- `vibrance` nâng mạnh nhất ở pixel màu nhạt, giảm dần ở màu đã đậm và giảm tới 45% trên da, nên da không bị ngả cam.
+- `tint` là cân bằng xanh lá/hồng tím đã chuẩn hoá luma; dương = hồng tím, âm = xanh lá.
+- `contrast` neo ở đen, xám giữa và trắng, nên tăng độ đanh mà không đổi phơi sáng tổng hay cắt vùng tối/sáng.
+- C clamp cả ba về `-50..50` rồi chia 100 trước khi đưa xuống shader.
+
 ### 6.1 Cân bằng sáng tự động
 
 `PSMask` ghi luma tuyến tính của từng texel vào kênh **b** của mask (**r** là
@@ -581,6 +603,9 @@ Hướng phát triển: preset, compute shader cho radius lớn, đo GPU time, v
 | `brightness` | double | -50..50 |
 | `warmth` | double | -50..50 |
 | `saturation` | double | -50..50 |
+| `vibrance` | double | -50..50, mặc định 12; nâng màu nhạt |
+| `tint` | double | -50..50, mặc định 0; xanh lá ↔ hồng tím |
+| `contrast` | double | -50..50, mặc định 6; đường cong S |
 | `rosy` | double | 0..1 |
 | `even_tone` | double | 0..1, mặc định 0; chỉ làm mịn chroma |
 | `clarity` | double | 0..1 |

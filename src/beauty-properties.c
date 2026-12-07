@@ -596,6 +596,12 @@ static const struct reset_key reset_complexion[] = {
 	{S_ROSY, RESET_DOUBLE},	      {S_EVEN_TONE, RESET_DOUBLE},
 };
 
+static const struct reset_key reset_color[] = {
+	{S_VIBRANCE, RESET_DOUBLE},
+	{S_TINT, RESET_DOUBLE},
+	{S_CONTRAST, RESET_DOUBLE},
+};
+
 static const struct reset_key reset_detail[] = {
 	{S_CLARITY, RESET_DOUBLE},
 	{S_GLOW, RESET_DOUBLE},
@@ -622,6 +628,7 @@ static const struct {
 } reset_groups[] = {
 	{"reset_smoothing", reset_smoothing, OBS_COUNTOF(reset_smoothing)},
 	{"reset_complexion", reset_complexion, OBS_COUNTOF(reset_complexion)},
+	{"reset_color", reset_color, OBS_COUNTOF(reset_color)},
 	{"reset_detail", reset_detail, OBS_COUNTOF(reset_detail)},
 	{"reset_face", reset_face, OBS_COUNTOF(reset_face)},
 	{"reset_advanced", reset_advanced, OBS_COUNTOF(reset_advanced)},
@@ -827,6 +834,9 @@ static void add_tooltips(obs_properties_t *props)
 		{S_BRIGHTNESS, "Tooltip.Brightness"},
 		{S_WARMTH, "Tooltip.Warmth"},
 		{S_SATURATION, "Tooltip.Saturation"},
+		{S_VIBRANCE, "Tooltip.Vibrance"},
+		{S_TINT, "Tooltip.Tint"},
+		{S_CONTRAST, "Tooltip.Contrast"},
 		{S_ROSY, "Tooltip.Rosy"},
 		{S_EVEN_TONE, "Tooltip.EvenTone"},
 		{S_CLARITY, "Tooltip.Clarity"},
@@ -983,6 +993,14 @@ obs_properties_t *beauty_properties(void *data)
 				   NULL);
 	obs_properties_add_group(props, "complexion_group", T_GROUP_COMPLEXION, OBS_GROUP_NORMAL,
 				 group);
+
+	/* --- Color ---------------------------------------------------------- */
+	group = obs_properties_create();
+	add_float_setting(group, S_VIBRANCE, T_VIBRANCE, -50.0, 50.0, 1.0);
+	add_float_setting(group, S_TINT, T_TINT, -50.0, 50.0, 1.0);
+	add_float_setting(group, S_CONTRAST, T_CONTRAST, -50.0, 50.0, 1.0);
+	obs_properties_add_button2(group, "reset_color", T_RESET_GROUP, reset_group_clicked, NULL);
+	obs_properties_add_group(props, "color_group", T_GROUP_COLOR, OBS_GROUP_NORMAL, group);
 
 	/* --- Detail & light ------------------------------------------------- */
 	group = obs_properties_create();

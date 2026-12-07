@@ -427,6 +427,28 @@ glow_src = max(base - 0.50, 0.0);
 result  += glow_src * (glow * (is_hdr ? 0.65 : 0.45) * mask);
 ```
 
+The global **Color** grade runs after the skin tone work and before the
+face-zone cleanup, so teeth and sclera are still pulled back toward neutral
+afterwards. It works in SDR-relative display space and rescales by the original
+maximum channel, which keeps HDR highlights proportional instead of clipping:
+
+```hlsl
+scale = max(1.0, max_channel(color));
+c     = linear_to_srgb(max(color, 0.0) / scale);
+sat   = (max(c) - min(c)) / max(max(c), 0.0001);
+
+c = lerp(luma(c), c, 1 + vibrance * (1 - sat) *
+                            (1 - 0.45 * skin) * 1.6);
+c *= luma_normalised_green_magenta_tint;
+c  = c + c * (1 - c) * (c - 0.5) * (contrast * 2);
+result = srgb_to_linear(c) * scale;
+```
+
+- `vibrance` boosts muted pixels most, backs off on already-saturated colours and by up to 45% on skin, so complexions do not turn orange.
+- `tint` is a luma-normalised green/magenta balance; positive is magenta, negative is green.
+- `contrast` is anchored at black, mid-grey and white, so it adds punch without shifting overall exposure or clipping shadows/highlights.
+- C clamps all three settings to `-50..50` and divides by 100 before uploading them.
+
 ### 6.1 Automatic light balance
 
 `PSMask` writes the linear luma of every texel into the **b** channel of the
@@ -593,6 +615,9 @@ Future direction: presets, compute shaders for large radii, GPU timing, and opti
 | `brightness` | double | -50..50 |
 | `warmth` | double | -50..50 |
 | `saturation` | double | -50..50 |
+| `vibrance` | double | -50..50, default 12; muted-colour boost |
+| `tint` | double | -50..50, default 0; green ↔ magenta |
+| `contrast` | double | -50..50, default 6; display-space S-curve |
 | `rosy` | double | 0..1 |
 | `even_tone` | double | 0..1, default 0; chroma-only smoothing |
 | `clarity` | double | 0..1 |

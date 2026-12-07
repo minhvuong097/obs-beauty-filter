@@ -7,8 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **Studio color controls.** A new **Color** group adds three global controls
+  after the skin work: **Vibrance** lifts muted colours while backing off on
+  already-rich areas and skin, **Tint** balances green against magenta without
+  changing luma, and **Contrast** applies a gentle display-space S-curve.
+  All three are HDR-safe and land before the teeth/eye cleanup so sclera and
+  teeth stay neutral. Defaults are Vibrance `12`, Tint `0`, Contrast `6`.
+
 ### Changed
 
+- The eight built-in presets now carry modest vibrance and contrast values
+  (`8–22` and `4–14`) for a more vivid, professional starting look. Preset
+  ids, count and the rest of the tuning are unchanged.
 - Split `src/beauty-filter.c` into core, analysis and properties units; no
   behaviour change.
 
