@@ -4,7 +4,8 @@
 
 | Version | Supported |
 |---|---|
-| 1.16.x | ✅ |
+| 1.17.x | ✅ |
+| 1.16.x | ✅ (fixes are backported only for security issues) |
 | 1.15.x | ✅ (fixes are backported only for security issues) |
 | 1.14.x | ✅ (fixes are backported only for security issues) |
 | 1.12.x | ✅ (fixes are backported only for security issues) |
@@ -26,7 +27,7 @@ It creates a private advisory visible only to the maintainer.
 Include:
 
 - the plugin version shown in the OBS log
-  (`[obs-beauty-filter] version 1.16.0 loaded`) or in the properties page;
+  (`[obs-beauty-filter] version 1.17.0 loaded`) or in the properties page;
 - OBS version, OS and GPU/driver;
 - what an attacker can achieve and the steps to reproduce;
 - a crash dump or OBS log if the plugin crashed.
@@ -66,7 +67,7 @@ sha256sum -c SHA256SUMS.txt
 On Windows (PowerShell):
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\obs-beauty-filter-1.16.0-windows-x64-setup.exe
+Get-FileHash -Algorithm SHA256 .\obs-beauty-filter-1.17.0-windows-x64-setup.exe
 ```
 
 Compare the value with `SHA256SUMS.txt` and with the checksum printed in the

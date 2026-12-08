@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.17.0] - 2026-12-08
+
 ### Added
 
 - **Per-pass GPU timing breakdown.** The optional **Measure GPU time**
@@ -565,7 +567,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - OBS 33+ plugin layout on Windows, legacy layout for OBS 32 and older.
 - Linux and Windows CI builds with packaged artifacts.
 
-[Unreleased]: https://github.com/minhvuong097/obs-beauty-filter/compare/v1.16.0...HEAD
+[Unreleased]: https://github.com/minhvuong097/obs-beauty-filter/compare/v1.17.0...HEAD
+[1.17.0]: https://github.com/minhvuong097/obs-beauty-filter/releases/tag/v1.17.0
 [1.16.0]: https://github.com/minhvuong097/obs-beauty-filter/releases/tag/v1.16.0
 [1.15.1]: https://github.com/minhvuong097/obs-beauty-filter/releases/tag/v1.15.1
 [1.15.0]: https://github.com/minhvuong097/obs-beauty-filter/releases/tag/v1.15.0
