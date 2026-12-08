@@ -26,6 +26,18 @@
 #include <stdlib.h>
 #include <string.h>
 
+#ifdef __linux__
+#include "face-detect.h"
+
+#include <dirent.h>
+#include <time.h>
+
+/* OBS defers obs_source_update() for video sources until the next video tick,
+ * and this headless harness has no video thread.  libobs exports the internal
+ * tick, so drive it here to apply a settings change before rendering. */
+extern void obs_source_video_tick(obs_source_t *source, float seconds);
+#endif
+
 static int fail(const char *message)
 {
 	fprintf(stderr, "FAIL: %s\n", message);
@@ -130,6 +142,53 @@ static bool render_frames(obs_source_t *source, uint32_t width, uint32_t height,
 	obs_leave_graphics();
 	return ok;
 }
+
+#ifdef __linux__
+static int thread_count(void)
+{
+	DIR *dir = opendir("/proc/self/task");
+	struct dirent *entry;
+	int count = 0;
+
+	if (!dir)
+		return -1;
+
+	while ((entry = readdir(dir)) != NULL) {
+		if (entry->d_name[0] != '.')
+			count++;
+	}
+	closedir(dir);
+	return count;
+}
+
+static void sleep_ms(long milliseconds)
+{
+	struct timespec delay;
+
+	delay.tv_sec = milliseconds / 1000;
+	delay.tv_nsec = (milliseconds % 1000) * 1000000L;
+	nanosleep(&delay, NULL);
+}
+
+/* Earlier tests release their filters asynchronously.  Wait until two samples
+ * agree so their detector threads are not mistaken for the ones this test
+ * creates. */
+static int stable_thread_count(void)
+{
+	int previous = thread_count();
+	int current;
+	int attempt;
+
+	for (attempt = 0; attempt < 50; attempt++) {
+		sleep_ms(40);
+		current = thread_count();
+		if (current > 0 && current == previous)
+			return current;
+		previous = current;
+	}
+	return previous;
+}
+#endif
 
 static float half_to_float(uint16_t h)
 {
@@ -847,6 +906,108 @@ int main(int argc, char **argv)
 
 		obs_source_filter_remove(color, timing_filter);
 		obs_source_release(timing_filter);
+
+#ifdef __linux__
+		/* ------------------------------------------------------------- */
+		/* Face Assist worker lifecycle: the detector is created on the  */
+		/* render thread when Face Assist is enabled, kept across a      */
+		/* toggle, and joined when the filter is destroyed.              */
+		/* ------------------------------------------------------------- */
+		{
+			int base = stable_thread_count();
+			const char *thread_failure = NULL;
+
+			if (base < 0) {
+				printf("SKIP: /proc/self/task is unavailable\n");
+			} else {
+				int enabled_count = base;
+				obs_data_t *lazy_settings = obs_data_create();
+				obs_source_t *lazy_filter;
+
+				set_test_defaults(lazy_settings);
+				obs_data_set_bool(lazy_settings, "face_assist", false);
+				lazy_filter = make_filter("beauty-lazy-assist-test", lazy_settings);
+				if (!lazy_filter) {
+					obs_source_release(color);
+					return fail("lazy face assist filter creation");
+				}
+				obs_source_filter_add(color, lazy_filter);
+
+				if (!render_frames(color, 1280, 720, 10)) {
+					thread_failure = "render without face assist";
+				} else if (thread_count() != base) {
+					thread_failure =
+						"face assist created a worker while disabled";
+				}
+
+				if (!thread_failure) {
+					obs_data_t *enable_settings = obs_data_create();
+
+					set_test_defaults(enable_settings);
+					obs_data_set_bool(enable_settings, "face_assist", true);
+					obs_source_update(lazy_filter, enable_settings);
+					obs_data_release(enable_settings);
+					obs_source_video_tick(lazy_filter, 1.0f / 30.0f);
+
+					if (!render_frames(color, 1280, 720, 20)) {
+						thread_failure = "render with face assist enabled";
+					} else {
+						enabled_count = thread_count();
+						if (beauty_face_detector_supported()) {
+							if (enabled_count != base + 1)
+								thread_failure =
+									"face assist did not start "
+									"exactly one worker";
+						} else if (enabled_count != base) {
+							thread_failure = "unsupported CPU started "
+									 "a face assist worker";
+						}
+					}
+				}
+
+				if (!thread_failure) {
+					obs_data_t *disable_settings = obs_data_create();
+
+					set_test_defaults(disable_settings);
+					obs_data_set_bool(disable_settings, "face_assist", false);
+					obs_source_update(lazy_filter, disable_settings);
+					obs_data_release(disable_settings);
+					obs_source_video_tick(lazy_filter, 1.0f / 30.0f);
+
+					if (!render_frames(color, 1280, 720, 10)) {
+						thread_failure =
+							"render after disabling face assist";
+					} else if (thread_count() < enabled_count) {
+						thread_failure =
+							"face assist worker stopped when disabled";
+					}
+				}
+
+				obs_source_filter_remove(color, lazy_filter);
+				obs_source_release(lazy_filter);
+
+				if (!thread_failure) {
+					int attempt;
+
+					for (attempt = 0; attempt < 50; attempt++) {
+						if (thread_count() == base)
+							break;
+						sleep_ms(40);
+					}
+					if (thread_count() != base)
+						thread_failure = "face assist worker did not stop "
+								 "on destroy";
+				}
+
+				if (thread_failure) {
+					obs_source_release(color);
+					return fail(thread_failure);
+				}
+				printf("face assist worker lifecycle: base %d, enabled %d\n", base,
+				       enabled_count);
+			}
+		}
+#endif
 
 		/* ------------------------------------------------------------- */
 		/* Face Assist: the optional CPU detector must run without       */

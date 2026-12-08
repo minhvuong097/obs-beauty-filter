@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Face Assist's worker thread is created on first use** instead of when the
+  filter is created, so filters with Face Assist off no longer hold an idle
+  thread.
+
 ## [1.17.0] - 2026-12-08
 
 ### Added
