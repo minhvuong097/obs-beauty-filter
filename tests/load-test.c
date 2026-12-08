@@ -460,6 +460,39 @@ static bool color_near(const uint8_t px[4], int r, int g, int b, int tolerance)
  * blocking on a fresh submission.  A backend that cannot create a timer is
  * reported as a skip: the filter has to keep rendering there as well.
  */
+static bool timing_frame(struct beauty_gpu_timing *timing)
+{
+	const bool started = beauty_gpu_timing_begin(timing, true);
+	const bool phase_started = beauty_gpu_timing_phase_begin(timing, BEAUTY_GPU_PHASE_FINAL);
+	struct vec4 clear_color;
+
+	vec4_set(&clear_color, 0.1f, 0.2f, 0.3f, 1.0f);
+	gs_clear(GS_CLEAR_COLOR, &clear_color, 0.0f, 0);
+	beauty_gpu_timing_phase_end(timing, BEAUTY_GPU_PHASE_FINAL, phase_started);
+	beauty_gpu_timing_end(timing, started);
+	beauty_gpu_timing_tick(timing);
+	return started;
+}
+
+static void timing_run_frames(struct beauty_gpu_timing *timing, uint32_t frames)
+{
+	for (uint32_t frame = 0; frame < frames; frame++)
+		timing_frame(timing);
+}
+
+/* Runs until a measurement is submitted, which happens every INTERVAL
+ * rendered frames.  The frame counter is not reset by beauty_gpu_timing_reset(),
+ * so tests must not assume the next sample arrives after a fixed number of
+ * frames. */
+static bool timing_wait_for_submit(struct beauty_gpu_timing *timing)
+{
+	for (uint32_t frame = 0; frame < BEAUTY_GPU_TIMING_INTERVAL + 2; frame++) {
+		if (timing_frame(timing))
+			return true;
+	}
+	return false;
+}
+
 static int test_gpu_timing(void)
 {
 	struct beauty_gpu_timing timing = {0};
@@ -487,19 +520,7 @@ static int test_gpu_timing(void)
 		obs_leave_graphics();
 		return fail("GPU timing texrender");
 	}
-	for (uint32_t frame = 0; frame < BEAUTY_GPU_TIMING_INTERVAL + BEAUTY_GPU_TIMING_DELAY + 10;
-	     frame++) {
-		const bool started = beauty_gpu_timing_begin(&timing, true);
-		const bool phase_started =
-			beauty_gpu_timing_phase_begin(&timing, BEAUTY_GPU_PHASE_FINAL);
-		struct vec4 clear_color;
-
-		vec4_set(&clear_color, 0.1f, 0.2f, 0.3f, 1.0f);
-		gs_clear(GS_CLEAR_COLOR, &clear_color, 0.0f, 0);
-		beauty_gpu_timing_phase_end(&timing, BEAUTY_GPU_PHASE_FINAL, phase_started);
-		beauty_gpu_timing_end(&timing, started);
-		beauty_gpu_timing_tick(&timing);
-	}
+	timing_run_frames(&timing, BEAUTY_GPU_TIMING_INTERVAL + BEAUTY_GPU_TIMING_DELAY + 10);
 
 	if (!beauty_gpu_timing_valid(&timing, BEAUTY_GPU_PHASE_TOTAL)) {
 		result = fail("GPU timing produced no total sample");
@@ -516,6 +537,49 @@ static int test_gpu_timing(void)
 			result = fail("GPU total sample is out of range");
 		if (!(final >= 0.0f && final <= 1000.0f))
 			result = fail("GPU phase sample is out of range");
+	}
+
+	/* A reset must clear the history and the measurement must resume.  The
+	 * test waits for the next submission instead of assuming a fixed frame
+	 * offset because the frame counter deliberately survives a reset. */
+	beauty_gpu_timing_reset(&timing);
+	if (beauty_gpu_timing_samples(&timing, BEAUTY_GPU_PHASE_TOTAL) != 0 ||
+	    beauty_gpu_timing_valid(&timing, BEAUTY_GPU_PHASE_TOTAL) ||
+	    beauty_gpu_timing_valid(&timing, BEAUTY_GPU_PHASE_FINAL))
+		result = fail("GPU timing reset did not clear the history");
+
+	if (!result && !timing_wait_for_submit(&timing))
+		result = fail("GPU timing did not submit after reset");
+	if (!result) {
+		timing_run_frames(&timing, BEAUTY_GPU_TIMING_DELAY + 2);
+		if (beauty_gpu_timing_samples(&timing, BEAUTY_GPU_PHASE_TOTAL) != 1 ||
+		    beauty_gpu_timing_samples(&timing, BEAUTY_GPU_PHASE_FINAL) != 1)
+			result = fail("GPU timing did not resume with one sample");
+	}
+
+	/* A sample submitted before the reset describes the old configuration.
+	 * It must be retired without entering the history, then the next sample
+	 * must record normally. */
+	if (!result) {
+		beauty_gpu_timing_reset(&timing);
+		if (!timing_wait_for_submit(&timing)) {
+			result = fail("GPU timing did not submit for the discard test");
+		} else {
+			beauty_gpu_timing_reset(&timing);
+			timing_run_frames(&timing, BEAUTY_GPU_TIMING_DELAY + 2);
+			if (beauty_gpu_timing_samples(&timing, BEAUTY_GPU_PHASE_TOTAL) != 0 ||
+			    beauty_gpu_timing_valid(&timing, BEAUTY_GPU_PHASE_TOTAL)) {
+				result = fail("GPU timing kept an in-flight sample after reset");
+			} else if (!timing_wait_for_submit(&timing)) {
+				result = fail(
+					"GPU timing did not recover after discarding a sample");
+			} else {
+				timing_run_frames(&timing, BEAUTY_GPU_TIMING_DELAY + 2);
+				if (beauty_gpu_timing_samples(&timing, BEAUTY_GPU_PHASE_TOTAL) != 1)
+					result = fail("GPU timing did not record a sample "
+						      "after recovery");
+			}
+		}
 	}
 
 	gs_texrender_end(render);

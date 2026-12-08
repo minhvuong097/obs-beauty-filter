@@ -168,6 +168,11 @@
  * run unconditionally. */
 #define STATS_READBACK_INTERVAL 30
 #define FACE_HOLD_UPDATES 5
+/* The tuning readout is a body string followed by an optional GPU string.
+ * Keep room for both plus their terminators so a long translation cannot
+ * truncate the GPU figures at the end. */
+#define BEAUTY_STATS_BODY_MAX 192
+#define BEAUTY_STATS_GPU_MAX 128
 #define FACE_GRID_WIDTH 64
 #define FACE_GRID_MAX_HEIGHT 64
 
@@ -245,7 +250,8 @@ struct beauty_filter {
 	gs_stagesurf_t *analysis_stage;
 	gs_texture_t *white_tex;
 
-	/* Optional diagnostics: one deferred timestamp query per second. */
+	/* Optional diagnostics: one deferred timestamp query per
+	 * BEAUTY_GPU_TIMING_INTERVAL rendered frames. */
 	struct beauty_gpu_timing gpu_timing;
 
 	/* Face assist readback: a small RGBA copy of the frame that the
@@ -350,10 +356,15 @@ struct beauty_filter {
 	bool auto_face_valid;
 	bool gpu_timing_enabled;
 	bool gpu_timing_failed_logged;
+	/* Set by beauty_update() on the UI thread and consumed by the render
+	 * thread, which owns the timing state. */
+	volatile bool gpu_timing_reset_requested;
+	uint32_t gpu_timing_width;
+	uint32_t gpu_timing_height;
 
 	char preset_status[512];
 	char diagnostics_status[BEAUTY_DIAGNOSTICS_PATH_MAX + 192];
-	char stats_status[256];
+	char stats_status[BEAUTY_STATS_BODY_MAX + BEAUTY_STATS_GPU_MAX];
 };
 
 /* Implemented in beauty-analysis.c and called from the render path. */
