@@ -29,6 +29,16 @@ static void beauty_gpu_timing_clear_history(struct beauty_gpu_timing *timing)
 	}
 }
 
+void beauty_gpu_timing_reset(struct beauty_gpu_timing *timing)
+{
+	if (!timing)
+		return;
+
+	beauty_gpu_timing_clear_history(timing);
+	if (timing->pending)
+		timing->discard = true;
+}
+
 static void beauty_gpu_timing_push(struct beauty_gpu_timing *timing, enum beauty_gpu_phase phase,
 				   float milliseconds)
 {
@@ -90,6 +100,7 @@ void beauty_gpu_timing_destroy(struct beauty_gpu_timing *timing)
 	timing->frame = 0;
 	timing->age = 0;
 	timing->pending = false;
+	timing->discard = false;
 	timing->sample_frame = false;
 	memset(timing->phase_started, 0, sizeof(timing->phase_started));
 	timing->was_enabled = false;
@@ -174,6 +185,13 @@ void beauty_gpu_timing_tick(struct beauty_gpu_timing *timing)
 	/* The queries are now at least DELAY rendered frames old.  Read them once
 	 * and drop the sample when the backend reports a disjoint range or
 	 * failure instead of blocking the render thread for another frame. */
+	if (timing->discard) {
+		timing->pending = false;
+		timing->sample_frame = false;
+		timing->discard = false;
+		return;
+	}
+
 	timing->pending = false;
 	timing->sample_frame = false;
 

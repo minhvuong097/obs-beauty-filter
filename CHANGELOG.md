@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **GPU timing restarts when the configuration changes.** Changing any setting
+  or the render size clears the history, and a sample that was in flight at
+  that moment is discarded, so the average no longer mixes readings from the
+  previous configuration. The tuning readout buffer can no longer truncate the
+  GPU figures, and the timing comments now state the real sampling interval.
+
 ## [1.17.1] - 2026-12-08
 
 ### Changed

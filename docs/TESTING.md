@@ -405,7 +405,7 @@ Khi thêm filter lần đầu, OBS sẽ compile cả 6 technique (`MaskPass`, `M
 | 51 | Bấm **Sắp xếp preset** với vài preset lệch thứ tự | Menu xếp theo tên, không phân biệt hoa thường; thứ tự còn nguyên sau khi mở lại OBS |
 | 52 | Bật **Thay thế toàn bộ preset tùy chỉnh hiện có** rồi nhập một backup | Danh sách còn đúng các preset trong backup; nhập tệp chỉ có mục không hợp lệ không làm rỗng danh sách |
 | 53 | Bật **Show skin mask**, tăng **Độ mềm viền mask** và **Độ tương phản mask** | Viền mask mềm hơn hoặc siết hơn rõ rệt; tắt preview thấy vùng da chuyển tiếp tự nhiên, không lộ viền cứng |
-| 54 | Bật **Đo thời gian GPU**, chờ vài giây rồi bấm **Cập nhật thống kê chỉnh** | Dòng thống kê có thêm mức GPU trung bình hợp lý cho tổng và mask/base/final; **Sao chép/Lưu chẩn đoán** có dòng `gpu timing`; tắt đi thì cả hai biến mất và preset không bị đánh dấu tùy chỉnh |
+| 54 | Bật **Đo thời gian GPU**, chờ vài giây rồi bấm **Cập nhật thống kê chỉnh** | Dòng thống kê có thêm mức GPU trung bình hợp lý cho tổng và mask/base/final; **Sao chép/Lưu chẩn đoán** có dòng `gpu timing`; tắt đi thì cả hai biến mất và preset không bị đánh dấu tùy chỉnh. Đổi bất kỳ thiết lập nào hoặc kích thước render sẽ bắt đầu đo lại; trung bình đầy đủ cần khoảng 30 giây ở 60 fps, nên đọc khi ô `(average of N)` đã đủ lớn (ví dụ N ≥ 10) |
 
 ## 9. Hướng dẫn benchmark — Intel i5-1235U
 

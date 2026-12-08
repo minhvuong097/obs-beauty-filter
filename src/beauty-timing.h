@@ -17,10 +17,12 @@
 extern "C" {
 #endif
 
-/* One measurement every two seconds at 60 fps.  The read happens one second
- * later, so the query has long finished and the render thread never waits for
- * the frame it just submitted.  Both numbers count rendered frames, not wall
- * clock time, so a paused or hidden source simply stops measuring. */
+/* One measurement every BEAUTY_GPU_TIMING_INTERVAL rendered frames (one second
+ * at 60 fps, two at 30 fps).  The read happens BEAUTY_GPU_TIMING_DELAY frames
+ * later (half a second at 60 fps), so the query has long finished and the
+ * render thread never waits for the frame it just submitted.  Both numbers
+ * count rendered frames, not wall clock time, so a paused or hidden source
+ * simply stops measuring. */
 #define BEAUTY_GPU_TIMING_INTERVAL 60u
 #define BEAUTY_GPU_TIMING_DELAY 30u
 #define BEAUTY_GPU_TIMING_HISTORY 30u
@@ -50,6 +52,9 @@ struct beauty_gpu_timing {
 	uint32_t frame;
 	uint32_t age;
 	bool pending;
+	/* Set when the pending query describes a configuration that was just
+	 * reset; its result is retired without being added to the history. */
+	bool discard;
 	/* True only on the frame that submitted the queries; phase_begin() uses
 	 * it to start the nested timers exactly once per measurement. */
 	bool sample_frame;
@@ -63,6 +68,11 @@ struct beauty_gpu_timing {
  * The timer range is optional: OpenGL only exposes single timers, so the
  * frequency falls back to nanoseconds there. */
 bool beauty_gpu_timing_create(struct beauty_gpu_timing *timing);
+
+/* Drops the history and discards a sample that is still in flight, so a
+ * changed setting or render size never blends old readings into the average.
+ * Must be called on the render thread. */
+void beauty_gpu_timing_reset(struct beauty_gpu_timing *timing);
 
 /* Destroys the timers.  Must run inside the graphics context. */
 void beauty_gpu_timing_destroy(struct beauty_gpu_timing *timing);

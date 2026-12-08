@@ -22,6 +22,7 @@
 #include <graphics/vec2.h>
 #include <graphics/vec4.h>
 #include <obs-hotkey.h>
+#include <util/threading.h>
 
 #include <math.h>
 #include <stdio.h>
@@ -149,6 +150,9 @@ static void beauty_update(void *data, obs_data_t *settings)
 	}
 	filter->anti_banding = obs_data_get_bool(settings, S_ANTI_BANDING);
 	filter->gpu_timing_enabled = obs_data_get_bool(settings, S_GPU_TIMING);
+	/* Any settings change can alter the GPU cost, so the render thread
+	 * restarts the measurement instead of averaging two configurations. */
+	os_atomic_set_bool(&filter->gpu_timing_reset_requested, true);
 
 	quality = obs_data_get_string(settings, S_QUALITY);
 	if (quality && strcmp(quality, "fast") == 0)
@@ -569,6 +573,17 @@ static void beauty_render(void *data, gs_effect_t *unused)
 			     "the filter keeps rendering normally");
 			filter->gpu_timing_failed_logged = true;
 		}
+	}
+	/* beauty_update() only sets a flag; the timing state belongs to this
+	 * thread.  Exchange rather than load-then-clear so a settings change
+	 * that arrives during this frame is not lost. */
+	if (os_atomic_exchange_bool(&filter->gpu_timing_reset_requested, false))
+		beauty_gpu_timing_reset(&filter->gpu_timing);
+	if (filter->gpu_timing_width != filter->width ||
+	    filter->gpu_timing_height != filter->height) {
+		beauty_gpu_timing_reset(&filter->gpu_timing);
+		filter->gpu_timing_width = filter->width;
+		filter->gpu_timing_height = filter->height;
 	}
 	const bool timing_started =
 		beauty_gpu_timing_begin(&filter->gpu_timing, filter->gpu_timing_enabled);

@@ -419,7 +419,7 @@ On first use, OBS compiles all six techniques (`MaskPass`, `MaskAnalysis`, `Blur
 | 51 | Press **Sort presets** with several out-of-order presets | The menu is ordered by name, case-insensitively, and the order survives an OBS restart |
 | 52 | Enable **Replace all existing custom presets**, then import a backup | The list contains exactly the backup's presets; importing an invalid-only file does not empty the list |
 | 53 | Enable **Show skin mask**, raise **Mask feather** and **Mask contrast** | The mask edge visibly softens or tightens; with the preview off the skin transition looks natural with no hard cut-out |
-| 54 | Enable **Measure GPU time**, wait a couple of seconds, then press **Refresh tuning stats** | The readout gains a sane total and mask/base/final average; **Copy/Save diagnostics** includes a `gpu timing` line; disabling it removes both without changing the preset selection |
+| 54 | Enable **Measure GPU time**, wait a couple of seconds, then press **Refresh tuning stats** | The readout gains a sane total and mask/base/final average; **Copy/Save diagnostics** includes a `gpu timing` line; disabling it removes both without changing the preset selection. Any setting or render-size change restarts the measurement; a full average takes about 30 seconds at 60 fps, so read it once `(average of N)` is large enough (for example N ≥ 10) |
 
 ## 9. Benchmark guide — Intel i5-1235U
 

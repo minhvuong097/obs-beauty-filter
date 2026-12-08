@@ -145,7 +145,7 @@ static bool diagnostics_clicked(obs_properties_t *props, obs_property_t *propert
  * the shader is using rather than a separate sample. */
 static void beauty_format_stats(struct beauty_filter *filter)
 {
-	char body[192];
+	char body[BEAUTY_STATS_BODY_MAX];
 	const char *face;
 
 	if (!filter)
@@ -173,10 +173,10 @@ static void beauty_format_stats(struct beauty_filter *filter)
 			       (double)filter->stats_frame_luma);
 
 	/* The GPU readout is optional, so it is appended only when the user asked
-	 * for it.  "measuring" covers the one-second delay before the first
-	 * sample is read back. */
+	 * for it.  "measuring" covers the interval before the first sample has
+	 * been submitted and read back. */
 	if (filter->gpu_timing_enabled) {
-		char gpu[128];
+		char gpu[BEAUTY_STATS_GPU_MAX];
 
 		if (beauty_gpu_timing_valid(&filter->gpu_timing, BEAUTY_GPU_PHASE_TOTAL)) {
 			const double total = (double)beauty_gpu_timing_average(
