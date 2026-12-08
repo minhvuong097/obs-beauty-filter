@@ -659,6 +659,8 @@ static void beauty_render(void *data, gs_effect_t *unused)
 		if (filter->p_mouth_zone)
 			gs_effect_set_vec4(filter->p_mouth_zone, &mouth_zone);
 
+		const bool mask_timing =
+			beauty_gpu_timing_phase_begin(&filter->gpu_timing, BEAUTY_GPU_PHASE_MASK);
 		gs_enable_framebuffer_srgb(false);
 		gs_blend_state_push();
 		gs_blend_function(GS_BLEND_ONE, GS_BLEND_ZERO);
@@ -676,6 +678,8 @@ static void beauty_render(void *data, gs_effect_t *unused)
 
 		gs_blend_state_pop();
 		gs_enable_framebuffer_srgb(previous_fb);
+		beauty_gpu_timing_phase_end(&filter->gpu_timing, BEAUTY_GPU_PHASE_MASK,
+					    mask_timing);
 
 		mask_tex = gs_texrender_get_texture(filter->mask_texrender[write_index]);
 		if (mask_rendered && mask_tex) {
@@ -741,6 +745,8 @@ static void beauty_render(void *data, gs_effect_t *unused)
 				gs_effect_set_texture(filter->p_image, src_tex);
 		}
 
+		const bool base_timing =
+			beauty_gpu_timing_phase_begin(&filter->gpu_timing, BEAUTY_GPU_PHASE_BASE);
 		gs_enable_framebuffer_srgb(false);
 		gs_blend_state_push();
 		gs_blend_function(GS_BLEND_ONE, GS_BLEND_ZERO);
@@ -760,6 +766,8 @@ static void beauty_render(void *data, gs_effect_t *unused)
 
 		gs_blend_state_pop();
 		gs_enable_framebuffer_srgb(previous_fb);
+		beauty_gpu_timing_phase_end(&filter->gpu_timing, BEAUTY_GPU_PHASE_BASE,
+					    base_timing);
 	}
 
 	/* 4. Main processing pass. */
@@ -874,6 +882,8 @@ static void beauty_render(void *data, gs_effect_t *unused)
 	split_linear = gs_framebuffer_srgb_enabled();
 	gs_enable_framebuffer_srgb(true);
 
+	const bool final_timing =
+		beauty_gpu_timing_phase_begin(&filter->gpu_timing, BEAUTY_GPU_PHASE_FINAL);
 	gs_blend_state_push();
 	gs_blend_function(GS_BLEND_ONE, GS_BLEND_INVSRCALPHA);
 	beauty_draw_technique(filter, beauty_technique(filter->quality), 0, 0, src_tex);
@@ -881,6 +891,7 @@ static void beauty_render(void *data, gs_effect_t *unused)
 
 	gs_enable_framebuffer_srgb(split_linear);
 	gs_set_linear_srgb(previous_linear);
+	beauty_gpu_timing_phase_end(&filter->gpu_timing, BEAUTY_GPU_PHASE_FINAL, final_timing);
 
 	beauty_gpu_timing_end(&filter->gpu_timing, timing_started);
 	beauty_gpu_timing_tick(&filter->gpu_timing);

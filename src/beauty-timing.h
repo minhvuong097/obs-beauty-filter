@@ -25,48 +25,76 @@ extern "C" {
 #define BEAUTY_GPU_TIMING_DELAY 30u
 #define BEAUTY_GPU_TIMING_HISTORY 30u
 
+/* TOTAL is the sum of the phase samples measured on the same frame.  The
+ * phase timers run one after another because OpenGL does not allow two
+ * GL_TIME_ELAPSED queries to be active at once; the sum still tells the user
+ * what the beauty passes cost and shows which one dominates at 1440p/4K. */
+enum beauty_gpu_phase {
+	BEAUTY_GPU_PHASE_TOTAL = 0,
+	BEAUTY_GPU_PHASE_MASK,
+	BEAUTY_GPU_PHASE_BASE,
+	BEAUTY_GPU_PHASE_FINAL,
+	BEAUTY_GPU_PHASE_COUNT
+};
+
 struct beauty_gpu_timing {
-	gs_timer_t *timer;
+	/* TOTAL has no timer; it is computed from the three phase timers. */
+	gs_timer_t *timers[BEAUTY_GPU_PHASE_COUNT];
 	gs_timer_range_t *range;
 
-	/* Ring of completed samples in milliseconds. */
-	float history[BEAUTY_GPU_TIMING_HISTORY];
-	size_t history_count;
-	size_t history_next;
+	/* Ring of completed samples in milliseconds, one ring per phase. */
+	float history[BEAUTY_GPU_PHASE_COUNT][BEAUTY_GPU_TIMING_HISTORY];
+	size_t history_count[BEAUTY_GPU_PHASE_COUNT];
+	size_t history_next[BEAUTY_GPU_PHASE_COUNT];
 
 	uint32_t frame;
 	uint32_t age;
 	bool pending;
+	/* True only on the frame that submitted the queries; phase_begin() uses
+	 * it to start the nested timers exactly once per measurement. */
+	bool sample_frame;
+	bool phase_started[BEAUTY_GPU_PHASE_COUNT];
 	bool was_enabled;
 	/* A backend that cannot create a timer is not retried every frame. */
 	bool unavailable;
 };
 
-/* Creates the timer on first use.  Must run inside the graphics context.
+/* Creates the timers on first use.  Must run inside the graphics context.
  * The timer range is optional: OpenGL only exposes single timers, so the
  * frequency falls back to nanoseconds there. */
 bool beauty_gpu_timing_create(struct beauty_gpu_timing *timing);
 
-/* Destroys the timer.  Must run inside the graphics context. */
+/* Destroys the timers.  Must run inside the graphics context. */
 void beauty_gpu_timing_destroy(struct beauty_gpu_timing *timing);
 
 /* Call once per rendered frame, after the source capture and before the
- * filter passes.  Returns true when a new measurement was started; pass that
- * value to beauty_gpu_timing_end(). */
+ * filter passes.  Returns true when a new measurement frame was started; pass
+ * that value to beauty_gpu_timing_end(). */
 bool beauty_gpu_timing_begin(struct beauty_gpu_timing *timing, bool enabled);
+
+/* Starts one nested phase timer on the measurement frame.  Returns true when
+ * the phase timer was started; pass that value to beauty_gpu_timing_phase_end(). */
+bool beauty_gpu_timing_phase_begin(struct beauty_gpu_timing *timing, enum beauty_gpu_phase phase);
+
+/* Closes a nested phase timer. */
+void beauty_gpu_timing_phase_end(struct beauty_gpu_timing *timing, enum beauty_gpu_phase phase,
+				 bool started);
 
 /* Closes the measurement started by beauty_gpu_timing_begin(). */
 void beauty_gpu_timing_end(struct beauty_gpu_timing *timing, bool started);
 
 /* Call once per rendered frame, at the very end of the filter render.  Ages
- * the pending query and reads it only after BEAUTY_GPU_TIMING_DELAY frames.
- * This still runs while the control is off so a pending query is retired. */
+ * the pending queries and reads them only after BEAUTY_GPU_TIMING_DELAY
+ * frames.  This still runs while the control is off so a pending query is
+ * retired. */
 void beauty_gpu_timing_tick(struct beauty_gpu_timing *timing);
 
-bool beauty_gpu_timing_valid(const struct beauty_gpu_timing *timing);
-size_t beauty_gpu_timing_samples(const struct beauty_gpu_timing *timing);
-float beauty_gpu_timing_last(const struct beauty_gpu_timing *timing);
-float beauty_gpu_timing_average(const struct beauty_gpu_timing *timing);
+bool beauty_gpu_timing_valid(const struct beauty_gpu_timing *timing, enum beauty_gpu_phase phase);
+size_t beauty_gpu_timing_samples(const struct beauty_gpu_timing *timing,
+				 enum beauty_gpu_phase phase);
+float beauty_gpu_timing_last(const struct beauty_gpu_timing *timing, enum beauty_gpu_phase phase);
+float beauty_gpu_timing_average(const struct beauty_gpu_timing *timing,
+				enum beauty_gpu_phase phase);
 
 #ifdef __cplusplus
 }

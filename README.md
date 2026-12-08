@@ -117,7 +117,7 @@ của jonas.svidras; ghi công, miễn trừ và cách tạo lại nằm trong
 - **Song ngữ**: English và Tiếng Việt.
 - **Tooltip đầy đủ**: nhãn ngắn giữ các control thẳng cột, còn hướng dẫn một câu hiện trong tooltip (biểu tượng **?**) cho từng control.
 - **Readback bất đồng bộ**: grid phân tích 64 px được map ở frame kế tiếp, không chặn pass render; scene nặng không còn giật vì CPU chờ GPU.
-- **Chẩn đoán thời gian GPU (tuỳ chọn)**: bật **Đo thời gian GPU** trong nhóm Chẩn đoán để đo các pass làm đẹp bằng timestamp GPU hoãn lại. Query được đọc sau 30 khung hình nên không chặn render; kết quả trung bình xuất hiện trong thống kê chỉnh và báo cáo chẩn đoán. Mặc định tắt.
+- **Chẩn đoán thời gian GPU (tuỳ chọn)**: bật **Đo thời gian GPU** trong nhóm Chẩn đoán để đo các pass làm đẹp bằng timestamp GPU hoãn lại. Query được đọc sau 30 khung hình nên không chặn render; thống kê chỉnh hiện tổng cùng trung bình mask/base/final, còn báo cáo chẩn đoán ghi tổng. Mặc định tắt.
 - **Chẩn đoán ngoại tuyến**: nút trong nhóm **Chẩn đoán** tạo khối báo lỗi gồm phiên bản plugin/OBS, GPU, chế độ video, preset và thư mục log. Trên Windows báo cáo được sao chép vào clipboard; trên Linux/macOS được ghi thành `obs-beauty-filter-diagnostics.txt` trong thư mục cấu hình OBS. Không gửi dữ liệu qua mạng.
 - **Thống kê chỉnh trực tiếp**: nút **Cập nhật thống kê chỉnh** hiện vùng da đo được, trạng thái khóa mặt, gain cân bằng sáng và luma khung từ pass phân tích mask gần nhất, giúp chọn độ nhạy/viền mask và kiểm tra face tracking mà không cần đọc log.
 - **Phiên bản trong OBS**: log và cuối trang thuộc tính ghi rõ bản build, tiện đối chiếu khi báo lỗi.

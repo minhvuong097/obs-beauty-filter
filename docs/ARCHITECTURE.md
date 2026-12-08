@@ -572,7 +572,7 @@ giữ đúng "look". Nhánh `if` giữ output của scene cũ giống từng bit
 - `src_texrender`, mask/analysis texrender và stage surface được tạo lại khi width/height/color space đổi; ping-pong mask index reset cùng lúc.
 - Nếu effect không load được, `create` trả `NULL` và ghi warning; OBS sẽ không thêm filter hỏng.
 - Nếu allocation thất bại, filter `skip_video_filter()` thay vì crash.
-- Timer GPU tùy chọn cũng chạy trên graphics thread. `beauty_gpu_timing_begin()` gửi một cặp `gs_timer`/`gs_timer_range` mỗi 60 khung hình, và `beauty_gpu_timing_tick()` chỉ đọc sau thêm 30 khung, nên driver không bao giờ bị hỏi về khung vừa gửi. Backend không có timer sẽ log một lần và filter vẫn render bình thường.
+- Timer GPU tùy chọn cũng chạy trên graphics thread. Mỗi 60 khung hình, `beauty_gpu_timing_begin()` mở một `gs_timer_range`, và các pass mask, base và final lần lượt mở timer riêng trong khung đó vì OpenGL chỉ cho phép một elapsed query hoạt động tại một thời điểm; tổng báo cáo là tổng các mẫu phase này. `beauty_gpu_timing_tick()` chỉ đọc sau thêm 30 khung, nên driver không bao giờ bị hỏi về khung vừa gửi. Backend không có timer sẽ log một lần và filter vẫn render bình thường.
 
 ## 10. Các thay thế đã cân nhắc
 

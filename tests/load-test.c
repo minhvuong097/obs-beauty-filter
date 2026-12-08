@@ -431,23 +431,32 @@ static int test_gpu_timing(void)
 	for (uint32_t frame = 0; frame < BEAUTY_GPU_TIMING_INTERVAL + BEAUTY_GPU_TIMING_DELAY + 10;
 	     frame++) {
 		const bool started = beauty_gpu_timing_begin(&timing, true);
+		const bool phase_started =
+			beauty_gpu_timing_phase_begin(&timing, BEAUTY_GPU_PHASE_FINAL);
 		struct vec4 clear_color;
 
 		vec4_set(&clear_color, 0.1f, 0.2f, 0.3f, 1.0f);
 		gs_clear(GS_CLEAR_COLOR, &clear_color, 0.0f, 0);
+		beauty_gpu_timing_phase_end(&timing, BEAUTY_GPU_PHASE_FINAL, phase_started);
 		beauty_gpu_timing_end(&timing, started);
 		beauty_gpu_timing_tick(&timing);
 	}
 
-	if (!beauty_gpu_timing_valid(&timing)) {
-		result = fail("GPU timing produced no sample");
+	if (!beauty_gpu_timing_valid(&timing, BEAUTY_GPU_PHASE_TOTAL)) {
+		result = fail("GPU timing produced no total sample");
+	} else if (!beauty_gpu_timing_valid(&timing, BEAUTY_GPU_PHASE_FINAL)) {
+		result = fail("GPU timing produced no phase sample");
 	} else {
-		const float average = beauty_gpu_timing_average(&timing);
+		const float total = beauty_gpu_timing_average(&timing, BEAUTY_GPU_PHASE_TOTAL);
+		const float final = beauty_gpu_timing_average(&timing, BEAUTY_GPU_PHASE_FINAL);
 
-		printf("GPU timing sample: %.3f ms (%zu samples)\n", (double)average,
-		       beauty_gpu_timing_samples(&timing));
-		if (!(average >= 0.0f && average <= 1000.0f))
-			result = fail("GPU timing sample is out of range");
+		printf("GPU timing sample: total %.3f ms, final %.3f ms (%zu samples)\n",
+		       (double)total, (double) final,
+		       beauty_gpu_timing_samples(&timing, BEAUTY_GPU_PHASE_TOTAL));
+		if (!(total >= 0.0f && total <= 1000.0f))
+			result = fail("GPU total sample is out of range");
+		if (!(final >= 0.0f && final <= 1000.0f))
+			result = fail("GPU phase sample is out of range");
 	}
 
 	gs_texrender_end(render);

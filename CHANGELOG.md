@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **Per-pass GPU timing breakdown.** The optional **Measure GPU time**
+  diagnostic now times the mask, low-resolution base and final pass separately
+  in addition to the total, and the tuning readout shows the breakdown. The
+  queries stay deferred, so the render thread still never waits for the frame
+  it just submitted.
+
 ## [1.16.0] - 2026-12-08
 
 ### Added

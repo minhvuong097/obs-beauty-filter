@@ -236,9 +236,9 @@ Test kiểm tra:
 16. **Thống kê chỉnh**: trang thuộc tính phải có `refresh_stats` và `stats_info`
     (được kiểm tra cùng mục 13), còn số đo vùng da/face/gain/luma lấy từ chính
     pass phân tích mask nên không cần nguồn dữ liệu thứ hai.
-17. **Thời gian GPU**: test gửi đủ số khung qua truy vấn timestamp hoãn lại và
-    kiểm tra có ít nhất một mẫu nằm trong khoảng mili-giây hợp lý. Backend không
-    hỗ trợ timer in `SKIP` và vẫn phải render bình thường.
+17. **Thời gian GPU**: test gửi đủ số khung qua các truy vấn timestamp hoãn lại và
+    kiểm tra cả mẫu tổng lẫn một phase nằm trong khoảng mili-giây hợp
+    lý. Backend không hỗ trợ timer in `SKIP` và vẫn phải render bình thường.
 
 Nếu ra `0,0,0,0`, filter creation fail, hoặc sai lệch màu lớn, xem log shader bên dưới.
 
@@ -405,7 +405,7 @@ Khi thêm filter lần đầu, OBS sẽ compile cả 6 technique (`MaskPass`, `M
 | 51 | Bấm **Sắp xếp preset** với vài preset lệch thứ tự | Menu xếp theo tên, không phân biệt hoa thường; thứ tự còn nguyên sau khi mở lại OBS |
 | 52 | Bật **Thay thế toàn bộ preset tùy chỉnh hiện có** rồi nhập một backup | Danh sách còn đúng các preset trong backup; nhập tệp chỉ có mục không hợp lệ không làm rỗng danh sách |
 | 53 | Bật **Show skin mask**, tăng **Độ mềm viền mask** và **Độ tương phản mask** | Viền mask mềm hơn hoặc siết hơn rõ rệt; tắt preview thấy vùng da chuyển tiếp tự nhiên, không lộ viền cứng |
-| 54 | Bật **Đo thời gian GPU**, chờ vài giây rồi bấm **Cập nhật thống kê chỉnh** | Dòng thống kê có thêm mức GPU trung bình hợp lý; **Sao chép/Lưu chẩn đoán** có dòng `gpu timing`; tắt đi thì cả hai biến mất và preset không bị đánh dấu tùy chỉnh |
+| 54 | Bật **Đo thời gian GPU**, chờ vài giây rồi bấm **Cập nhật thống kê chỉnh** | Dòng thống kê có thêm mức GPU trung bình hợp lý cho tổng và mask/base/final; **Sao chép/Lưu chẩn đoán** có dòng `gpu timing`; tắt đi thì cả hai biến mất và preset không bị đánh dấu tùy chỉnh |
 
 ## 9. Hướng dẫn benchmark — Intel i5-1235U
 
