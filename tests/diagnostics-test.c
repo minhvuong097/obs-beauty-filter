@@ -93,6 +93,34 @@ static void check_unknown_fields(void)
 	expect_contains(report, "log folder: unknown");
 }
 
+static void check_gpu_timing(void)
+{
+	struct beauty_diagnostics d;
+	char report[BEAUTY_DIAGNOSTICS_MAX];
+
+	fill(&d);
+	expect(beauty_diagnostics_format(report, sizeof(report), &d) > 0,
+	       "report without GPU timing formats");
+	expect(strstr(report, "gpu timing:") == NULL, "GPU timing is omitted when disabled");
+
+	beauty_diagnostics_set_gpu_timing(&d, true, false, 0.0, 0);
+	expect(beauty_diagnostics_format(report, sizeof(report), &d) > 0,
+	       "measuring report formats");
+	expect_contains(report, "gpu timing: measuring");
+
+	beauty_diagnostics_set_gpu_timing(&d, true, true, 1.826, 12);
+	expect(beauty_diagnostics_format(report, sizeof(report), &d) > 0,
+	       "measured report formats");
+	expect_contains(report, "gpu timing: 1.83 ms (average of 12)");
+	expect(strstr(report, "log folder:") < strstr(report, "gpu timing:"),
+	       "GPU timing follows the log folder");
+
+	beauty_diagnostics_set_gpu_timing(&d, false, true, 1.826, 12);
+	expect(beauty_diagnostics_format(report, sizeof(report), &d) > 0,
+	       "disabled report formats");
+	expect(strstr(report, "gpu timing:") == NULL, "disabling removes the line again");
+}
+
 static void check_truncation(void)
 {
 	struct beauty_diagnostics d;
@@ -116,6 +144,7 @@ int main(void)
 {
 	check_full_report();
 	check_unknown_fields();
+	check_gpu_timing();
 	check_truncation();
 
 	if (failures) {

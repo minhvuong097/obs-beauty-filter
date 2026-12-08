@@ -18,6 +18,7 @@
 #define S_SPLIT_LAYOUT          "split_layout"
 #define S_HDR_INFO              "hdr_info"
 #define S_ERROR_INFO            "error_info"
+#define S_GPU_TIMING            "gpu_timing"
 
 #define S_AMOUNT                "amount"
 #define S_RADIUS                "radius"

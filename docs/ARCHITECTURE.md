@@ -572,6 +572,7 @@ giữ đúng "look". Nhánh `if` giữ output của scene cũ giống từng bit
 - `src_texrender`, mask/analysis texrender và stage surface được tạo lại khi width/height/color space đổi; ping-pong mask index reset cùng lúc.
 - Nếu effect không load được, `create` trả `NULL` và ghi warning; OBS sẽ không thêm filter hỏng.
 - Nếu allocation thất bại, filter `skip_video_filter()` thay vì crash.
+- Timer GPU tùy chọn cũng chạy trên graphics thread. `beauty_gpu_timing_begin()` gửi một cặp `gs_timer`/`gs_timer_range` mỗi 60 khung hình, và `beauty_gpu_timing_tick()` chỉ đọc sau thêm 30 khung, nên driver không bao giờ bị hỏi về khung vừa gửi. Backend không có timer sẽ log một lần và filter vẫn render bình thường.
 
 ## 10. Các thay thế đã cân nhắc
 
@@ -584,7 +585,7 @@ giữ đúng "look". Nhánh `if` giữ output của scene cũ giống từng bit
 | Guided filter | Rất mượt, giữ cạnh tốt | Cần box filter nhiều pass, phức tạp |
 | ML segmentation | Mask chính xác, multi-face | Model nặng, thêm dependency, khó ship |
 
-Hướng phát triển: preset, compute shader cho radius lớn, đo GPU time, và tuỳ chọn ML landmark.
+Hướng phát triển: preset, compute shader cho radius lớn và tuỳ chọn ML landmark.
 
 ## 11. Khóa settings
 
@@ -628,6 +629,7 @@ Hướng phát triển: preset, compute shader cho radius lớn, đo GPU time, v
 | `opacity` | double | 0..1 |
 | `strength` | double | 0..1, multiplier toàn cục; không nằm trong preset |
 | `anti_banding` | bool | dithering cho ngõ ra 8-bit |
+| `gpu_timing` | bool | mặc định tắt; timer GPU chẩn đoán, không nằm trong preset |
 
 `src/beauty-presets.c` quản lý bảng preset có sẵn. Khi áp preset, plugin ghi các khóa tinh chỉnh ở trên nhưng không ghi `preset`; callback của property lưu lựa chọn và chuyển sang `custom` sau lần chỉnh tay đầu tiên.
 
@@ -692,6 +694,7 @@ phân tích và giao diện nằm ở các đơn vị riêng:
 | `src/beauty-filter.c` | `beauty_filter_info`, create/destroy/update, `beauty_render`, quản lý tài nguyên, preset/hotkey và `beauty_defaults`. |
 | `src/beauty-analysis.c` | đo sáng, phân tích mask, chuyển đổi landmark và readback Face Assist. |
 | `src/beauty-properties.c` | trang thuộc tính, tooltip, callback preset và dòng trạng thái. |
+| `src/beauty-timing.c` | truy vấn timestamp GPU hoãn lại, vòng lịch sử và trung bình cho trang chẩn đoán. |
 
 Thứ tự gọi trong `beauty_render` và các cờ `*_stage_pending` vẫn nằm ở
 `beauty-filter.c`; các hàm phân tích chỉ nhận con trỏ `struct beauty_filter`.

@@ -148,6 +148,7 @@ static void beauty_update(void *data, obs_data_t *settings)
 		filter->landmark_miss_updates = 0;
 	}
 	filter->anti_banding = obs_data_get_bool(settings, S_ANTI_BANDING);
+	filter->gpu_timing_enabled = obs_data_get_bool(settings, S_GPU_TIMING);
 
 	quality = obs_data_get_string(settings, S_QUALITY);
 	if (quality && strcmp(quality, "fast") == 0)
@@ -175,6 +176,7 @@ static void beauty_release_resources(struct beauty_filter *filter)
 	gs_texrender_destroy(filter->detect_texrender);
 	gs_stagesurface_destroy(filter->detect_stage);
 	gs_texture_destroy(filter->white_tex);
+	beauty_gpu_timing_destroy(&filter->gpu_timing);
 
 	filter->src_texrender = NULL;
 	filter->mask_texrender[0] = NULL;
@@ -540,6 +542,20 @@ static void beauty_render(void *data, gs_effect_t *unused)
 		return;
 	}
 
+	/* The optional diagnostic timer starts after the source capture so the
+	 * reading describes the beauty passes, not the upstream source.  The
+	 * query is read many frames later by beauty_gpu_timing_tick(). */
+	if (filter->gpu_timing_enabled && !beauty_gpu_timing_create(&filter->gpu_timing)) {
+		if (!filter->gpu_timing_failed_logged) {
+			blog(LOG_WARNING,
+			     "[obs-beauty-filter] GPU timing is unavailable on this backend; "
+			     "the filter keeps rendering normally");
+			filter->gpu_timing_failed_logged = true;
+		}
+	}
+	const bool timing_started =
+		beauty_gpu_timing_begin(&filter->gpu_timing, filter->gpu_timing_enabled);
+
 	const bool previous_linear = gs_set_linear_srgb(true);
 	if (filter->p_image) {
 		if (gs_is_srgb_format(filter->src_format))
@@ -865,6 +881,9 @@ static void beauty_render(void *data, gs_effect_t *unused)
 
 	gs_enable_framebuffer_srgb(split_linear);
 	gs_set_linear_srgb(previous_linear);
+
+	beauty_gpu_timing_end(&filter->gpu_timing, timing_started);
+	beauty_gpu_timing_tick(&filter->gpu_timing);
 }
 
 /* Returns the position of the active preset in the built-in list followed by
@@ -1033,6 +1052,7 @@ static void beauty_defaults(obs_data_t *settings)
 	obs_data_set_default_string(settings, S_SPLIT_LAYOUT, "left");
 	obs_data_set_default_double(settings, S_OPACITY, 1.0);
 	obs_data_set_default_bool(settings, S_ANTI_BANDING, true);
+	obs_data_set_default_bool(settings, S_GPU_TIMING, false);
 }
 
 static void beauty_register_hotkeys(struct beauty_filter *filter)

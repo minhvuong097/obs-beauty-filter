@@ -117,6 +117,7 @@ của jonas.svidras; ghi công, miễn trừ và cách tạo lại nằm trong
 - **Song ngữ**: English và Tiếng Việt.
 - **Tooltip đầy đủ**: nhãn ngắn giữ các control thẳng cột, còn hướng dẫn một câu hiện trong tooltip (biểu tượng **?**) cho từng control.
 - **Readback bất đồng bộ**: grid phân tích 64 px được map ở frame kế tiếp, không chặn pass render; scene nặng không còn giật vì CPU chờ GPU.
+- **Chẩn đoán thời gian GPU (tuỳ chọn)**: bật **Đo thời gian GPU** trong nhóm Chẩn đoán để đo các pass làm đẹp bằng timestamp GPU hoãn lại. Query được đọc sau 30 khung hình nên không chặn render; kết quả trung bình xuất hiện trong thống kê chỉnh và báo cáo chẩn đoán. Mặc định tắt.
 - **Chẩn đoán ngoại tuyến**: nút trong nhóm **Chẩn đoán** tạo khối báo lỗi gồm phiên bản plugin/OBS, GPU, chế độ video, preset và thư mục log. Trên Windows báo cáo được sao chép vào clipboard; trên Linux/macOS được ghi thành `obs-beauty-filter-diagnostics.txt` trong thư mục cấu hình OBS. Không gửi dữ liệu qua mạng.
 - **Thống kê chỉnh trực tiếp**: nút **Cập nhật thống kê chỉnh** hiện vùng da đo được, trạng thái khóa mặt, gain cân bằng sáng và luma khung từ pass phân tích mask gần nhất, giúp chọn độ nhạy/viền mask và kiểm tra face tracking mà không cần đọc log.
 - **Phiên bản trong OBS**: log và cuối trang thuộc tính ghi rõ bản build, tiện đối chiếu khi báo lỗi.
@@ -139,6 +140,7 @@ obs-beauty-filter/
 │   ├── beauty-filter-internal.h # shared state, macros and cross-unit prototypes
 │   ├── beauty-analysis.c    # mask/light analysis + Face Assist readback
 │   ├── beauty-properties.c  # properties page and preset callbacks
+│   ├── beauty-timing.c      # deferred GPU timing for diagnostics
 │   ├── beauty-custom-presets.c # lưu preset người dùng dạng JSON
 │   ├── beauty-custom-presets.h
 │   ├── beauty-presets.c     # preset khởi đầu có sẵn
@@ -571,7 +573,7 @@ Chi phí chính là fragment shader full-resolution, cộng thêm mask pass nử
 1. Compute shader (D3D11/OpenGL) cho radius lớn ở 4K.
 2. MediaPipe Face Landmarker cho contour mắt/miệng, blink và head pose (roadmap 2.x); xem số đo và khuyến nghị trong [docs/AI-FACE-SPIKE.md](docs/AI-FACE-SPIKE.md).
 3. ~~Tự động chọn face box bằng landmark thay vì upper-band heuristic~~ — đã có trong 1.14.0 dưới dạng **Face Assist** tùy chọn.
-4. Chẩn đoán thời gian GPU tuỳ chọn, tránh kiểu đọc timer đồng bộ của `gs_timer`.
+4. ~~Chẩn đoán thời gian GPU tuỳ chọn, tránh kiểu đọc timer đồng bộ của `gs_timer`~~ — đã có dưới dạng **Đo thời gian GPU** với truy vấn hoãn 30 khung hình.
 
 ### Đang chờ dịch vụ miễn phí
 

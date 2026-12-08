@@ -32,12 +32,19 @@ struct beauty_diagnostics {
 	char color[64];
 	char preset[96];
 	char quality[32];
+	char gpu_timing[64];
 	char log_dir[BEAUTY_DIAGNOSTICS_PATH_MAX];
 };
 
 /* Fills d from the running OBS instance.  context may be NULL, but OBS must
  * already be started (the properties page always is). */
 void beauty_diagnostics_collect(struct beauty_diagnostics *d, obs_source_t *context);
+
+/* Adds the optional GPU timing result to the report.  A disabled control
+ * leaves the line out entirely, so reports stay unchanged for users who do
+ * not opt in. */
+void beauty_diagnostics_set_gpu_timing(struct beauty_diagnostics *d, bool enabled, bool valid,
+				       double milliseconds, unsigned samples);
 
 /* Renders d as a copy-paste report.  Empty fields become "unknown".  Returns
  * the number of bytes written, or 0 when the report does not fit. */

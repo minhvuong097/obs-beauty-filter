@@ -155,6 +155,24 @@ void beauty_diagnostics_collect(struct beauty_diagnostics *d, obs_source_t *cont
 	bfree(log_dir);
 }
 
+void beauty_diagnostics_set_gpu_timing(struct beauty_diagnostics *d, bool enabled, bool valid,
+				       double milliseconds, unsigned samples)
+{
+	if (!d)
+		return;
+
+	if (!enabled) {
+		d->gpu_timing[0] = '\0';
+		return;
+	}
+
+	if (valid)
+		(void)snprintf(d->gpu_timing, sizeof(d->gpu_timing), "%.2f ms (average of %u)",
+			       milliseconds, samples);
+	else
+		(void)snprintf(d->gpu_timing, sizeof(d->gpu_timing), "%s", "measuring");
+}
+
 size_t beauty_diagnostics_format(char *dst, size_t capacity, const struct beauty_diagnostics *d)
 {
 	int written;
@@ -189,6 +207,16 @@ size_t beauty_diagnostics_format(char *dst, size_t capacity, const struct beauty
 
 	if (written < 0 || (size_t)written >= capacity)
 		return 0;
+
+	if (d->gpu_timing[0]) {
+		int extra =
+			snprintf(dst + written, capacity - (size_t)written, "gpu timing: %.*s\n",
+				 (int)sizeof(d->gpu_timing) - 1, d->gpu_timing);
+
+		if (extra < 0 || (size_t)extra >= capacity - (size_t)written)
+			return 0;
+		written += extra;
+	}
 
 	return (size_t)written;
 }

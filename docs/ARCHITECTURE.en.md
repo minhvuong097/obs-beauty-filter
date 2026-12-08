@@ -584,6 +584,7 @@ factor of 1.
 - `src_texrender`, mask/analysis texrenders and the stage surface are recreated when width/height/colour space changes; the ping-pong mask index resets at the same time.
 - If the effect fails to load, `create` returns `NULL` and logs a warning; OBS will not add a broken filter.
 - If allocation fails, the filter calls `skip_video_filter()` instead of crashing.
+- The optional GPU timer also lives on the graphics thread. `beauty_gpu_timing_begin()` submits one `gs_timer`/`gs_timer_range` pair every 60 rendered frames, and `beauty_gpu_timing_tick()` reads it only after 30 more frames, so the driver is never asked for the frame it just queued. A backend without timer support logs once and leaves the filter rendering.
 
 ## 10. Alternatives considered
 
@@ -596,7 +597,7 @@ factor of 1.
 | Guided filter | Very smooth, strong edge preservation | Multi-pass box filter, complex |
 | ML segmentation | Accurate mask, multi-face | Heavy model, dependency, hard to ship |
 
-Future direction: presets, compute shaders for large radii, GPU timing, and optional ML landmarks.
+Future direction: presets, compute shaders for large radii and optional ML landmarks.
 
 ## 11. Settings keys
 
@@ -640,6 +641,7 @@ Future direction: presets, compute shaders for large radii, GPU timing, and opti
 | `opacity` | double | 0..1 |
 | `strength` | double | 0..1, global multiplier; not part of presets |
 | `anti_banding` | bool | 8-bit output dithering |
+| `gpu_timing` | bool | default off; diagnostic GPU timer, not part of presets |
 
 `src/beauty-presets.c` owns the built-in preset table. Applying a preset writes the tuning keys above but never writes `preset` itself; the property callback stores the selection and switches it to `custom` after the first manual edit.
 
@@ -707,6 +709,7 @@ preset/hotkey handling. Analysis and the UI live in separate units:
 | `src/beauty-filter.c` | `beauty_filter_info`, create/destroy/update, `beauty_render`, resource management, presets/hotkeys and `beauty_defaults`. |
 | `src/beauty-analysis.c` | exposure measurement, mask analysis, landmark blending and the Face Assist readback. |
 | `src/beauty-properties.c` | properties page, tooltips, preset callbacks and the status line. |
+| `src/beauty-timing.c` | deferred GPU timestamp query, history ring and average for the diagnostics page. |
 
 The call order inside `beauty_render` and the `*_stage_pending` flags stay in
 `beauty-filter.c`; the analysis functions only receive a
