@@ -300,7 +300,11 @@ option(BEAUTY_BUILD_TESTS "Build the standalone tests" OFF)
 if(BEAUTY_BUILD_TESTS)
   add_executable(beauty-load-test tests/load-test.c src/beauty-timing.c)
   target_include_directories(beauty-load-test PRIVATE src)
-  target_link_libraries(beauty-load-test PRIVATE OBS::libobs)
+  # The thread-lifecycle test queries beauty_face_detector_supported(), so the
+  # harness links the same detector library as the plugin and uses the C++
+  # driver for the C++ static library.
+  target_link_libraries(beauty-load-test PRIVATE OBS::libobs beauty-facedetection)
+  set_target_properties(beauty-load-test PROPERTIES LINKER_LANGUAGE CXX)
   target_compile_features(beauty-load-test PRIVATE c_std_99)
 
   add_executable(

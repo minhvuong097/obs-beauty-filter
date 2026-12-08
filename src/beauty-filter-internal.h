@@ -254,6 +254,8 @@ struct beauty_filter {
 	gs_texrender_t *detect_texrender;
 	gs_stagesurf_t *detect_stage;
 	struct beauty_face_detector *detector;
+	/* Set when the CPU/build cannot run the detector; do not retry. */
+	bool detector_unavailable;
 	gs_texrender_t *mask_texrender[2];
 
 	float amount;

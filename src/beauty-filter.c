@@ -425,6 +425,23 @@ static void beauty_check_effect_params(struct beauty_filter *filter)
 		     missing);
 }
 
+/* Face Assist is optional and off by default, so its worker is started on the
+ * first rendered frame that needs it.  The render thread owns the pointer, and
+ * a backend/CPU that cannot run the detector is remembered so the attempt is
+ * not repeated every frame. */
+static void beauty_ensure_detector(struct beauty_filter *filter)
+{
+	if (filter->detector || filter->detector_unavailable)
+		return;
+
+	filter->detector = beauty_face_detector_create();
+	if (!filter->detector) {
+		filter->detector_unavailable = true;
+		blog(LOG_INFO, "[obs-beauty-filter] face assist is unavailable on this CPU/build; "
+			       "the heuristic face box stays active");
+	}
+}
+
 static void beauty_render(void *data, gs_effect_t *unused)
 {
 	struct beauty_filter *filter = data;
@@ -700,6 +717,9 @@ static void beauty_render(void *data, gs_effect_t *unused)
 	 * frame, so it can run a few times per second on either path. */
 	filter->frame_counter++;
 	{
+		if (filter->face_aware && filter->face_assist && !filter->face_manual)
+			beauty_ensure_detector(filter);
+
 		const bool face_tick = use_mask_tex && filter->face_aware && !filter->face_manual &&
 				       (filter->frame_counter % FACE_READBACK_INTERVAL) == 0;
 		const bool light_tick = filter->light_balance > 0.0001f &&
@@ -1182,14 +1202,8 @@ static void *beauty_create(obs_data_t *settings, obs_source_t *context)
 
 	bfree(effect_path);
 
-	/* Face assist is optional and self-contained.  Starting the worker even
-	 * while the setting is off costs one idle thread; it keeps the property
-	 * usable the moment the box is ticked. */
-	filter->detector = beauty_face_detector_create();
-	if (!filter->detector) {
-		blog(LOG_INFO, "[obs-beauty-filter] face assist is unavailable on this CPU/build; "
-			       "the heuristic face box stays active");
-	}
+	/* Face Assist's worker is created lazily on the first rendered frame
+	 * that needs it, so a filter with Face Assist off holds no idle thread. */
 
 	beauty_register_hotkeys(filter);
 	beauty_update(filter, settings);
