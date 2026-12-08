@@ -144,6 +144,7 @@
 #define T_STATS_FORMAT_NO_SKIN  obs_module_text("Diagnostics.StatsFormatNoSkin")
 #define T_STATS_UNAVAILABLE     obs_module_text("Diagnostics.StatsUnavailable")
 #define T_STATS_GPU             obs_module_text("Diagnostics.StatsGpu")
+#define T_STATS_GPU_PHASES      obs_module_text("Diagnostics.StatsGpuPhases")
 #define T_STATS_GPU_PENDING     obs_module_text("Diagnostics.StatsGpuPending")
 #define T_GPU_TIMING            obs_module_text("Diagnostics.GpuTiming")
 #define T_FACE_LOCKED           obs_module_text("Diagnostics.FaceLocked")

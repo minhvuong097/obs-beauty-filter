@@ -584,7 +584,7 @@ factor of 1.
 - `src_texrender`, mask/analysis texrenders and the stage surface are recreated when width/height/colour space changes; the ping-pong mask index resets at the same time.
 - If the effect fails to load, `create` returns `NULL` and logs a warning; OBS will not add a broken filter.
 - If allocation fails, the filter calls `skip_video_filter()` instead of crashing.
-- The optional GPU timer also lives on the graphics thread. `beauty_gpu_timing_begin()` submits one `gs_timer`/`gs_timer_range` pair every 60 rendered frames, and `beauty_gpu_timing_tick()` reads it only after 30 more frames, so the driver is never asked for the frame it just queued. A backend without timer support logs once and leaves the filter rendering.
+- The optional GPU timers also live on the graphics thread. Every 60 rendered frames `beauty_gpu_timing_begin()` starts a `gs_timer_range`, and the mask, base and final passes start their own timers in sequence on that frame because OpenGL only allows one elapsed query at a time; the reported total is the sum of those phase samples. `beauty_gpu_timing_tick()` reads them only after 30 more frames, so the driver is never asked for the frame it just queued. A backend without timer support logs once and leaves the filter rendering.
 
 ## 10. Alternatives considered
 

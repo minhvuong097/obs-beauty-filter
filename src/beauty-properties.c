@@ -110,10 +110,11 @@ static bool diagnostics_clicked(obs_properties_t *props, obs_property_t *propert
 		return false;
 
 	beauty_diagnostics_collect(&diagnostics, filter->context);
-	beauty_diagnostics_set_gpu_timing(&diagnostics, filter->gpu_timing_enabled,
-					  beauty_gpu_timing_valid(&filter->gpu_timing),
-					  (double)beauty_gpu_timing_average(&filter->gpu_timing),
-					  (unsigned)beauty_gpu_timing_samples(&filter->gpu_timing));
+	beauty_diagnostics_set_gpu_timing(
+		&diagnostics, filter->gpu_timing_enabled,
+		beauty_gpu_timing_valid(&filter->gpu_timing, BEAUTY_GPU_PHASE_TOTAL),
+		(double)beauty_gpu_timing_average(&filter->gpu_timing, BEAUTY_GPU_PHASE_TOTAL),
+		(unsigned)beauty_gpu_timing_samples(&filter->gpu_timing, BEAUTY_GPU_PHASE_TOTAL));
 	length = beauty_diagnostics_format(report, sizeof(report), &diagnostics);
 	if (length == 0) {
 		(void)snprintf(filter->diagnostics_status, sizeof(filter->diagnostics_status), "%s",
@@ -175,13 +176,29 @@ static void beauty_format_stats(struct beauty_filter *filter)
 	 * for it.  "measuring" covers the one-second delay before the first
 	 * sample is read back. */
 	if (filter->gpu_timing_enabled) {
-		char gpu[64];
+		char gpu[128];
 
-		if (beauty_gpu_timing_valid(&filter->gpu_timing))
-			(void)snprintf(gpu, sizeof(gpu), T_STATS_GPU,
-				       (double)beauty_gpu_timing_average(&filter->gpu_timing));
-		else
+		if (beauty_gpu_timing_valid(&filter->gpu_timing, BEAUTY_GPU_PHASE_TOTAL)) {
+			const double total = (double)beauty_gpu_timing_average(
+				&filter->gpu_timing, BEAUTY_GPU_PHASE_TOTAL);
+
+			if (beauty_gpu_timing_valid(&filter->gpu_timing, BEAUTY_GPU_PHASE_MASK) &&
+			    beauty_gpu_timing_valid(&filter->gpu_timing, BEAUTY_GPU_PHASE_BASE) &&
+			    beauty_gpu_timing_valid(&filter->gpu_timing, BEAUTY_GPU_PHASE_FINAL)) {
+				(void)snprintf(
+					gpu, sizeof(gpu), T_STATS_GPU_PHASES, total,
+					(double)beauty_gpu_timing_average(&filter->gpu_timing,
+									  BEAUTY_GPU_PHASE_MASK),
+					(double)beauty_gpu_timing_average(&filter->gpu_timing,
+									  BEAUTY_GPU_PHASE_BASE),
+					(double)beauty_gpu_timing_average(&filter->gpu_timing,
+									  BEAUTY_GPU_PHASE_FINAL));
+			} else {
+				(void)snprintf(gpu, sizeof(gpu), T_STATS_GPU, total);
+			}
+		} else {
 			(void)snprintf(gpu, sizeof(gpu), "%s", T_STATS_GPU_PENDING);
+		}
 
 		(void)snprintf(filter->stats_status, sizeof(filter->stats_status), "%s%s", body,
 			       gpu);
