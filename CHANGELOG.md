@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.17.3] - 2026-12-10
+
 ### Changed
 
 - `beauty_render` is split into per-pass helpers (capture, mask, readback,
@@ -590,7 +592,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - OBS 33+ plugin layout on Windows, legacy layout for OBS 32 and older.
 - Linux and Windows CI builds with packaged artifacts.
 
-[Unreleased]: https://github.com/minhvuong097/obs-beauty-filter/compare/v1.17.2...HEAD
+[Unreleased]: https://github.com/minhvuong097/obs-beauty-filter/compare/v1.17.3...HEAD
+[1.17.3]: https://github.com/minhvuong097/obs-beauty-filter/releases/tag/v1.17.3
 [1.17.2]: https://github.com/minhvuong097/obs-beauty-filter/releases/tag/v1.17.2
 [1.17.1]: https://github.com/minhvuong097/obs-beauty-filter/releases/tag/v1.17.1
 [1.17.0]: https://github.com/minhvuong097/obs-beauty-filter/releases/tag/v1.17.0
