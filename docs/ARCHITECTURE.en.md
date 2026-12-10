@@ -700,19 +700,21 @@ source settings and refresh itself from a button callback.
 
 ## 13. Source layout
 
-`src/beauty-filter.c` now only owns the filter lifecycle, rendering and
-preset/hotkey handling. Analysis and the UI live in separate units:
+`src/beauty-filter.c` now only owns the filter lifecycle, resource management
+and preset/hotkey handling. Rendering, analysis and the UI live in separate
+units:
 
 | File | Contents |
 | --- | --- |
 | `src/beauty-filter-internal.h` | macros, constants, `enum beauty_quality`, `struct beauty_filter` and cross-unit prototypes. Module-internal, not plugin API. |
-| `src/beauty-filter.c` | `beauty_filter_info`, create/destroy/update, `beauty_render`, resource management, presets/hotkeys and `beauty_defaults`. |
+| `src/beauty-filter.c` | `beauty_filter_info`, create/destroy/update, resource management (`beauty_ensure_resources`/`beauty_release_resources`), presets/hotkeys and `beauty_defaults`. |
+| `src/beauty-render.c` | `beauty_render` and the capture, mask, readback, base, main and final passes; timing helpers and render-only helpers. |
 | `src/beauty-analysis.c` | exposure measurement, mask analysis, landmark blending and the Face Assist readback. |
 | `src/beauty-properties.c` | properties page, tooltips, preset callbacks and the status line. |
 | `src/beauty-timing.c` | deferred GPU timestamp query, history ring and average for the diagnostics page. |
 
-`beauty_render()` is now just the ordering shell: capture, mask, readback, base
-and the main pass live in `static` helpers in the same file. The call order
-inside `beauty_render` and the `*_stage_pending` flags stay in
-`beauty-filter.c`; the analysis functions only receive a
-`struct beauty_filter` pointer.
+`beauty_render()` in `src/beauty-render.c` is now just the ordering shell:
+capture, mask, readback, base and the main pass live in `static` helpers in the
+same file. The analysis functions only receive a `struct beauty_filter`
+pointer; the `*_stage_pending` flags are set by `beauty-analysis.c` and cleared
+by `beauty-filter.c` when resources are updated or released.

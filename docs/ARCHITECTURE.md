@@ -685,18 +685,20 @@ của source và tự refresh từ callback của nút.
 
 ## 13. Bố cục mã nguồn
 
-`src/beauty-filter.c` chỉ còn vòng đời filter, render và preset/hotkey. Phần
-phân tích và giao diện nằm ở các đơn vị riêng:
+`src/beauty-filter.c` chỉ còn vòng đời filter, quản lý tài nguyên và
+preset/hotkey. Phần render, phân tích và giao diện nằm ở các đơn vị riêng:
 
 | Tệp | Nội dung |
 | --- | --- |
 | `src/beauty-filter-internal.h` | macro, hằng số, `enum beauty_quality`, `struct beauty_filter` và prototype dùng chéo tệp. Chỉ dùng trong module, không phải API plugin. |
-| `src/beauty-filter.c` | `beauty_filter_info`, create/destroy/update, `beauty_render`, quản lý tài nguyên, preset/hotkey và `beauty_defaults`. |
+| `src/beauty-filter.c` | `beauty_filter_info`, create/destroy/update, quản lý tài nguyên (`beauty_ensure_resources`/`beauty_release_resources`), preset/hotkey và `beauty_defaults`. |
+| `src/beauty-render.c` | `beauty_render` và các pass capture, mask, readback, base, main, final; timing helper và các helper riêng của render. |
 | `src/beauty-analysis.c` | đo sáng, phân tích mask, chuyển đổi landmark và readback Face Assist. |
 | `src/beauty-properties.c` | trang thuộc tính, tooltip, callback preset và dòng trạng thái. |
 | `src/beauty-timing.c` | truy vấn timestamp GPU hoãn lại, vòng lịch sử và trung bình cho trang chẩn đoán. |
 
-`beauty_render()` chỉ còn điều phối thứ tự: capture, mask, readback, base và
-main pass nằm trong các helper `static` cùng tệp. Thứ tự gọi trong
-`beauty_render` và các cờ `*_stage_pending` vẫn nằm ở `beauty-filter.c`; các
-hàm phân tích chỉ nhận con trỏ `struct beauty_filter`.
+`beauty_render()` trong `src/beauty-render.c` chỉ còn điều phối thứ tự:
+capture, mask, readback, base và main pass nằm trong các helper `static` cùng
+tệp. Các hàm phân tích chỉ nhận con trỏ `struct beauty_filter`; cờ
+`*_stage_pending` do `beauty-analysis.c` đặt và `beauty-filter.c` xoá khi cập
+nhật hoặc giải phóng tài nguyên.

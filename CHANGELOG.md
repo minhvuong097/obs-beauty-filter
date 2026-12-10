@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- The render passes moved to `src/beauty-render.c`; no behaviour or pixel
+  change.
+
 ## [1.17.3] - 2026-12-10
 
 ### Changed
