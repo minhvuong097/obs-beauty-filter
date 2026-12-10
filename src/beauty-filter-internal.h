@@ -373,6 +373,13 @@ void beauty_analyse_mask(struct beauty_filter *filter, gs_texture_t *mask_tex);
 void beauty_analyse_face(struct beauty_filter *filter, gs_texture_t *src_tex, float hdr_scale);
 void beauty_consume_detect(struct beauty_filter *filter);
 
+/* Implemented in beauty-render.c and registered by beauty_filter_info. */
+void beauty_render(void *data, gs_effect_t *unused);
+
+/* Implemented in beauty-filter.c and called from the render unit. */
+bool beauty_ensure_resources(struct beauty_filter *filter, uint32_t width, uint32_t height,
+			     enum gs_color_space space);
+
 /* Implemented in beauty-filter.c and called from the analysis unit. */
 void beauty_draw_technique(struct beauty_filter *filter, const char *name, uint32_t width,
 			   uint32_t height, gs_texture_t *draw_tex);

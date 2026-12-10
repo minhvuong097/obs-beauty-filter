@@ -135,7 +135,8 @@ obs-beauty-filter/
 ├── CONTRIBUTING.md          # build/test/style/release conventions
 ├── SECURITY.md              # vulnerability reports and checksum verification
 ├── src/
-│   ├── beauty-filter.c      # OBS filter + multi-pass renderer
+│   ├── beauty-filter.c      # filter lifecycle, resources, presets/hotkeys
+│   ├── beauty-render.c      # multi-pass render (capture, mask, base, main)
 │   ├── beauty-filter.h
 │   ├── beauty-filter-internal.h # shared state, macros and cross-unit prototypes
 │   ├── beauty-analysis.c    # mask/light analysis + Face Assist readback
