@@ -711,6 +711,8 @@ preset/hotkey handling. Analysis and the UI live in separate units:
 | `src/beauty-properties.c` | properties page, tooltips, preset callbacks and the status line. |
 | `src/beauty-timing.c` | deferred GPU timestamp query, history ring and average for the diagnostics page. |
 
-The call order inside `beauty_render` and the `*_stage_pending` flags stay in
+`beauty_render()` is now just the ordering shell: capture, mask, readback, base
+and the main pass live in `static` helpers in the same file. The call order
+inside `beauty_render` and the `*_stage_pending` flags stay in
 `beauty-filter.c`; the analysis functions only receive a
 `struct beauty_filter` pointer.

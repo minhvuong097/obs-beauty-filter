@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- `beauty_render` is split into per-pass helpers (capture, mask, readback,
+  base, main, final); no behaviour or pixel change.
+
 ## [1.17.2] - 2026-12-08
 
 ### Fixed
