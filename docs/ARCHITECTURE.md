@@ -696,5 +696,7 @@ phân tích và giao diện nằm ở các đơn vị riêng:
 | `src/beauty-properties.c` | trang thuộc tính, tooltip, callback preset và dòng trạng thái. |
 | `src/beauty-timing.c` | truy vấn timestamp GPU hoãn lại, vòng lịch sử và trung bình cho trang chẩn đoán. |
 
-Thứ tự gọi trong `beauty_render` và các cờ `*_stage_pending` vẫn nằm ở
-`beauty-filter.c`; các hàm phân tích chỉ nhận con trỏ `struct beauty_filter`.
+`beauty_render()` chỉ còn điều phối thứ tự: capture, mask, readback, base và
+main pass nằm trong các helper `static` cùng tệp. Thứ tự gọi trong
+`beauty_render` và các cờ `*_stage_pending` vẫn nằm ở `beauty-filter.c`; các
+hàm phân tích chỉ nhận con trỏ `struct beauty_filter`.
