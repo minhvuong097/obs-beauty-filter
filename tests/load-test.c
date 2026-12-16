@@ -787,6 +787,38 @@ int main(int argc, char **argv)
 				return 1;
 			}
 		}
+
+		/* The preset controls must keep their historical relative order
+		 * in the top-level property list.  The check is a subsequence
+		 * match, not adjacency, because the status line may appear
+		 * between the reset button and the preset-files group. */
+		{
+			static const char *const preset_order[] = {
+				"preset",	 "preset_name",	     "preset_save",
+				"preset_rename", "preset_duplicate", "preset_delete",
+				"preset_sort",	 "preset_reset",     "preset_files_group",
+			};
+			size_t matched = 0;
+			obs_property_t *property = obs_properties_first(props);
+
+			while (property && matched < OBS_COUNTOF(preset_order)) {
+				const char *name = obs_property_name(property);
+
+				if (name && strcmp(name, preset_order[matched]) == 0)
+					matched++;
+				if (!obs_property_next(&property))
+					break;
+			}
+			if (matched != OBS_COUNTOF(preset_order)) {
+				fprintf(stderr,
+					"FAIL: preset property order: missing '%s' after %zu "
+					"matches\n",
+					preset_order[matched], matched);
+				obs_properties_destroy(props);
+				obs_source_release(filter);
+				return 1;
+			}
+		}
 		obs_properties_destroy(props);
 	}
 

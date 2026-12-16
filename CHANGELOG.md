@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- The preset-file and preset-management callbacks moved to
+  `src/beauty-properties-presets.c`; the property page is unchanged.
+
 ## [1.17.4] - 2026-12-11
 
 ### Changed

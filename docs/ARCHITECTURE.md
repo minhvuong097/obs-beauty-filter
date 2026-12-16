@@ -694,7 +694,9 @@ preset/hotkey. Phần render, phân tích và giao diện nằm ở các đơn v
 | `src/beauty-filter.c` | `beauty_filter_info`, create/destroy/update, quản lý tài nguyên (`beauty_ensure_resources`/`beauty_release_resources`), preset/hotkey và `beauty_defaults`. |
 | `src/beauty-render.c` | `beauty_render` và các pass capture, mask, readback, base, main, final; timing helper và các helper riêng của render. |
 | `src/beauty-analysis.c` | đo sáng, phân tích mask, chuyển đổi landmark và readback Face Assist. |
-| `src/beauty-properties.c` | trang thuộc tính, tooltip, callback preset và dòng trạng thái. |
+| `src/beauty-properties-internal.h` | helper `static inline` dùng chung giữa trang thuộc tính và callback preset. |
+| `src/beauty-properties.c` | trang thuộc tính, tooltip, callback chọn preset và dòng trạng thái. |
+| `src/beauty-properties-presets.c` | callback lưu/xoá/đổi tên/nhân bản/sắp xếp preset và xuất/nhập/kiểm tra file preset. |
 | `src/beauty-timing.c` | truy vấn timestamp GPU hoãn lại, vòng lịch sử và trung bình cho trang chẩn đoán. |
 
 `beauty_render()` trong `src/beauty-render.c` chỉ còn điều phối thứ tự:

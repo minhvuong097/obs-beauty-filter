@@ -213,6 +213,8 @@ target_sources(
     src/beauty-presets.c
     src/beauty-presets.h
     src/beauty-properties.c
+    src/beauty-properties-internal.h
+    src/beauty-properties-presets.c
     src/beauty-render.c
     src/beauty-settings.h
     src/beauty-timing.c

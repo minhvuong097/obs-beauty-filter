@@ -386,3 +386,7 @@ void beauty_draw_technique(struct beauty_filter *filter, const char *name, uint3
 
 /* Implemented in beauty-properties.c and registered by beauty_filter_info. */
 obs_properties_t *beauty_properties(void *data);
+
+/* Implemented in beauty-properties-presets.c and called from beauty-properties.c. */
+void beauty_properties_add_preset_buttons(obs_properties_t *props);
+void beauty_properties_add_preset_files(obs_properties_t *props);

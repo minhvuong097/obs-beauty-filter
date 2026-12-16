@@ -710,7 +710,9 @@ units:
 | `src/beauty-filter.c` | `beauty_filter_info`, create/destroy/update, resource management (`beauty_ensure_resources`/`beauty_release_resources`), presets/hotkeys and `beauty_defaults`. |
 | `src/beauty-render.c` | `beauty_render` and the capture, mask, readback, base, main and final passes; timing helpers and render-only helpers. |
 | `src/beauty-analysis.c` | exposure measurement, mask analysis, landmark blending and the Face Assist readback. |
-| `src/beauty-properties.c` | properties page, tooltips, preset callbacks and the status line. |
+| `src/beauty-properties-internal.h` | shared `static inline` helpers for the properties page and the preset callbacks. |
+| `src/beauty-properties.c` | properties page, tooltips, preset-selection callback and the status line. |
+| `src/beauty-properties-presets.c` | custom-preset save/delete/rename/duplicate/sort callbacks and export/import/check file handlers. |
 | `src/beauty-timing.c` | deferred GPU timestamp query, history ring and average for the diagnostics page. |
 
 `beauty_render()` in `src/beauty-render.c` is now just the ordering shell:
