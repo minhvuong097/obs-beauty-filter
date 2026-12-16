@@ -140,7 +140,9 @@ obs-beauty-filter/
 │   ├── beauty-filter.h
 │   ├── beauty-filter-internal.h # shared state, macros and cross-unit prototypes
 │   ├── beauty-analysis.c    # mask/light analysis + Face Assist readback
-│   ├── beauty-properties.c  # properties page and preset callbacks
+│   ├── beauty-properties.c  # properties page, tooltips and status line
+│   ├── beauty-properties-presets.c  # custom preset button and file callbacks
+│   ├── beauty-properties-internal.h # shared status and property helpers
 │   ├── beauty-timing.c      # deferred GPU timing for diagnostics
 │   ├── beauty-custom-presets.c # user preset JSON persistence
 │   ├── beauty-custom-presets.h
